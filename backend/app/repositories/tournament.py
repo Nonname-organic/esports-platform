@@ -1,11 +1,13 @@
 import uuid
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.enums import GameType, RegistrationStatus, TournamentStatus
+from app.models.match import Match, MatchResult
 from app.models.tournament import (
     Bracket,
     Ranking,
@@ -223,58 +225,36 @@ class RankingRepository(BaseRepository[Ranking]):
         )
         return list(result.scalars().all())
 
-    # 1試合分の成績として渡され、既存値に足し込むべき項目
-    _RANKING_CUMULATIVE_FIELDS = frozenset(
-        {"points", "wins", "losses", "game_wins", "game_losses"}
-    )
+    async def rebuild(self, tournament_id: uuid.UUID) -> None:
+        """大会の成績を、確定した試合結果（match_results）から作り直す。
 
-    async def upsert_ranking(
-        self, tournament_id: uuid.UUID, team_id: uuid.UUID, **stats
-    ) -> Ranking:
+        1試合分ずつ足し込まず毎回数え直すので、同じ試合の通知が何度届いても
+        （Outbox の再配送・SQS との重複）二重に数えず、再開で消えた結果も次で抜ける。
+        勝ちは3点・負けは0点。順位はポイント→勝数の順で、並んだら先に結果が出たチームが上。
         """
-        1試合分の結果をチームの大会成績に反映する。
-
-        呼び出し側は「その試合で得た値」（勝ちなら wins=1, points=3）を渡すため、
-        既存レコードには代入ではなく加算する。代入すると何試合勝っても
-        wins=1 のままになる。
-        """
-        existing = await self._db.execute(
-            select(Ranking).where(
-                and_(
-                    Ranking.tournament_id == tournament_id,
-                    Ranking.team_id == team_id,
-                )
-            )
+        # 同じ大会の作り直しを1件ずつにする。rankings には (大会, チーム) の一意制約が無く、
+        # 並ぶと消して入れ直す間に行が二重にできる。NO KEY UPDATE なので大会を参照する行の追加は止めない
+        locked = await self._db.scalar(
+            select(Tournament.id).where(Tournament.id == tournament_id).with_for_update(key_share=True)
         )
-        ranking = existing.scalar_one_or_none()
-        if ranking:
-            for key, value in stats.items():
-                if key in self._RANKING_CUMULATIVE_FIELDS:
-                    setattr(ranking, key, (getattr(ranking, key) or 0) + value)
-                else:
-                    setattr(ranking, key, value)
-            ranking.updated_at = datetime.now(timezone.utc)
-        else:
-            ranking = Ranking(
-                tournament_id=tournament_id,
-                team_id=team_id,
-                # 順位は直後の recalculate_positions で確定する。
-                # NOT NULL 制約があるため仮の値を入れておく
-                rank_position=0,
-                **stats,
-                updated_at=datetime.now(timezone.utc),
-            )
-            self._db.add(ranking)
-        await self._db.flush()
-        return ranking
-
-    async def recalculate_positions(self, tournament_id: uuid.UUID) -> None:
-        """ポイント降順でランキング順位を再計算。"""
-        rankings = await self._db.execute(
-            select(Ranking)
-            .where(Ranking.tournament_id == tournament_id)
-            .order_by(Ranking.points.desc(), Ranking.wins.desc())
+        if locked is None:
+            return  # 大会が消えていれば成績の行も一緒に消えている
+        results = await self._db.execute(
+            select(MatchResult.winner_id, MatchResult.loser_id, MatchResult.winner_score, MatchResult.loser_score)
+            .join(Match, Match.id == MatchResult.match_id)
+            .where(Match.tournament_id == tournament_id)
+            .order_by(MatchResult.created_at, MatchResult.id)
         )
-        for i, ranking in enumerate(rankings.scalars().all(), start=1):
-            ranking.rank_position = i
+        table: defaultdict[uuid.UUID, Counter[str]] = defaultdict(Counter)
+        for winner, loser, won, lost in results:
+            table[winner].update(points=3, wins=1, game_wins=won, game_losses=lost)
+            table[loser].update(losses=1, game_wins=lost, game_losses=won)
+
+        await self._db.execute(delete(Ranking).where(Ranking.tournament_id == tournament_id))
+        now = datetime.now(timezone.utc)
+        ordered = sorted(table.items(), key=lambda kv: (-kv[1]["points"], -kv[1]["wins"]))
+        self._db.add_all([
+            Ranking(tournament_id=tournament_id, team_id=team_id, rank_position=i, updated_at=now, **stats)
+            for i, (team_id, stats) in enumerate(ordered, start=1)
+        ])
         await self._db.flush()

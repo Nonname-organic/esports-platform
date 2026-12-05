@@ -12,7 +12,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.domain_event import DomainEvent
+from app.models.tournament import Tournament
 from app.repositories.base import BaseRepository
+from app.repositories.tournament import publicly_listed
 
 # Outbox 再試行上限（ADR-0007）。到達したイベントは Terminal Failure として
 # 取得クエリから除外され、再試行されない（キューを塞がない）。
@@ -103,7 +105,12 @@ class EventRepository(BaseRepository[DomainEvent]):
         actor_id: Optional[uuid.UUID] = None, limit: int = 30, offset: int = 0,
     ) -> list[DomainEvent]:
         """公開タイムライン。**visibility='public' に限定**（internal 監査は絶対に含めない）。"""
-        q = select(DomainEvent).where(DomainEvent.visibility == "public")
+        q = select(DomainEvent).where(
+            DomainEvent.visibility == "public",
+            # 一覧に載らない大会（下書き・限定公開・非公開）のイベントは出さない（S7。大会名が載るため）
+            or_(DomainEvent.entity_type != "tournament",
+                DomainEvent.entity_id.in_(select(Tournament.id).where(publicly_listed()))),
+        )
         if entity_type:
             q = q.where(DomainEvent.entity_type == entity_type)
         if entity_id:
