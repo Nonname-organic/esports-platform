@@ -87,6 +87,12 @@ jobs:
             # 入れ替えの前に流す。新しいコードが古いスキーマで動く間を作らない。
             # 開催中の大会・進行中の試合があると 032 が止め、すべてのマイグレーションが
             # 1 つのトランザクションで戻る（版は元のまま、旧コードのまま動き続ける。D23 の延期）
+            # 新しいサーバーの初回は DB がまだ動いていない。動いているコンテナは作り直さず、無いものだけ起動する
+            IMAGE_TAG="$IMAGE_TAG" IMAGE_ORG="$IMAGE_ORG" docker compose up -d --no-recreate postgres redis
+            for i in $(seq 1 30); do
+              docker compose exec -T postgres pg_isready -U esports_user -q && break
+              sleep 2
+            done
             ./scripts/backup-db.sh
             BACKUP=$(ls -1t backups/*.sql.gz | head -1)  # いま backup-db.sh が書いたもの
             gzip -t "$BACKUP"

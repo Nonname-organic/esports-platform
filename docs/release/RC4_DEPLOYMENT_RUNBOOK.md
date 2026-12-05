@@ -45,7 +45,7 @@ gh workflow enable deploy-demo.yml --repo Nonname-organic/esports-platform
 |---|---|---|
 | 4-1 | 入れ替える前の 4 サービス（api・worker・scheduler・frontend）のイメージを digest で `~/rollback-images-sha-<新>.yml` に控える（同じ版のやり直しでは上書きしない） | — |
 | 4-2 | 新しいイメージの取得と、本番設定の検査（`import app.core.config`） | 入れ替えずに止まる。旧コードのまま |
-| 4-3 | `scripts/backup-db.sh` でバックアップを取り、`gzip -t` と末尾の「PostgreSQL database dump complete」で確かめる | 止まる。旧コードのまま |
+| 4-3 | postgres・redis が動いていなければ起動する（新しいサーバーの初回。動いているものは作り直さない）。`scripts/backup-db.sh` でバックアップを取り、`gzip -t` と末尾の「PostgreSQL database dump complete」で確かめる | 止まる。旧コードのまま |
 | 4-4 | 新しいイメージで `alembic upgrade head`（028〜032 を 1 つのトランザクションで）。開催中の大会・進行中の試合があると 032 が止め、すべて戻る | 止まる。版は 027 のまま、旧コードのまま（公開の延期。切り戻しは不要） |
 | 4-5 | `docker compose up -d`（入れ替え）と readiness（12 回・60 秒） | 止まる。切り戻しの手順へ |
 | 4-6 | 公開の確認 `scripts/rc4_release_check.py --since <4-4 の開始の時刻>`（件数だけ） | 止まる。切り戻しの手順へ |
