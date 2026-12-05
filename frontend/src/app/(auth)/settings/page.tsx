@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -101,9 +101,20 @@ export default function SettingsPage() {
 
   const [orgState, setOrgState] = useState<{ loading: boolean; ok?: string; err?: string }>({ loading: false });
 
+  // 運営が種別を変えた後も、ログインし直さずに今の種別で表示する（表示だけの読み直し）
+  useEffect(() => {
+    if (!ready || !authed) return;
+    apiClient.get<{ role: string }>("/api/v1/auth/me")
+      .then((me) => {
+        const current = useAuthStore.getState().user;
+        if (current && me.role !== current.role) setUser({ ...current, role: me.role as typeof current.role });
+      })
+      .catch(() => { /* 失敗しても保存済みの表示のまま */ });
+  }, [ready, authed, setUser]);
+
   if (!ready || !authed) return null;
 
-  const isOrganizer = user?.role === "organizer" || user?.role === "admin";
+  const role = user?.role;
 
   /** 主催者機能の有効・無効を切り替える。大会を持っていると無効化は断られる。 */
   const setOrganizer = async (enabled: boolean) => {
@@ -203,12 +214,17 @@ export default function SettingsPage() {
 
       <StatsVisibility />
 
-      {/* 主催者機能 */}
+      {/* 主催者機能（ここで切り替えられるのはプレイヤーと主催者だけ。管理者は最初から使える） */}
+      {(role === "player" || role === "organizer" || role === "admin") && (
       <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
         <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-white">
           <Shield className="h-4 w-4 text-brand-400" /> 主催者機能
         </h2>
-        {isOrganizer ? (
+        {role === "admin" ? (
+          <p className="text-xs text-slate-400">
+            管理者アカウントなので、主催者機能はそのまま使えます。サイドバーの「大会を作成」から大会を開けます。
+          </p>
+        ) : role === "organizer" ? (
           <>
             <p className="text-xs text-slate-400">
               有効です。サイドバーの「大会を作成」から大会を開けます。
@@ -232,6 +248,7 @@ export default function SettingsPage() {
         {orgState.ok && <Notice type="ok" msg={orgState.ok} />}
         {orgState.err && <Notice type="err" msg={orgState.err} />}
       </section>
+      )}
 
       {/* メールアドレス変更 */}
       <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
@@ -239,8 +256,9 @@ export default function SettingsPage() {
           <Mail className="h-4 w-4 text-brand-400" /> メールアドレス変更
         </h2>
         <div className="space-y-3">
-          <input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} placeholder="新しいメールアドレス" />
-          <input type="password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} placeholder="現在のパスワード（確認）" />
+          <input type="email" name="new-email" autoComplete="off" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} placeholder="新しいメールアドレス" />
+          {/* new-password: ブラウザはここに保存済みのパスワードを自動では入れない（ログインのフォームと見なさない） */}
+          <input type="password" name="email-change-password" autoComplete="new-password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} placeholder="現在のパスワード（確認）" />
           <button onClick={changeEmail} disabled={emailState.loading || !newEmail || !emailPw}
             className="flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
             {emailState.loading && <Loader2 className="h-4 w-4 animate-spin" />} メールを変更
