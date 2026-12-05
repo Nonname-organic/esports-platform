@@ -1,4 +1,4 @@
-"""SearchService — Provider を束ねて並列実行し、type別に集約する（ADR-0013）。
+"""SearchService — Provider を束ねて順に実行し、type別に集約する（ADR-0013）。
 
 SearchService はエンティティ固有ロジックを持たない（Provider へ委譲）。
 返却は SearchResultDTO（type別グルーピング）。
@@ -6,7 +6,6 @@ SearchService はエンティティ固有ロジックを持たない（Provider 
 
 from __future__ import annotations
 
-import asyncio
 from typing import Optional
 
 import structlog
@@ -33,16 +32,15 @@ class SearchService:
         if len(query) < 2:
             return result
 
-        providers = self._registry.enabled(types)
-        gathered = await asyncio.gather(
-            *[p.search(self._db, query, limit) for p in providers],
-            return_exceptions=True,
-        )
-        for provider, res in zip(providers, gathered):
-            if isinstance(res, Exception):  # 1 Provider の失敗は隔離
-                logger.warning("search_provider_failed", provider=provider.name, error=str(res)[:200])
+        # 1 つの AsyncSession は同時に使えない（gather すると接続を張る間に重なった Provider が落ちる）
+        # shortcut: DB エラーは共有トランザクションを中断させ後続 Provider も落とす。DB 起因の失敗が出たら Provider ごとに begin_nested() で囲む
+        for provider in self._registry.enabled(types):
+            try:
+                hits = await provider.search(self._db, query, limit)
+            except Exception as e:  # 1 Provider の失敗は隔離
+                logger.warning("search_provider_failed", provider=provider.name, error=str(e)[:200])
                 continue
-            for hit in res:
+            for hit in hits:
                 bucket = f"{hit.type}s"  # team->teams, player->players ...
                 if bucket in result:
                     result[bucket].append(hit.to_dict())
