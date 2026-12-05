@@ -52,41 +52,13 @@ class RankingService:
         )
         return entries
 
-    async def update_after_match(
-        self,
-        tournament_id: uuid.UUID,
-        winner_id: uuid.UUID,
-        loser_id: uuid.UUID,
-        winner_game_wins: int,
-        loser_game_wins: int,
-    ) -> None:
-        """試合結果を受けてランキングを更新する。Workerから呼ばれる。"""
-        WIN_POINTS = 3
-        LOSS_POINTS = 0
+    async def update_after_match(self, tournament_id: uuid.UUID, **_per_match: object) -> None:
+        """試合結果の後に大会の順位表を作り直す。Worker（Outbox と SQS）から呼ばれる。
 
-        # 勝者の更新
-        winner_ranking = await self._repo.upsert_ranking(
-            tournament_id=tournament_id,
-            team_id=winner_id,
-            points=WIN_POINTS,
-            wins=1,
-            losses=0,
-            game_wins=winner_game_wins,
-            game_losses=loser_game_wins,
-        )
-        # 敗者の更新
-        await self._repo.upsert_ranking(
-            tournament_id=tournament_id,
-            team_id=loser_id,
-            points=LOSS_POINTS,
-            wins=0,
-            losses=1,
-            game_wins=loser_game_wins,
-            game_losses=winner_game_wins,
-        )
-
-        # 全ランキングの順位を再計算
-        await self._repo.recalculate_positions(tournament_id)
+        確定した結果から毎回数え直すので、同じ試合が両方の経路や再配送で届いても二重に数えない。
+        デモ用スクリプトが渡してくる1試合分の値（winner_id など）は使わない。
+        """
+        await self._repo.rebuild(tournament_id)
 
         # キャッシュ無効化
         await self._cache.delete(

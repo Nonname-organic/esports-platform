@@ -252,7 +252,7 @@ class EventConsumer(Protocol):
     def handles(self, event_type: str) -> bool: ...
     async def handle(self, envelope: EventEnvelope) -> None: ...   # 冪等必須
 ```
-- 現在の consumers: `NotificationConsumer`, `ReportConsumer`。register で追加。
+- 現在の consumers: `NotificationConsumer`, `ReportConsumer`, `RankingConsumer`（`tournament.match.result_updated` → 大会の順位表を結果から作り直す）。`outbox_consumers()` に追加。
 - 差し替え点は `EventDispatcher` interface **1箇所のみ**。SQS化はここの実装追加とRelayの向き先変更だけ。
 
 ---
