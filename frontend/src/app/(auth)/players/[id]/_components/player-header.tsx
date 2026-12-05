@@ -3,14 +3,6 @@ import { User, Shield, ExternalLink } from "lucide-react";
 import { cn, getGameColor } from "@/lib/utils";
 import type { Player, PlayerCareerStats } from "@/types/player";
 
-const ROLE_LABEL: Record<string, string> = {
-  player: "選手",
-  coach: "コーチ",
-  analyst: "アナリスト",
-  manager: "マネージャー",
-  substitute: "補欠",
-};
-
 interface PlayerHeaderProps {
   player: Player;
   stats: PlayerCareerStats;
@@ -18,7 +10,6 @@ interface PlayerHeaderProps {
 
 export function PlayerHeader({ player, stats }: PlayerHeaderProps) {
   const winRatePct = ((stats.win_rate ?? 0) * 100).toFixed(1);
-  const displayName = player.display_name ?? player.in_game_name ?? player.username ?? "Player";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900">
@@ -36,7 +27,7 @@ export function PlayerHeader({ player, stats }: PlayerHeaderProps) {
               {player.avatar_url ? (
                 <img
                   src={player.avatar_url}
-                  alt={displayName}
+                  alt={player.in_game_name}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -53,21 +44,16 @@ export function PlayerHeader({ player, stats }: PlayerHeaderProps) {
               <span className={cn("rounded-full border px-2.5 py-0.5 text-xs font-bold", getGameColor(player.game))}>
                 {player.game}
               </span>
-              {player.role && (
+              {player.main_role && (
                 <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs text-slate-400">
-                  {ROLE_LABEL[player.role] ?? player.role}
+                  {player.main_role}
                 </span>
               )}
-              {player.country && (
-                <span className="text-xs text-slate-500">{player.country}</span>
+              {player.nationality && (
+                <span className="text-xs text-slate-500">{player.nationality}</span>
               )}
             </div>
-            <h1 className="mt-1 text-2xl font-black text-white">{displayName}</h1>
-            {player.in_game_name && player.in_game_name !== displayName && (
-              <p className="text-sm text-slate-500">
-                IGN: <span className="text-slate-400">{player.in_game_name}</span>
-              </p>
-            )}
+            <h1 className="mt-1 text-2xl font-black text-white">{player.in_game_name}</h1>
           </div>
 
           {/* 所属チーム */}
@@ -77,25 +63,18 @@ export function PlayerHeader({ player, stats }: PlayerHeaderProps) {
               className="flex flex-shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/3 px-4 py-2 hover:border-white/20 hover:bg-white/5 transition-colors"
             >
               <div className="h-8 w-8 overflow-hidden rounded-lg bg-slate-800 flex items-center justify-center">
-                {player.team_logo_url ? (
-                  <img src={player.team_logo_url} alt={player.team_name ?? ""} className="h-full w-full object-contain" />
-                ) : (
-                  <Shield className="h-4 w-4 text-slate-600" />
-                )}
+                <Shield className="h-4 w-4 text-slate-600" />
               </div>
-              <div>
-                <p className="text-sm font-bold text-white">{player.team_name ?? "Unknown"}</p>
-                <p className="text-xs text-slate-500">[{player.team_tag}]</p>
-              </div>
+              <p className="text-sm font-bold text-white">{player.team_name}</p>
               <ExternalLink className="h-3.5 w-3.5 text-slate-600" />
             </Link>
           )}
         </div>
 
         {/* エージェント専門 */}
-        {player.agent_specialty && player.agent_specialty.length > 0 && (
+        {player.agent_pool && player.agent_pool.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {player.agent_specialty.map((agent) => (
+            {player.agent_pool.map((agent) => (
               <span key={agent} className="rounded-lg bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
                 {agent}
               </span>

@@ -1,24 +1,29 @@
 import type { GameType } from "./tournament";
 
+/** GET /api/v1/players/{id} の data（backend の PlayerPublicSchema と同じ形）。 */
 export interface Player {
   id: string;
-  user_id: string;
-  username: string;
-  display_name: string;
-  avatar_url: string | null;
-  country: string | null;
+  in_game_name: string;
+  riot_id: string | null;
+  riot_gamename: string | null;
+  riot_tagline: string | null;
+  game: GameType;
+  rank: string | null;
+  main_role: string | null;
+  sub_roles: string[] | null;
+  agent_pool: string[] | null;
+  region: string | null;
+  nationality: string | null;
   bio: string | null;
+  twitter_handle: string | null;
+  twitch_handle: string | null;
+  stats_public: boolean;
+  created_at: string;
+  updated_at: string;
+  username: string | null;
+  avatar_url: string | null;
   team_id: string | null;
   team_name: string | null;
-  team_tag: string | null;
-  team_logo_url: string | null;
-  in_game_name: string | null;
-  game: GameType;
-  agent_specialty: string[] | null;
-  role: string | null;
-  rating: number;
-  peak_rating: number;
-  created_at: string;
 }
 
 export interface PlayerCareerStats {

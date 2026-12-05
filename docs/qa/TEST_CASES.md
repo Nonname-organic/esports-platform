@@ -69,6 +69,10 @@
 | PLYR-004 | stats(新規=0) | 新規player | GET /players/{id}/stats | 200 zero値、404不可 | P0 | ✅ |
 | PLYR-005 | career/achievements/rating-history | seed | 各GET | 200 schema一致 | P1 | 🟡 |
 | PLYR-006 | 一覧 game/regionフィルタ | seed | GET /players?game= | 一致 | P2 | 🟡 |
+| PLYR-007 | 詳細の所属チーム・メインロール | 現役の正式な所属が 2 つ | GET /players/{id} | team_id/team_name は最後に入ったチーム、main_role あり | P1 | ✅ |
+| PLYR-008 | 所属チームに出さない所属 | 脱退済み・削除されたチーム・期限の後の本人未確認 | GET /players/{id} | team_id/team_name = null | P1 | ✅ |
+| PLYR-009 | 一覧の所属チーム（N+1 なし） | 同じチームの選手 3 人 | GET /players | 全員に team_name、team_members を引くクエリは 1 回 | P2 | ✅ |
+| PLYR-010 | /me の stats_public | 非公開の選手 | GET /players/me | stats_public=false | P1 | ✅ |
 
 ## TEAM — チーム
 | ID | Title | Precondition | Steps | Expected | Pri | Auto |
