@@ -93,7 +93,7 @@ jobs:
               docker compose exec -T postgres pg_isready -U esports_user -q && break
               sleep 2
             done
-            ./scripts/backup-db.sh
+            bash ./scripts/backup-db.sh  # 実行の権限が無いチェックアウトでも動くよう bash で呼ぶ
             BACKUP=$(ls -1t backups/*.sql.gz | head -1)  # いま backup-db.sh が書いたもの
             gzip -t "$BACKUP"
             gzip -dc "$BACKUP" | tail -n 20 | grep -q "PostgreSQL database dump complete"
