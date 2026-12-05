@@ -34,23 +34,31 @@ export function Header() {
           <NotificationBell />
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
-              <div className="hidden sm:block text-right">
-                <p className="text-xs font-semibold text-white">{user.username}</p>
-                <p className="text-[10px] text-slate-500">{user.role}</p>
-              </div>
-              {user.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={user.username}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <div className="h-7 w-7 rounded-full bg-brand-500/20 flex items-center justify-center">
-                  <span className="text-xs font-bold text-brand-400">
-                    {user.username[0].toUpperCase()}
-                  </span>
+              {/* プロフィールから開く設定は、左のメニューの「設定」と同じページ */}
+              <Link
+                href="/settings"
+                aria-label="設定"
+                title="設定"
+                className="flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5 transition-colors"
+              >
+                <div className="hidden sm:block text-right">
+                  <p className="text-xs font-semibold text-white">{user.username}</p>
+                  <p className="text-[10px] text-slate-500">{user.role}</p>
                 </div>
-              )}
+                {user.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.username}
+                    className="h-7 w-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-7 w-7 rounded-full bg-brand-500/20 flex items-center justify-center">
+                    <span className="text-xs font-bold text-brand-400">
+                      {user.username[0].toUpperCase()}
+                    </span>
+                  </div>
+                )}
+              </Link>
               <button
                 onClick={logout}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition-colors"

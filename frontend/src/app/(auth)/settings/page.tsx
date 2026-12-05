@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { AlertTriangle, Bell, Check, ChevronRight, ClipboardList, Loader2, Lock, Mail, Settings as SettingsIcon, Shield, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BarChart3, Bell, Check, ChevronRight, ClipboardList, Loader2, Lock, Mail, Settings as SettingsIcon, Shield, ShieldCheck } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -17,6 +18,65 @@ function Notice({ type, msg }: { type: "ok" | "err"; msg: string }) {
       {type === "ok" ? <Check className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
       {msg}
     </p>
+  );
+}
+
+/**
+ * 試合の成績（K/D/A などの詳細）を公開するか。非公開にすると、個人ページ・分析・ランキング・試合ページの
+ * 選手ごとの成績を、本人・大会の主催者・管理者のほかには見せない。勝敗・順位・MVP などの結果は公開のまま。
+ */
+function StatsVisibility() {
+  const qc = useQueryClient();
+  const { data: me, isLoading } = useQuery({
+    queryKey: ["players", "me"],
+    queryFn: () => apiClient.get<{ data: { id: string; stats_public?: boolean } | null }>("/api/v1/players/me"),
+    select: (res) => res.data,
+  });
+  const save = useMutation({
+    mutationFn: (value: boolean) => apiClient.patch(`/api/v1/players/${me!.id}`, { stats_public: value }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players", "me"] }),
+  });
+  const isPublic = me?.stats_public !== false;
+
+  return (
+    <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-white">
+        <BarChart3 className="h-4 w-4 text-brand-400" /> 試合の成績の公開
+      </h2>
+      <p className="mb-3 text-xs leading-relaxed text-slate-500">
+        非公開にすると、試合ページのあなたの成績（K/D/A など）はあなた・その大会の主催者・管理者だけに、
+        個人ページの成績・分析・ランキングはあなたと管理者だけに見えます。チームへの所属と、勝敗・順位などの試合の結果は公開のままです。
+      </p>
+      {isLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
+      ) : !me ? (
+        <p className="text-xs text-slate-400">
+          プレイヤープロフィールを作ると設定できます（<Link href="/players/create" className="text-brand-400 hover:underline">プレイヤー登録</Link>）
+        </p>
+      ) : (
+        <div role="radiogroup" aria-label="試合の成績の公開" className="flex gap-2">
+          {[{ value: true, label: "公開" }, { value: false, label: "非公開" }].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={isPublic === o.value}
+              disabled={save.isPending}
+              onClick={() => isPublic !== o.value && save.mutate(o.value)}
+              className={`rounded-lg border px-4 py-1.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                isPublic === o.value
+                  ? "border-brand-500 bg-brand-500/10 text-brand-400"
+                  : "border-white/10 text-slate-400 hover:text-white"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {save.isSuccess && <Notice type="ok" msg={isPublic ? "成績を公開にしました" : "成績を非公開にしました"} />}
+      {save.isError && <Notice type="err" msg={save.error instanceof Error ? save.error.message : "変更に失敗しました"} />}
+    </section>
   );
 }
 
@@ -140,6 +200,8 @@ export default function SettingsPage() {
           <ChevronRight className="h-4 w-4 text-slate-600" />
         </Link>
       ))}
+
+      <StatsVisibility />
 
       {/* 主催者機能 */}
       <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">

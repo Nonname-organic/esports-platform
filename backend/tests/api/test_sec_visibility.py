@@ -11,7 +11,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.security import issue_tokens
-from app.models.enums import MatchStatus, TournamentStatus
+from app.models.enums import MatchStatus, TournamentStatus, UserRole
 from app.models.match import Match, MatchGame, PlayerMatchStats
 from app.models.player_lft import PlayerLFT
 from app.models.tag import Tag, Taggable
@@ -96,6 +96,41 @@ class TestAnalyticsPlayerRanking:
         assert [r["player_id"] for r in rows] == [str(public.id)]
         assert rows[0]["player_name"] == "PublicIGN"
         assert "山田" not in res.text
+
+
+class TestMatchPagePlayerStats:
+    @pytest.mark.asyncio
+    async def test_成績を非公開にした選手は試合ページで本人と主催者と管理者にだけ見える(
+            self, client: AsyncClient, db, admin_token):
+        org = await f.make_user(db, role=UserRole.ORGANIZER)
+        tour = await f.make_tournament(db, organizer=org, status=TournamentStatus.COMPLETED)
+        team = await f.make_team(db, owner=org)
+        hidden_user = await f.make_user(db)
+        public = await f.make_player(db, in_game_name="PublicP")
+        hidden = await f.make_player(db, user=hidden_user, in_game_name="HiddenP", stats_public=False)
+        match = Match(tournament_id=tour.id, team1_id=team.id, status=MatchStatus.COMPLETED, winner_id=team.id)
+        db.add(match)
+        await db.flush()
+        game = MatchGame(match_id=match.id, game_number=1, team1_score=13, team2_score=5, winner_id=team.id)
+        db.add(game)
+        await db.flush()
+        for p in (public, hidden):
+            db.add(PlayerMatchStats(match_game_id=game.id, player_id=p.id, team_id=team.id,
+                                    kills=10, deaths=5, assists=1, created_at=_now()))
+        await db.flush()
+
+        async def names(headers=None):
+            res = await client.get(f"/api/v1/matches/{match.id}", headers=headers)
+            assert res.status_code == 200, res.text
+            data = res.json()["data"]
+            assert (data["games"][0]["team1_score"], data["games"][0]["team2_score"]) == (13, 5)  # 結果は誰にでも見える
+            return sorted(ps["player_name"] for g in data["games"] for ps in g["player_stats"])
+
+        stranger = await f.make_user(db)
+        assert await names() == ["PublicP"]
+        assert await names(auth_headers(_token(stranger))) == ["PublicP"]
+        for viewer in (_token(hidden_user), _token(org), admin_token):  # 本人・主催者・管理者
+            assert await names(auth_headers(viewer)) == ["HiddenP", "PublicP"]
 
 
 class TestPrivateRecruitments:

@@ -5,9 +5,13 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
-from app.core.dependencies import Cache, CurrentUser, DBSession, OrganizerUser
+from sqlalchemy import select
+
+from app.core.dependencies import Cache, CurrentUser, DBSession, OptionalUser, OrganizerUser
 from app.core.exceptions import ValidationError
-from app.models.enums import MatchStatus
+from app.models.enums import MatchStatus, UserRole
+from app.models.player import Player
+from app.models.tournament import Tournament
 from app.models.user import User
 from app.schemas.common import ListResponse, Meta, Response
 from app.schemas.match import (
@@ -61,10 +65,33 @@ async def list_matches(
 
 
 @router.get("/{match_id}", response_model=Response[MatchDetail])
-async def get_match(match_id: uuid.UUID, db: DBSession, cache: Cache):
+async def get_match(match_id: uuid.UUID, db: DBSession, cache: Cache, viewer: OptionalUser):
     service = MatchService(db, cache)
     detail = await service.get_detail(match_id)
-    return Response(data=detail)
+    return Response(data=await _hide_private_player_stats(db, detail, viewer))
+
+
+async def _hide_private_player_stats(db, detail: MatchDetail, viewer: User | None) -> MatchDetail:
+    """成績を非公開にした選手（players.stats_public=False）の試合の成績の行を、本人・大会の主催者・
+    管理者のほかには出さない（第 2 層。勝敗・スコア・MVP などの結果は第 1 層で、これまでどおり公開）。
+
+    試合の詳細はキャッシュを全員で共有するので、閲覧者ごとの絞り込みはキャッシュの後で行う。
+    """
+    ids = {ps.player_id for g in detail.games for ps in g.player_stats}
+    if not ids or (viewer is not None and viewer.role == UserRole.ADMIN):
+        return detail
+    private = (await db.execute(select(Player.id, Player.user_id).where(
+        Player.id.in_([uuid.UUID(i) for i in ids]), Player.stats_public.is_(False)))).all()
+    if not private:
+        return detail
+    if viewer is not None and await db.scalar(select(Tournament.organizer_id).where(
+            Tournament.id == uuid.UUID(detail.tournament_id))) == viewer.id:
+        return detail
+    hidden = {str(pid) for pid, uid in private if viewer is None or uid != viewer.id}
+    return detail.model_copy(update={"games": [
+        g.model_copy(update={"player_stats": [ps for ps in g.player_stats if ps.player_id not in hidden]})
+        for g in detail.games
+    ]})
 
 
 # マップの番号の上限（BO7 まで）。番号の大きさで出場の計算が重くならないよう、保存の入口で断る
