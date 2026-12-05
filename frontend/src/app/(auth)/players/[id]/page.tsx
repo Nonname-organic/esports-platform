@@ -40,10 +40,10 @@ export async function generateMetadata({
     );
     const p = res.data;
     return {
-      title: `${p.display_name}`,
+      title: p.in_game_name,
       description: p.bio ?? `${p.game} プレイヤー${p.team_name ? ` — ${p.team_name}` : ""}`,
       openGraph: {
-        title: p.display_name,
+        title: p.in_game_name,
         images: p.avatar_url ? [{ url: p.avatar_url }] : [],
       },
     };
@@ -115,7 +115,7 @@ export default async function PlayerDetailPage({ params, searchParams }: Props) 
             <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
           </>
         )}
-        <span className="truncate text-white">{player.display_name}</span>
+        <span className="truncate text-white">{player.in_game_name}</span>
       </nav>
 
       {/* ヘッダー */}

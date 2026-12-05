@@ -21,11 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AlreadyExistsError, ForbiddenError, NotFoundError
 from app.core.redis import RedisCache
 from app.models.player import Player
-from app.models.team import TeamMember
+from app.models.team import Team, TeamMember
 from app.models.user import User
 from app.repositories.player import PlayerRepository
 from app.schemas.player import PlayerCreate, PlayerSchema, PlayerUpdate, RiotIdInput
 from app.core.storage import resign_stored_url
+from app.services.membership import formal_clause
 
 
 class PlayerService:
@@ -33,7 +34,22 @@ class PlayerService:
         self._db = db
         self._repo = PlayerRepository(db)
 
-    def _to_schema(self, player: Player, user: Optional[User] = None) -> PlayerSchema:
+    async def _current_teams(self, player_ids: list[uuid.UUID]) -> dict[uuid.UUID, Team]:
+        """選手ごとの現在の所属チーム（現役の正式な所属・削除されていないチーム）。一覧でも 1 クエリで引く。"""
+        if not player_ids:
+            return {}
+        rows = (await self._db.execute(
+            select(TeamMember.player_id, Team)
+            .join(Team, Team.id == TeamMember.team_id)
+            .where(TeamMember.player_id.in_(player_ids), TeamMember.left_at.is_(None),
+                   Team.is_active.is_(True), await formal_clause(self._db))
+            .order_by(TeamMember.joined_at, TeamMember.id)
+        )).all()
+        # 複数のチームに所属していれば、最後に入ったチーム（後の行が上書きする）
+        return {player_id: team for player_id, team in rows}
+
+    def _to_schema(self, player: Player, user: Optional[User] = None,
+                   team: Optional[Team] = None) -> PlayerSchema:
         return PlayerSchema(
             id=player.id,
             user_id=player.user_id,
@@ -54,10 +70,13 @@ class PlayerService:
             bio=player.bio,
             twitter_handle=player.twitter_handle,
             twitch_handle=player.twitch_handle,
+            stats_public=player.stats_public,
             created_at=player.created_at,
             updated_at=player.updated_at,
             username=user.username if user else None,
             avatar_url=resign_stored_url(user.avatar_url) if user else None,
+            team_id=team.id if team else None,
+            team_name=team.name if team else None,
         )
 
     async def get_player(self, player_id: uuid.UUID) -> PlayerSchema:
@@ -67,25 +86,28 @@ class PlayerService:
         user = None
         if player.user_id:
             user = await self._db.scalar(select(User).where(User.id == player.user_id))
-        return self._to_schema(player, user)
+        team = (await self._current_teams([player.id])).get(player.id)
+        return self._to_schema(player, user, team)
 
     async def get_my_player(self, user_id: uuid.UUID) -> Optional[PlayerSchema]:
         player = await self._repo.get_by_user_id(user_id)
         if not player:
             return None
         user = await self._db.scalar(select(User).where(User.id == user_id))
-        return self._to_schema(player, user)
+        team = (await self._current_teams([player.id])).get(player.id)
+        return self._to_schema(player, user, team)
 
     async def list_players(self, game=None, region=None, limit=20, cursor=None):
         players, has_next = await self._repo.list_players(
             game=game, region=region, limit=limit, cursor=cursor
         )
+        teams = await self._current_teams([p.id for p in players])
         result = []
         for p in players:
             user = None
             if p.user_id:
                 user = await self._db.scalar(select(User).where(User.id == p.user_id))
-            result.append(self._to_schema(p, user))
+            result.append(self._to_schema(p, user, teams.get(p.id)))
         return result, has_next
 
     async def create_player(self, data: PlayerCreate, current_user: User) -> PlayerSchema:
@@ -143,7 +165,8 @@ class PlayerService:
             updates["riot_puuid"] = None
 
         updated = await self._repo.update(player, **updates)
-        return self._to_schema(updated, current_user)
+        team = (await self._current_teams([updated.id])).get(updated.id)
+        return self._to_schema(updated, current_user, team)
 
     async def delete_player(self, player_id: uuid.UUID, current_user: User) -> None:
         player = await self._repo.get_by_id(player_id)

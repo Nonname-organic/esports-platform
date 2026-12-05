@@ -19,4 +19,6 @@ module.exports = createJestConfig({
   // .next はビルド成果物。standalone 出力に package.json が入るため、
   // 走査させると haste module の名前衝突で警告が出る。
   modulePathIgnorePatterns: ["<rootDir>/.next/"],
+  // next/jest が書き換えるのは import 文の @/ だけ。jest.mock("@/...") の文字列もここで解決する
+  moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
 });
