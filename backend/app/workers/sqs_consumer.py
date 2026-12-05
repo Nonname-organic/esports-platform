@@ -261,10 +261,23 @@ async def tournament_status_loop() -> None:
         await asyncio.sleep(60)
 
 
+def outbox_consumers(cache: RedisCache) -> list:
+    """Outbox Relay が配る consumer。worker とテストで同じ組み合わせを使う。"""
+    from app.notifications.consumer import NotificationConsumer
+    from app.reports.consumer import ReportConsumer
+    from app.workers.handlers.match_result import RankingConsumer
+
+    return [
+        NotificationConsumer(cache),   # P1-2: Notification Event Matrix に従い配信
+        ReportConsumer(),              # P1-3: tournament.completed → レポート生成
+        RankingConsumer(cache),        # 試合結果 → 大会の順位表（SQS の無い環境でも届く）
+    ]
+
+
 async def outbox_relay_loop() -> None:
     """domain_events(未dispatch) を拾って Dispatcher へ fan-out（P0-4 Transactional Outbox）。
 
-    P1-2: NotificationConsumer を register（承認/却下 → 通知）。P1-3 で ReportConsumer を追加。
+    consumer は outbox_consumers を参照（通知・レポート・順位表）。
     純監査イベント（dispatch=False）は emit 時点で dispatched 済みのため本ループに載らない。
     """
     import os
@@ -272,14 +285,9 @@ async def outbox_relay_loop() -> None:
 
     from app.events.dispatcher import InProcessDispatcher
     from app.events.relay import OutboxRelay
-    from app.notifications.consumer import NotificationConsumer
-    from app.reports.consumer import ReportConsumer
 
     cache = RedisCache(await get_redis())
-    dispatcher = InProcessDispatcher(consumers=[
-        NotificationConsumer(cache),   # P1-2: Notification Event Matrix に従い配信
-        ReportConsumer(),              # P1-3: tournament.completed → レポート生成
-    ])
+    dispatcher = InProcessDispatcher(consumers=outbox_consumers(cache))
     worker_id = f"{socket.gethostname()}:{os.getpid()}"[:64]
     relay = OutboxRelay(dispatcher, worker_id)
 
