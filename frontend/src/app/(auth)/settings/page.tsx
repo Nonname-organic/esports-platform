@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { AlertTriangle, Bell, Check, ChevronRight, Loader2, Lock, Mail, Settings as SettingsIcon, Shield } from "lucide-react";
+import { AlertTriangle, BarChart3, Bell, Check, ChevronRight, ClipboardList, Loader2, Lock, Mail, Settings as SettingsIcon, Shield, ShieldCheck } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -17,6 +18,65 @@ function Notice({ type, msg }: { type: "ok" | "err"; msg: string }) {
       {type === "ok" ? <Check className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
       {msg}
     </p>
+  );
+}
+
+/**
+ * 試合の成績（K/D/A などの詳細）を公開するか。非公開にすると、個人ページ・分析・ランキング・試合ページの
+ * 選手ごとの成績を、本人・大会の主催者・管理者のほかには見せない。勝敗・順位・MVP などの結果は公開のまま。
+ */
+function StatsVisibility() {
+  const qc = useQueryClient();
+  const { data: me, isLoading } = useQuery({
+    queryKey: ["players", "me"],
+    queryFn: () => apiClient.get<{ data: { id: string; stats_public?: boolean } | null }>("/api/v1/players/me"),
+    select: (res) => res.data,
+  });
+  const save = useMutation({
+    mutationFn: (value: boolean) => apiClient.patch(`/api/v1/players/${me!.id}`, { stats_public: value }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players", "me"] }),
+  });
+  const isPublic = me?.stats_public !== false;
+
+  return (
+    <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-white">
+        <BarChart3 className="h-4 w-4 text-brand-400" /> 試合の成績の公開
+      </h2>
+      <p className="mb-3 text-xs leading-relaxed text-slate-500">
+        非公開にすると、試合ページのあなたの成績（K/D/A など）はあなた・その大会の主催者・管理者だけに、
+        個人ページの成績・分析・ランキングはあなたと管理者だけに見えます。チームへの所属と、勝敗・順位などの試合の結果は公開のままです。
+      </p>
+      {isLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
+      ) : !me ? (
+        <p className="text-xs text-slate-400">
+          プレイヤープロフィールを作ると設定できます（<Link href="/players/create" className="text-brand-400 hover:underline">プレイヤー登録</Link>）
+        </p>
+      ) : (
+        <div role="radiogroup" aria-label="試合の成績の公開" className="flex gap-2">
+          {[{ value: true, label: "公開" }, { value: false, label: "非公開" }].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={isPublic === o.value}
+              disabled={save.isPending}
+              onClick={() => isPublic !== o.value && save.mutate(o.value)}
+              className={`rounded-lg border px-4 py-1.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                isPublic === o.value
+                  ? "border-brand-500 bg-brand-500/10 text-brand-400"
+                  : "border-white/10 text-slate-400 hover:text-white"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {save.isSuccess && <Notice type="ok" msg={isPublic ? "成績を公開にしました" : "成績を非公開にしました"} />}
+      {save.isError && <Notice type="err" msg={save.error instanceof Error ? save.error.message : "変更に失敗しました"} />}
+    </section>
   );
 }
 
@@ -81,8 +141,10 @@ export default function SettingsPage() {
     setPwState({ loading: true });
     try {
       await apiClient.patch("/api/v1/auth/password", { current_password: curPw, new_password: newPw });
-      setPwState({ loading: false, ok: "パスワードを変更しました" });
-      setCurPw(""); setNewPw("");
+      // 変更前に発行したトークンは、この端末のものも含めてサーバー側で使えなくなる。
+      // 新しいパスワードでログインし直してもらう
+      logout();
+      window.location.replace("/login?password_changed=1");
     } catch (e) {
       setPwState({ loading: false, err: e instanceof ApiError ? e.message : "変更に失敗しました" });
     }
@@ -121,6 +183,25 @@ export default function SettingsPage() {
         </div>
         <ChevronRight className="h-4 w-4 text-slate-600" />
       </Link>
+
+      {/* RC4: 所属と大会の名簿は、本人の承諾で決まる */}
+      {[
+        { href: "/settings/memberships", icon: ShieldCheck, title: "所属の確認", note: "本人未確認の所属の確認・否認" },
+        { href: "/teams/invitations", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
+        { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "大会の名簿への参加", note: "名簿に載せられた大会への返事" },
+      ].map(({ href, icon: Icon, title, note }) => (
+        <Link key={href} href={href}
+          className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 p-5 hover:border-white/20 transition-colors">
+          <div className="rounded-lg bg-brand-500/10 p-2"><Icon className="h-5 w-5 text-brand-400" /></div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-white">{title}</p>
+            <p className="text-xs text-slate-500">{note}</p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-slate-600" />
+        </Link>
+      ))}
+
+      <StatsVisibility />
 
       {/* 主催者機能 */}
       <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
