@@ -292,6 +292,8 @@ class MatchService:
                                     before={}, after={"game_number": game_number,
                                                       "players": [str(ps.player_id) for ps in data.player_stats]})
         await invalidate_player_caches(self._cache, [ps.player_id for ps in data.player_stats])
+        if match.status == MatchStatus.COMPLETED:
+            await self._emit_result_updated(match_id, match.tournament_id)  # 確定後の成績の修正で MVP が変わりうる
 
         await self._invalidate_match_cache(match_id)
 
@@ -557,7 +559,7 @@ class MatchService:
             from app.services.discord_service import DiscordService
             await DiscordService(self._db, self._cache).notify_match_end(match_id, match.tournament_id)
 
-            # 結果のイベント（Outbox → 順位表の更新。SQS があればそちらへも送る）
+            # 結果のイベント（Outbox → 順位表と MVP の更新。SQS があればそちらへも送る）
             await self._publish_result_event(match_id, winner_id, loser_id, match.tournament_id)
 
             # WebSocket配信
@@ -702,7 +704,7 @@ class MatchService:
         match.winner_id = None
         match.ended_at = None
         await self._db.flush()
-        await self._emit_result_updated(match_id, match.tournament_id)  # 消した結果を順位表からも抜く
+        await self._emit_result_updated(match_id, match.tournament_id)  # 消した結果を順位表と MVP からも抜く
         if admin_fix:
             await record_correction(self._db, kind="match_reopen", reason=reason, actor=current_user,
                                     tournament_id=tournament.id, match_id=match.id,
@@ -744,9 +746,9 @@ class MatchService:
                 await self._db.flush()
 
     async def _emit_result_updated(self, match_id: uuid.UUID, tournament_id: uuid.UUID) -> None:
-        """結果の変わった試合を、変更と同じ Tx で Outbox に載せる（SQS の無い環境でも Worker に届く）。
+        """結果・成績の変わった試合を、変更と同じ Tx で Outbox に載せる（SQS の無い環境でも Worker に届く）。
 
-        consumer は必要な方を読む: 順位表は after の tournament_id、試合単位の処理は entity_id。
+        consumer は必要な方を読む: 順位表は after の tournament_id、MVP など試合単位の処理は entity_id。
         """
         from app.events import Ev, EventEnvelope, EventService
         await EventService(self._db).emit(EventEnvelope.build(

@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
@@ -32,6 +32,7 @@ from app.models.tournament_report import TournamentReport
 from app.reports.aggregator import TournamentReportAggregator
 from app.repositories.tournament import publicly_listed
 from app.services.career_service import CareerAggregationService
+from app.services.match_analytics import listed_mvps
 
 ACHIEVEMENT_CACHE_TTL = 600      # 10分
 RECENT_TITLES_LIMIT = 5
@@ -143,9 +144,7 @@ class AchievementAggregator:
         return None
 
     async def _count_mvps(self, team_id: uuid.UUID) -> int:
-        """チームのMVP数。現状データ源が未整備のため 0 を返す（DTOは 0/null 許容）。
-
-        将来: match_mvps を「その試合で当該チームに所属していた選手」で集約して算出する。
-        Aggregator へ本メソッドを実装追加するだけで DTO 契約は不変（拡張ポイント）。
-        """
-        return 0
+        """チームの MVP 数: このチームの選手が MVP だった試合の数（match_mvps の team_id。公開大会だけ）。"""
+        mvps = listed_mvps()
+        n = await self._db.scalar(select(func.count()).select_from(mvps).where(mvps.c.team_id == team_id))
+        return int(n or 0)
