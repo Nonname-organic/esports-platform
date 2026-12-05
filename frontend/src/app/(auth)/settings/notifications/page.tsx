@@ -29,7 +29,7 @@ function Toggle({ on, onClick, disabled }: { on: boolean; onClick: () => void; d
       )}
       aria-pressed={on}
     >
-      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform",
+      <span className={cn("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform",
         on ? "translate-x-5" : "translate-x-0.5")} />
     </button>
   );
