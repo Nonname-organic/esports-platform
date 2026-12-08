@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, ChevronRight, ChevronDown, CheckCircle2, XCircle, Clock, Users,
   Settings, Trash2, Zap, BarChart2, AlertCircle, Shield, History,
-  RefreshCw, ExternalLink, FileText, Loader2, ScrollText,
+  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette,
 } from "lucide-react";
 import { tournamentApi, type RegistrationInfo } from "@/features/tournaments/api/tournament-api";
 import { rosterApi } from "@/features/rosters/api/roster-api";
@@ -565,6 +565,13 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
               >
                 <ExternalLink className="h-4 w-4" />
                 ブラケットを見る
+              </Link>
+              <Link
+                href={`/organizer/tournaments/${id}/edit#bracket-design`}
+                className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:text-white transition-colors"
+              >
+                <Palette className="h-4 w-4" />
+                デザインを変更
               </Link>
             </div>
             {generateBracket.isError && (
