@@ -1,7 +1,7 @@
 """
 Match Analytics Service
 - ACS (Average Combat Score) 算出
-- MVP 自動算出
+- MVP 自動算出（match_mvps。Outbox の MvpConsumer が試合の結果・大会の完了で同期する）
 - Glicko-2 レーティング更新
 """
 
@@ -10,13 +10,48 @@ from __future__ import annotations
 import math
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import DateTime, Float, String, column, delete, func, select, table
+from sqlalchemy.dialects.postgresql import JSONB, UUID, insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.match import Match, PlayerStat
-from app.core.events import publish_event, EventType
+from app.core.database import AsyncSessionLocal
+from app.events.envelope import EventEnvelope
+from app.events.registry import Ev
+from app.models.enums import MatchStatus
+from app.models.match import Match, MatchGame, PlayerMatchStats
+from app.models.player import Player
+from app.models.tournament import Tournament
+from app.repositories.tournament import publicly_listed
+
+# マイグレーション 005 の表。ORM のモデルは無いので、使う列だけをここで宣言する
+match_mvps = table(
+    "match_mvps",
+    column("id", UUID(as_uuid=True)),
+    column("match_id", UUID(as_uuid=True)),
+    column("player_id", UUID(as_uuid=True)),
+    column("player_name", String),
+    column("team_id", UUID(as_uuid=True)),
+    column("kda", Float),
+    column("mvp_score", Float),
+    column("stats_snapshot", JSONB),
+    column("created_at", DateTime(timezone=True)),
+)
+
+
+def listed_mvps():
+    """数える MVP（player_id, team_id）: 一覧に載る大会（S7）の、完了した試合のものだけ。
+
+    選手・チームのページとランキングは MVP の数をここから数える。再開中の試合と、
+    限定公開・非公開・下書きの大会の MVP は数えない（行は消さない）。
+    """
+    return (
+        select(match_mvps.c.player_id, match_mvps.c.team_id)
+        .join(Match, Match.id == match_mvps.c.match_id)
+        .join(Tournament, Tournament.id == Match.tournament_id)
+        .where(Match.status == MatchStatus.COMPLETED, publicly_listed())
+        .subquery()
+    )
 
 
 class ACSCalculator:
@@ -40,68 +75,6 @@ class ACSCalculator:
         if rounds == 0:
             return 0.0
         return round(first_bloods / rounds * 100, 1)
-
-
-class MVPCalculator:
-    """
-    MVP 算出アルゴリズム
-    Score = w1*ACS + w2*KDA + w3*FirstKill% + w4*WinContribution
-    """
-
-    WEIGHTS = {
-        "acs": 0.35,
-        "kda": 0.25,
-        "first_kill_rate": 0.20,
-        "win_contribution": 0.20,
-    }
-
-    @classmethod
-    def calculate_mvp_score(
-        cls,
-        stats: PlayerStat,
-        rounds: int,
-        team_won: bool,
-    ) -> float:
-        kda = (stats.kills + stats.assists) / max(stats.deaths, 1)
-        acs = ACSCalculator.calculate(stats.kills, stats.deaths, stats.assists, stats.score, rounds)
-        fb_rate = ACSCalculator.calculate_first_blood_rate(stats.first_bloods, rounds)
-
-        # 正規化 (0-1スケール)
-        acs_norm = min(acs / 300, 1.0)
-        kda_norm = min(kda / 5.0, 1.0)
-        fb_norm = min(fb_rate / 30, 1.0)
-        win_factor = 1.2 if team_won else 0.9
-
-        score = (
-            cls.WEIGHTS["acs"] * acs_norm +
-            cls.WEIGHTS["kda"] * kda_norm +
-            cls.WEIGHTS["first_kill_rate"] * fb_norm +
-            cls.WEIGHTS["win_contribution"] * win_factor * 0.5
-        ) * 100
-
-        return round(score, 2)
-
-    @classmethod
-    def find_mvp(
-        cls,
-        player_stats: list[PlayerStat],
-        rounds: int,
-        winner_team_id: Optional[uuid.UUID],
-    ) -> Optional[PlayerStat]:
-        if not player_stats:
-            return None
-
-        best = None
-        best_score = -1.0
-
-        for stat in player_stats:
-            team_won = stat.team_id == winner_team_id if winner_team_id else False
-            score = cls.calculate_mvp_score(stat, rounds, team_won)
-            if score > best_score:
-                best_score = score
-                best = stat
-
-        return best
 
 
 class Glicko2:
@@ -193,56 +166,67 @@ class MatchAnalyticsService:
     def __init__(self, db: AsyncSession):
         self._db = db
 
-    async def calculate_and_save_mvp(self, match: Match) -> None:
-        """試合終了後にMVPを算出してDBに保存"""
-        from app.models.match import PlayerMatchStats
-        from app.models.tournament import match_mvps
+    async def sync_mvp(self, match_id: uuid.UUID) -> None:
+        """その試合の match_mvps の行を、今の結果と成績に合わせる（冪等。何度呼んでも同じ行になる）。
 
-        if not match.games:
+        規則は試合ページ（match-result.tsx）と同じ: 勝ったチームの選手のうち、全マップ合計の
+        KDA が最も高い選手。完了していない試合（再開を含む）と、勝った側の成績が無い試合は行を消す。
+        """
+        match = await self._db.get(Match, match_id)
+        rows = []
+        if match is not None and match.status == MatchStatus.COMPLETED and match.winner_id:
+            rows = (await self._db.execute(
+                select(
+                    PlayerMatchStats.player_id, Player.in_game_name,
+                    func.sum(PlayerMatchStats.kills).label("k"),
+                    func.sum(PlayerMatchStats.deaths).label("d"),
+                    func.sum(PlayerMatchStats.assists).label("a"),
+                )
+                .join(MatchGame, MatchGame.id == PlayerMatchStats.match_game_id)
+                .join(Player, Player.id == PlayerMatchStats.player_id)
+                .where(MatchGame.match_id == match_id, PlayerMatchStats.team_id == match.winner_id)
+                .group_by(PlayerMatchStats.player_id, Player.in_game_name)
+            )).all()
+        if match is None or not rows:
+            await self._db.execute(delete(match_mvps).where(match_mvps.c.match_id == match_id))
             return
 
-        all_stats = []
-        total_rounds = 0
-        for game in match.games:
-            total_rounds += game.team1_score + game.team2_score
-            all_stats.extend(game.player_stats)
-
-        mvp_stat = MVPCalculator.find_mvp(all_stats, max(total_rounds, 1), match.winner_id)
-        if not mvp_stat:
-            return
-
-        rounds = max(total_rounds, 1)
-        kda = (mvp_stat.kills + mvp_stat.assists) / max(mvp_stat.deaths, 1)
-        acs = ACSCalculator.calculate(mvp_stat.kills, mvp_stat.deaths, mvp_stat.assists, mvp_stat.score, rounds)
-        mvp_score = MVPCalculator.calculate_mvp_score(mvp_stat, rounds, mvp_stat.team_id == match.winner_id)
-
-        # DB保存
-        from app.models.match import MatchMVP
-        mvp = MatchMVP(
-            match_id=match.id,
-            player_id=mvp_stat.player_id,
-            player_name=mvp_stat.player_name,
-            team_id=mvp_stat.team_id,
-            acs=acs,
-            kda=kda,
-            mvp_score=mvp_score,
-            stats_snapshot={
-                "kills": mvp_stat.kills,
-                "deaths": mvp_stat.deaths,
-                "assists": mvp_stat.assists,
-                "score": mvp_stat.score,
-                "first_bloods": mvp_stat.first_bloods,
-                "acs": acs,
-                "kda": kda,
-            },
+        # 同点はキルの多い方、その次は選手の ID で決める（試合ページの同点は並び順しだい）
+        best = max(rows, key=lambda r: ((r.k + r.a) / max(r.d, 1), r.k, str(r.player_id)))
+        kda = (best.k + best.a) / max(best.d, 1)
+        stmt = pg_insert(match_mvps).values(
+            id=uuid.uuid4(), match_id=match_id, player_id=best.player_id, player_name=best.in_game_name,
+            team_id=match.winner_id, kda=kda, mvp_score=kda,
+            stats_snapshot={"kills": best.k, "deaths": best.d, "assists": best.a},
             created_at=datetime.now(timezone.utc),
         )
-        self._db.add(mvp)
-        await self._db.flush()
+        updated = ("player_id", "player_name", "team_id", "kda", "mvp_score", "stats_snapshot")
+        await self._db.execute(stmt.on_conflict_do_update(
+            index_elements=[match_mvps.c.match_id], set_={c: stmt.excluded[c] for c in updated},
+        ))
 
-        await publish_event(
-            EventType.MVP_CALCULATED,
-            str(match.id),
-            "Match",
-            {"player_id": str(mvp_stat.player_id), "mvp_score": mvp_score},
-        )
+
+class MvpConsumer:
+    """Outbox の consumer（worker）。SQS の無い環境でも、結果の変わった試合の MVP を同期する。
+
+    tournament.completed（レポートの再生成を含む）では大会の全試合を合わせ直す。
+    この同期より前に終わった試合の MVP も、ここで埋まる。
+    """
+
+    _HANDLED = {Ev.TOURNAMENT_MATCH_RESULT_UPDATED, Ev.TOURNAMENT_COMPLETED}
+
+    def handles(self, event_type: str) -> bool:
+        return event_type in self._HANDLED
+
+    async def handle(self, envelope: EventEnvelope) -> None:
+        entity_id = uuid.UUID(str(envelope.entity_id))
+        async with AsyncSessionLocal() as db:
+            match_ids = [entity_id]
+            if envelope.type == Ev.TOURNAMENT_COMPLETED:
+                match_ids = list((await db.execute(
+                    select(Match.id).where(Match.tournament_id == entity_id)
+                )).scalars())
+            service = MatchAnalyticsService(db)
+            for match_id in match_ids:
+                await service.sync_mvp(match_id)
+            await db.commit()

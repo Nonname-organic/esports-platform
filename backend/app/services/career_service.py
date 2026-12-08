@@ -28,9 +28,12 @@ from app.models.player import Player
 from app.models.team import Team
 from app.models.tournament import Tournament
 from app.repositories.tournament import publicly_listed
+from app.services.match_analytics import ACSCalculator, listed_mvps
 
 
 CAREER_CACHE_TTL = 600  # 10分
+# 大会の区分の表示名（frontend の tournament-history-card と同じ）
+_PLACEMENT_LABELS = {"champion": "優勝", "runner_up": "準優勝", "top4": "ベスト4", "participated": "参加"}
 
 
 def _win_streaks(results: list[bool]) -> tuple[int, int]:
@@ -105,7 +108,7 @@ class CareerAggregationService:
         map_names = await self._load_map_names()
 
         # 集計
-        total_kills = total_deaths = total_assists = total_score = 0
+        total_kills = total_deaths = total_assists = total_score = total_first_bloods = 0
         total_rounds = 0
         game_count = len(rows)
 
@@ -119,6 +122,7 @@ class CareerAggregationService:
             total_deaths += r.deaths
             total_assists += r.assists
             total_score += r.score
+            total_first_bloods += r.first_bloods
             total_rounds += (r.team1_score or 0) + (r.team2_score or 0)
             tournaments.add(r.tournament_id)
 
@@ -167,6 +171,9 @@ class CareerAggregationService:
             "avg_kills": round(total_kills / game_count, 1) if game_count else 0.0,
             "avg_deaths": round(total_deaths / game_count, 1) if game_count else 0.0,
             "avg_assists": round(total_assists / game_count, 1) if game_count else 0.0,
+            # /players/{id}/stats 用（マップ数と、ファーストブラッドを取ったラウンドの割合 %）
+            "total_games": game_count,
+            "first_blood_rate": ACSCalculator.calculate_first_blood_rate(total_first_bloods, total_rounds),
             "agent_usage": [
                 {
                     "agent": agent,
@@ -418,20 +425,20 @@ class CareerAggregationService:
         return kept
 
     async def _get_player_titles(self, player_id: uuid.UUID) -> tuple[int, int]:
-        championships = mvp_count = 0
-        try:
-            row = (await self._db.execute(text(
-                "SELECT COUNT(*) FROM player_achievements "
-                "WHERE player_id = :pid AND achievement_type = 'champion'"
-            ), {"pid": str(player_id)})).first()
-            championships = row[0] if row else 0
-            row2 = (await self._db.execute(text(
-                "SELECT COUNT(*) FROM match_mvps WHERE player_id = :pid"
-            ), {"pid": str(player_id)})).first()
-            mvp_count = row2[0] if row2 else 0
-        except Exception:
-            pass
-        return championships, mvp_count
+        """(優勝回数, MVP 回数)。
+
+        優勝は RC4 の帰属の関数で数える（S8-2・設計の 6.6: 大会履歴・個人の RP と同じ規則で、保存しない）。
+        以前は player_achievements を見ていたが、書き込む処理が無く常に 0 だった。
+        """
+        from app.player_profile.history import PlayerHistoryAggregator
+        from app.rankings.attribution import attribution_entries
+        entries = await attribution_entries(
+            self._db, PlayerHistoryAggregator(self._db)._report_data, player_ids={player_id})
+        championships = sum(1 for e in entries if e["label"] == "champion")
+        mvps = listed_mvps()
+        mvp_count = await self._db.scalar(
+            select(func.count()).select_from(mvps).where(mvps.c.player_id == player_id))
+        return championships, int(mvp_count or 0)
 
     async def _get_team_titles(self, team_id: uuid.UUID) -> int:
         """優勝した大会の数。完了した大会の決勝を勝ったかで数える。
@@ -460,18 +467,16 @@ class CareerAggregationService:
 
     # ── 実績一覧 ────────────────────────────────────────────────────────────────
     async def get_player_achievements(self, player_id: uuid.UUID) -> list[dict]:
-        try:
-            rows = (await self._db.execute(text(
-                "SELECT id, achievement_type, title, description, icon_url, tournament_id, earned_at "
-                "FROM player_achievements WHERE player_id = :pid ORDER BY earned_at DESC"
-            ), {"pid": str(player_id)})).all()
-            return [{
-                "id": str(r[0]), "type": r[1], "title": r[2], "description": r[3],
-                "icon_url": r[4], "tournament_id": str(r[5]) if r[5] else None,
-                "earned_at": r[6].isoformat() if r[6] else "",
-            } for r in rows]
-        except Exception:
-            return []
+        """大会の成績。大会履歴と同じく帰属の関数から出す（設計の 6.6: 保存しない）。
+
+        以前は player_achievements を見ていたが、書き込む処理が無く常に空だった。
+        """
+        from app.player_profile.history import PlayerHistoryAggregator
+        return [{
+            "id": h["tournament_id"], "type": h["placement"], "title": h["tournament_name"],
+            "description": _PLACEMENT_LABELS.get(h["placement"], h["placement"]), "icon_url": None,
+            "tournament_id": h["tournament_id"], "earned_at": h["ended_at"] or "",
+        } for h in await PlayerHistoryAggregator(self._db).history(player_id)]
 
     async def get_team_achievements(self, team_id: uuid.UUID) -> list[dict]:
         try:

@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import Optional
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
@@ -26,6 +26,7 @@ from app.reports.aggregator import TournamentReportAggregator
 from app.repositories.tournament import publicly_listed
 from app.seasons.utils import season_label
 from app.seasons.utils import season_window as _season_window
+from app.services.match_analytics import listed_mvps
 
 RANKING_CACHE_TTL = 900  # 15分
 DEFAULT_LIMIT = 100
@@ -478,18 +479,13 @@ class RankingAggregator:
         return card
 
     async def _mvp_counts(self) -> dict[str, int]:
-        """全プレイヤーのMVP数（match_mvps）。テーブルが無ければ空（防御的）。"""
-        try:
-            rows = (await self._db.execute(text("SELECT player_id, COUNT(*) FROM match_mvps GROUP BY player_id"))).all()
-            return {str(r[0]): int(r[1]) for r in rows}
-        except Exception:
-            return {}
+        """全プレイヤーのMVP数（match_mvps のうち、一覧に載る大会の完了した試合のもの）。"""
+        mvps = listed_mvps()
+        rows = (await self._db.execute(
+            select(mvps.c.player_id, func.count()).group_by(mvps.c.player_id))).all()
+        return {str(r[0]): int(r[1]) for r in rows}
 
     async def _player_mvp(self, player_id: uuid.UUID) -> int:
-        try:
-            row = (await self._db.execute(
-                text("SELECT COUNT(*) FROM match_mvps WHERE player_id = :pid"), {"pid": str(player_id)}
-            )).first()
-            return int(row[0]) if row and row[0] is not None else 0
-        except Exception:
-            return 0
+        mvps = listed_mvps()
+        n = await self._db.scalar(select(func.count()).select_from(mvps).where(mvps.c.player_id == player_id))
+        return int(n or 0)

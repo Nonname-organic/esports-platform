@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.redis import RedisCache
@@ -139,11 +139,12 @@ class AnalyticsDashboardService:
             .group_by(PlayerMatchStats.agent).order_by(func.count().desc()).limit(1)
         )).first()
 
-        # アクティブチーム / プレイヤー
-        active_teams = await self._db.scalar(
-            select(func.count(func.distinct(func.coalesce(Match.team1_id, Match.team2_id))))
-            .select_from(Match).join(Tournament, Match.tournament_id == Tournament.id).where(*c)
-        ) or 0
+        # アクティブチーム / プレイヤー（チームは team1・team2 の両方の枠から。UNION で重複を除く）
+        slots = union(*(
+            select(slot.label("team_id")).join(Tournament, Match.tournament_id == Tournament.id).where(*c)
+            for slot in (Match.team1_id, Match.team2_id)
+        )).subquery()
+        active_teams = await self._db.scalar(select(func.count(slots.c.team_id))) or 0
         active_players = await self._db.scalar(
             select(func.count(func.distinct(PlayerMatchStats.player_id)))
             .select_from(PlayerMatchStats)

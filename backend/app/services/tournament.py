@@ -729,14 +729,16 @@ class TournamentService:
             await lock_roster(self._db, tournament)  # Q17
 
         # 遷移先に応じて1イベントを発火（ADR-0008: 1操作=1イベント）
+        metadata = None
         if new_status == TournamentStatus.COMPLETED:
             event_type = Ev.TOURNAMENT_COMPLETED            # public + dispatch（P1-3でReport）
+            metadata = {"tournament_name": tournament.name}  # 公開タイムラインの表示名
         elif old_status == TournamentStatus.DRAFT and new_status == TournamentStatus.REGISTRATION_OPEN:
             event_type = Ev.TOURNAMENT_PUBLISHED
         else:
             event_type = Ev.TOURNAMENT_STATUS_CHANGED
-        await self._emit(event_type, tournament.id,
-                         before={"status": old_status.value}, after={"status": new_status.value})
+        await self._emit(event_type, tournament.id, before={"status": old_status.value},
+                         after={"status": new_status.value}, metadata=metadata)
 
         await self._cache.delete(CacheKeys.TOURNAMENT_DETAIL.replace("{id}", str(tournament_id)))
         return tournament
@@ -826,8 +828,8 @@ class TournamentService:
         if tournament.status != TournamentStatus.COMPLETED:
             raise BusinessRuleError("完了した大会のみレポートを生成できます")
         # 同期生成せず、同じイベントで非同期生成（Worker の ReportConsumer が拾う）
-        await self._emit(Ev.TOURNAMENT_COMPLETED, tournament.id,
-                         after={"status": tournament.status.value}, metadata={"regenerate": True})
+        await self._emit(Ev.TOURNAMENT_COMPLETED, tournament.id, after={"status": tournament.status.value},
+                         metadata={"regenerate": True, "tournament_name": tournament.name})
 
     async def list_registrations(self, tournament_id: uuid.UUID, current_user: User) -> list:
         tournament = await self._repo.get_by_id(tournament_id)

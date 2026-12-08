@@ -19,6 +19,7 @@ from app.models.enums import GameType, MatchStatus, TournamentStatus, UserRole
 from app.models.match import Map, Match
 from app.models.tournament import Ranking
 from app.schemas.match import GameStatsCreate, MatchResultCreate
+from app.services import match_analytics
 from app.services.match import MatchService
 from app.workers.handlers import match_result
 from app.workers.sqs_consumer import outbox_consumers
@@ -57,6 +58,7 @@ async def _relay_once() -> int:
 async def test_SQSが無くても結果の登録で順位表が更新され_重ねて届いても二重に数えない(db, monkeypatch):
     monkeypatch.setattr(settings, "SQS_MATCH_QUEUE_URL", None)
     monkeypatch.setattr(match_result, "AsyncSessionLocal", TestSessionLocal)  # consumer をテスト用DBへ
+    monkeypatch.setattr(match_analytics, "AsyncSessionLocal", TestSessionLocal)  # 同じイベントを MVP も受ける
 
     org = await f.make_user(db, role=UserRole.ORGANIZER)
     tour = await f.make_tournament(db, organizer=org, status=TournamentStatus.ONGOING,

@@ -38,7 +38,7 @@ class AchievementCardDTO(BaseModel):
     losses: int
     win_rate: float
 
-    # MVP（現状データ源未整備のため 0 / 将来 Aggregator へ追加）
+    # MVP（match_mvps。このチームの選手が MVP だった試合の数）
     mvps: int = 0
 
     recent_titles: list[RecentTitle] = []

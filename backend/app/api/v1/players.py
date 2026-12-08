@@ -122,14 +122,14 @@ async def get_player_stats(
         "wins": c.get("total_wins", 0),
         "losses": c.get("total_losses", 0),
         "win_rate": c.get("win_rate", 0.0),
-        "total_games": c.get("total_matches", 0),
+        "total_games": c.get("total_games", 0),
         "avg_kills": c.get("avg_kills", 0.0),
         "avg_deaths": c.get("avg_deaths", 0.0),
         "avg_assists": c.get("avg_assists", 0.0),
         "avg_kda": c.get("avg_kda", 0.0),
         "avg_score": c.get("avg_acs", 0.0),
         # HS% はゲーム内スコアボードから取得できないため提供しない
-        "first_blood_rate": 0.0,
+        "first_blood_rate": c.get("first_blood_rate", 0.0),
         "most_played_agent": (top or {}).get("agent"),
         "most_played_agent_games": (top or {}).get("games", 0),
     }
