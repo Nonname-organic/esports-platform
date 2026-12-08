@@ -182,6 +182,8 @@ class MatchService:
             raise NotFoundError("試合", str(match_id))
         await ensure_can_manage_match(self._db, match, current_user)
 
+        if match.status == MatchStatus.SCHEDULED:
+            await self.start_match(match_id, current_user)  # 「試合開始」を押さずに入力しても進められるように
         if match.status != MatchStatus.ONGOING:
             raise BusinessRuleError("進行中の試合のスコアのみ更新できます")
         tournament = await self._db.get(Tournament, match.tournament_id)
@@ -241,6 +243,9 @@ class MatchService:
             raise NotFoundError("試合", str(match_id))
         await ensure_can_manage_match(self._db, match, current_user)
 
+        if match.status == MatchStatus.SCHEDULED:
+            # 「試合開始」を押さずに保存しても進められるよう、同じ手順（出場登録の固定を含む）で開始する
+            await self.start_match(match_id, current_user)
         if match.status not in (MatchStatus.ONGOING, MatchStatus.COMPLETED):
             raise BusinessRuleError("進行中または完了した試合にのみ成績を登録できます")
         tournament = await self._db.get(Tournament, match.tournament_id)

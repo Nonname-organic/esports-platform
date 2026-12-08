@@ -38,6 +38,7 @@ from app.schemas.match import (
     PlayerStatsCreate,
 )
 from app.services.match import MatchService
+from app.services.scoreboard_import import ScoreboardImportService
 from app.services.tournament import TournamentService
 from tests import factories as f
 
@@ -564,6 +565,49 @@ class TestScoreboardFinalizes:
         await svc.start_match(bo1.id, org)
         assert await save(bo1, 1, 5, 13) == MatchStatus.COMPLETED  # BO1 は 1 本で決まる
         assert bo1.winner_id == bo1.team2_id
+
+    @pytest.mark.asyncio
+    async def test_試合開始を押さずに読み取って保存しても_開始して確定まで進む(self, client: AsyncClient, db):
+        org, tour, _owners, teams = await _setup(db)
+        m = (await _round1(db, tour))[0]
+        m.format = BOFormat.BO1
+        mp, roster = await _with_players(db, teams)
+        assert (m.status, m.lineup_locked_at) == (MatchStatus.SCHEDULED, None)
+        # 開始の前の読み取りでも、開始で固定される名簿の選手が候補になる
+        candidates = await ScoreboardImportService(db)._load_roster(m)
+        assert {c.player_id for c in candidates} == {p.id for t in (m.team1_id, m.team2_id) for p in roster[t]}
+
+        url = f"/api/v1/matches/{m.id}/games/1/player-stats"
+        body = {"map_id": str(mp.id), "team1_score": 13, "team2_score": 7, "player_stats": [
+            _row(p, t) for t in (m.team1_id, m.team2_id) for p in roster[t]]}
+        other = await f.make_user(db, role=UserRole.ORGANIZER)
+        assert (await client.post(url, headers=_h(other), json=body)).status_code == 403
+        await db.refresh(m)
+        assert m.status == MatchStatus.SCHEDULED  # 権限の無い人の保存では開始しない
+
+        res = await client.post(url, headers=_h(org), json=body)
+        assert res.status_code == 204, res.text
+        await db.refresh(m)
+        assert (m.status, m.winner_id) == (MatchStatus.COMPLETED, m.team1_id)
+        assert m.started_at is not None and m.lineup_locked_at is not None
+        assert len(await _stats(db, m.id)) == 4
+
+    @pytest.mark.asyncio
+    async def test_試合開始を押さずにスコアを入れても開始する_対戦チームが未定なら断る(self, client: AsyncClient, db):
+        org, tour, _owners, _teams = await _setup(db)
+        m = (await _round1(db, tour))[0]
+        body = {"team1_score": 13, "team2_score": 7}
+        res = await client.post(f"/api/v1/matches/{m.id}/games/1/score", headers=_h(org), json=body)
+        assert res.status_code == 204, res.text
+        await db.refresh(m)
+        assert m.status == MatchStatus.ONGOING and m.lineup_locked_at is not None
+
+        final = (await db.execute(select(Match).where(
+            Match.tournament_id == tour.id, Match.round_number == 2))).scalar_one()
+        res = await client.post(f"/api/v1/matches/{final.id}/games/1/score", headers=_h(org), json=body)
+        assert res.status_code == 400, res.text
+        await db.refresh(final)
+        assert final.status == MatchStatus.SCHEDULED
 
 
 def _row(player, team_id, kills=1) -> dict:

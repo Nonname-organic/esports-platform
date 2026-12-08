@@ -83,7 +83,7 @@ class ScoreboardImportService:
         if not team_ids:
             return []
 
-        from app.models.roster import MatchLineupEntry
+        from app.models.roster import MatchLineupEntry, TournamentRosterEntry
         from app.models.tournament import Tournament
 
         tournament = await self._db.get(Tournament, match.tournament_id)
@@ -96,6 +96,21 @@ class ScoreboardImportService:
                     .where(MatchLineupEntry.match_id == match.id, MatchLineupEntry.removed_at.is_(None))
                 )
             ).all()
+            if match.lineup_locked_at is None:
+                # 開始の前（保存で開始する）: 出場登録の無いチームは、開始で固定される
+                # 名簿の承認済みの選手を候補にする（LineupService.ensure_default と同じ集合）
+                listed = {entry.team_id for entry, _ in rows}
+                rows += (
+                    await self._db.execute(
+                        select(TournamentRosterEntry, Player)
+                        .join(Player, Player.id == TournamentRosterEntry.player_id)
+                        .where(
+                            TournamentRosterEntry.tournament_id == tournament.id,
+                            TournamentRosterEntry.team_id.in_([t for t in team_ids if t not in listed]),
+                            TournamentRosterEntry.status == "accepted",
+                        )
+                    )
+                ).all()
         else:
             rows = (
                 await self._db.execute(

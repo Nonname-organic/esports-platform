@@ -70,7 +70,7 @@ export function ScoreboardImport({ match }: ScoreboardImportProps) {
   const [team2Score, setTeam2Score] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // 保存した時点で進行中だったか。勝敗が決まるマップの保存で、サーバーが試合を確定する
+  // 保存した時点で未確定だったか（開始の前なら保存で開始する）。勝敗が決まるマップの保存で、サーバーが試合を確定する
   const [savedWhileOngoing, setSavedWhileOngoing] = useState(false);
   const [dragging, setDragging] = useState(false);
 
@@ -121,7 +121,7 @@ export function ScoreboardImport({ match }: ScoreboardImportProps) {
           })),
       }),
     onSuccess: () => {
-      setSavedWhileOngoing(match.status === "ongoing");
+      setSavedWhileOngoing(match.status !== "completed");
       qc.invalidateQueries({ queryKey: matchKeys.detail(match.id) });
       setSaved(true);
       setError(null);
@@ -156,7 +156,7 @@ export function ScoreboardImport({ match }: ScoreboardImportProps) {
         <ScanLine className="h-4 w-4 text-brand-400" />
         <h2 className="text-sm font-bold text-white">スコアボード取り込み</h2>
         <span className="ml-auto text-[11px] text-slate-500">
-          スクリーンショット1枚で全選手の成績を登録。勝敗が決まるマップを保存すると試合を確定
+          スクリーンショット1枚で全選手の成績を登録。開始前の試合は保存で開始し、勝敗が決まるマップの保存で確定
         </span>
       </div>
 
