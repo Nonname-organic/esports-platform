@@ -13,6 +13,13 @@ export interface ExportRound {
   matches: { match: BracketMatch; x: number; y: number; centerY: number }[];
 }
 
+/** 縦に並べて描く表のひとまとまり（勝者側・敗者側）。座標は表の中での位置 */
+export interface ExportSection {
+  /** 表の上に出す見出し（例 "Losers Bracket"） */
+  title?: string;
+  rounds: ExportRound[];
+}
+
 export interface ExportOptions {
   /** 書き出し倍率。2 にすると配信で拡大しても粗くならない */
   scale?: number;
@@ -25,6 +32,43 @@ const CARD_H = 116;
 const HEADER_H = 34;
 const ROW_H = 40;
 const PAD = 24;
+/** ラウンド名の帯の高さ。画面の ROUND_LABEL_H と同じで、カードはこの分だけ下に置く */
+export const LABEL_H = 36;
+const PILL_H = 24;
+const SECTION_GAP = 48; // 勝者側と敗者側の間（画面の marginTop と同じ）
+const TITLE_H = 28;
+
+export interface PlacedSection {
+  section: ExportSection;
+  titleY: number | null;
+  labelY: number;
+  /** カードの y に足す値 */
+  cardsY: number;
+  /** 一番下のカードの下端 */
+  bottom: number;
+}
+
+/** 表ごとの縦位置と全体の大きさを決める。表どうし・ラウンド名とカードが重ならないように積む */
+export function layoutSections(sections: ExportSection[]): {
+  sections: PlacedSection[]; width: number; height: number;
+} {
+  const placed: PlacedSection[] = [];
+  let top = 0;
+  let width = 0;
+  for (const section of sections) {
+    const matches = section.rounds.flatMap((r) => r.matches);
+    if (!matches.length) continue;
+    if (placed.length) top += SECTION_GAP;
+    const titleY = section.title ? top : null;
+    if (section.title) top += TITLE_H;
+    const cardsY = top + LABEL_H;
+    const bottom = cardsY + Math.max(...matches.map((m) => m.y + CARD_H));
+    width = Math.max(width, ...matches.map((m) => m.x + CARD_W));
+    placed.push({ section, titleY, labelY: top, cardsY, bottom });
+    top = bottom;
+  }
+  return { sections: placed, width, height: top };
+}
 
 // 画面の配色に合わせる。透過背景でも視認できるよう、カードは不透明で塗る。
 const C = {
@@ -157,16 +201,33 @@ function drawConnectors(ctx: CanvasRenderingContext2D, rounds: ExportRound[]) {
   }
 }
 
-/** ブラケットを描いた PNG の Blob を返す。 */
+/** ラウンド名。画面と同じく列の中央に、カードと同じ不透明の地で置く（透過背景でも読める） */
+function drawRoundLabel(ctx: CanvasRenderingContext2D, label: string, x: number, y: number) {
+  ctx.font = "bold 12px sans-serif";
+  const w = Math.min(ctx.measureText(label).width + 24, CARD_W);
+  const left = x + (CARD_W - w) / 2;
+  ctx.fillStyle = C.card;
+  roundRect(ctx, left, y, w, PILL_H, PILL_H / 2);
+  ctx.fill();
+  ctx.strokeStyle = C.cardBorder;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = C.label;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + CARD_W / 2, y + PILL_H / 2);
+  ctx.textAlign = "left";
+}
+
+/** ブラケットを描いた PNG の Blob を返す。表は渡した順に上から積む */
 export async function renderBracketPng(
-  rounds: ExportRound[],
-  totalWidth: number,
-  totalHeight: number,
+  sections: ExportSection[],
   options: ExportOptions = {},
 ): Promise<Blob> {
   const scale = options.scale ?? 2;
-  const w = Math.max(totalWidth + PAD * 2, 320);
-  const h = Math.max(totalHeight + PAD * 2, 240);
+  const layout = layoutSections(sections);
+  const w = Math.max(layout.width + PAD * 2, 320);
+  const h = Math.max(layout.height + PAD * 2, 240);
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(w * scale);
@@ -181,18 +242,23 @@ export async function renderBracketPng(
   }
   ctx.translate(PAD, PAD);
 
-  drawConnectors(ctx, rounds);
-
-  for (const round of rounds) {
-    // ラウンド名
-    if (round.matches.length) {
+  for (const { section, titleY, labelY, cardsY } of layout.sections) {
+    if (titleY !== null && section.title) {
       ctx.font = "bold 12px sans-serif";
-      ctx.fillStyle = C.label;
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(round.label, round.matches[0].x, 14);
+      ctx.fillStyle = C.textDim;
+      ctx.textBaseline = "middle";
+      ctx.fillText(section.title, 0, titleY + TITLE_H / 2 - 4);
     }
-    for (const pm of round.matches) {
-      drawMatch(ctx, pm.match, pm.x, pm.y);
+    // 線とカードは表ごとに描く（勝者側の最後から敗者側の最初へ線を引かない）
+    ctx.save();
+    ctx.translate(0, cardsY);
+    drawConnectors(ctx, section.rounds);
+    for (const round of section.rounds) {
+      for (const pm of round.matches) drawMatch(ctx, pm.match, pm.x, pm.y);
+    }
+    ctx.restore();
+    for (const round of section.rounds) {
+      if (round.matches.length) drawRoundLabel(ctx, round.label, round.matches[0].x, labelY);
     }
   }
 

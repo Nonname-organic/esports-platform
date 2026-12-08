@@ -202,8 +202,7 @@ export function BracketView({ bracket, className }: BracketViewProps) {
                 // 画面のDOMではなく同じ座標から描き直す。ズームやスクロールの
                 // 影響を受けず、背景が透過のまま出る。
                 const blob = await renderBracketPng(
-                  [...rounds, ...losers], totalWidth,
-                  isDE ? totalHeight + 80 : totalHeight,
+                  [{ rounds }, { title: "Losers Bracket", rounds: losers }],
                   { scale: 2, background: null },
                 );
                 downloadBlob(blob, "bracket.png");
