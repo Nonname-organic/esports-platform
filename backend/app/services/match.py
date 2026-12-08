@@ -557,7 +557,7 @@ class MatchService:
             from app.services.discord_service import DiscordService
             await DiscordService(self._db, self._cache).notify_match_end(match_id, match.tournament_id)
 
-            # SQSへイベント送信（ランキング更新・通知）
+            # 結果のイベント（Outbox → 順位表の更新。SQS があればそちらへも送る）
             await self._publish_result_event(match_id, winner_id, loser_id, match.tournament_id)
 
             # WebSocket配信
@@ -702,6 +702,7 @@ class MatchService:
         match.winner_id = None
         match.ended_at = None
         await self._db.flush()
+        await self._emit_result_updated(match_id, match.tournament_id)  # 消した結果を順位表からも抜く
         if admin_fix:
             await record_correction(self._db, kind="match_reopen", reason=reason, actor=current_user,
                                     tournament_id=tournament.id, match_id=match.id,
@@ -742,6 +743,17 @@ class MatchService:
                     loser_match.team2_id = loser_id
                 await self._db.flush()
 
+    async def _emit_result_updated(self, match_id: uuid.UUID, tournament_id: uuid.UUID) -> None:
+        """結果の変わった試合を、変更と同じ Tx で Outbox に載せる（SQS の無い環境でも Worker に届く）。
+
+        consumer は必要な方を読む: 順位表は after の tournament_id、試合単位の処理は entity_id。
+        """
+        from app.events import Ev, EventEnvelope, EventService
+        await EventService(self._db).emit(EventEnvelope.build(
+            type=Ev.TOURNAMENT_MATCH_RESULT_UPDATED, entity_type="match", entity_id=match_id,
+            producer="match", after={"tournament_id": str(tournament_id)},
+        ))
+
     async def _publish_result_event(
         self,
         match_id: uuid.UUID,
@@ -749,6 +761,7 @@ class MatchService:
         loser_id: uuid.UUID,
         tournament_id: uuid.UUID,
     ) -> None:
+        await self._emit_result_updated(match_id, tournament_id)
         if not settings.SQS_MATCH_QUEUE_URL:
             return
         try:
