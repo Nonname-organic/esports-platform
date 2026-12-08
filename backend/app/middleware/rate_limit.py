@@ -44,14 +44,17 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         limit = settings.RATE_LIMIT_REQUESTS
+        endpoint = path.replace("/", "_")[:50]
         for suffix, costly_limit in self.COSTLY_SUFFIXES.items():
             if path.endswith(suffix):
-                limit = costly_limit
+                # 重い処理は末尾ごとに 1 つの枠で数える。パスを 50 文字で切ると
+                # /matches/{id}/scoreboard-ocr の末尾が落ち、同じ試合の閲覧・保存まで
+                # 解析の厳しい上限に数えてしまう（試合をまたいでも同じ枠にする）
+                limit, endpoint = costly_limit, suffix
                 break
 
         # 認証済みユーザーはuser_id、未認証はIPでレート制限
         identifier = self._get_identifier(request)
-        endpoint = path.replace("/", "_")[:50]
         key = f"ratelimit:{identifier}:{endpoint}"
 
         try:

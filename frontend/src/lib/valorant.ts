@@ -57,3 +57,12 @@ export function rankTier(rank: string | null | undefined): string {
 export function rankColor(rank: string | null | undefined): string {
   return RANK_TIER_COLORS[rankTier(rank)] ?? "text-slate-400";
 }
+
+/**
+ * スコアボードの ACS（1 ラウンドあたり）から、保存するマップの合計スコアを出す。
+ * 試合ページや通算成績は「合計スコア ÷ ラウンド数」で ACS を出すため、
+ * ACS をそのまま保存すると 1/ラウンド数 の値で表示されてしまう。
+ */
+export function combatScore(acs: number, rounds: number): number {
+  return Math.round(acs * rounds);
+}
