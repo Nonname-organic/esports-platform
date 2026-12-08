@@ -5,14 +5,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Trophy, RefreshCw } from "lucide-react";
 import { useBracket, tournamentKeys } from "@/features/tournaments/hooks/use-tournaments";
 import { BracketView } from "@/features/tournaments/components/bracket/bracket-view";
-import type { BracketResponse } from "@/types/tournament";
+import type { BracketResponse, BracketTheme } from "@/types/tournament";
 
 interface BracketTabProps {
   tournamentId: string;
   initialBracket?: BracketResponse;
+  theme?: BracketTheme | null;
 }
 
-export function BracketTab({ tournamentId, initialBracket }: BracketTabProps) {
+export function BracketTab({ tournamentId, initialBracket, theme }: BracketTabProps) {
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export function BracketTab({ tournamentId, initialBracket }: BracketTabProps) {
         </button>
       </div>
       <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-900 p-4">
-        <BracketView bracket={bracket} />
+        <BracketView bracket={bracket} theme={theme} />
       </div>
     </div>
   );

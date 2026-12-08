@@ -10,7 +10,8 @@ import { useAuthStore } from "@/store/auth-store";
 import { cn, formatDate } from "@/lib/utils";
 import { downloadBlob, renderBracketPng } from "./export-png";
 import { getRoundLabel } from "./round-label";
-import type { BracketMatch, BracketResponse } from "@/types/tournament";
+import { themeVars } from "./theme";
+import type { BracketMatch, BracketResponse, BracketTheme } from "@/types/tournament";
 
 // ── レイアウト定数 ─────────────────────────────────────────────────────────────
 // CARD_H はカード側にも height として適用する（ここだけ変えると配置とズレるため）。
@@ -22,6 +23,11 @@ const COL_GAP = 48;        // ラウンド間の水平ギャップ
 const COL_W = CARD_W + COL_GAP;
 // ラウンドラベル(24) + 下マージン(12)。カードとコネクタ線を同じだけ下げる。
 const ROUND_LABEL_H = 36;
+// 主催者のロゴと見出しの帯（h-12 + mb-4）。PNG の BAND_H と同じ
+const BAND_H = 64;
+// 主催者の色（CSS 変数）。無いときは今までの色（slate-200 / brand-400）
+const TEXT = "var(--bk-text, #e2e8f0)";
+const ACCENT = "var(--bk-accent, #60a5fa)";
 
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2.0;
@@ -44,6 +50,8 @@ interface RoundData {
 interface BracketViewProps {
   bracket: BracketResponse;
   className?: string;
+  /** 主催者のデザイン（大会の rules.bracket_theme）。無ければ今までの見た目 */
+  theme?: BracketTheme | null;
 }
 
 // ── ユーティリティ ────────────────────────────────────────────────────────────
@@ -139,7 +147,7 @@ function buildDELayout(allRounds: { roundNum: number; matches: BracketMatch[] }[
 }
 
 // ── メインコンポーネント ───────────────────────────────────────────────────────
-export function BracketView({ bracket, className }: BracketViewProps) {
+export function BracketView({ bracket, className, theme }: BracketViewProps) {
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<BracketMatch | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -182,6 +190,21 @@ export function BracketView({ bracket, className }: BracketViewProps) {
   })();
 
   const rounds = isDE ? [...winners, ...finals] : layoutRounds;
+  const band = theme?.logo_url || theme?.title ? BAND_H : 0;
+
+  const exportPng = async (withBackground: boolean) => {
+    setExporting(true);
+    try {
+      // 画面のDOMではなく同じ座標から描き直す。ズームやスクロールの影響を受けない。
+      const blob = await renderBracketPng(
+        [{ rounds }, { title: "Losers Bracket", rounds: losers }],
+        { scale: 2, theme, withBackground },
+      );
+      downloadBlob(blob, "bracket.png");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className={cn("relative flex flex-col", className)}>
@@ -195,28 +218,21 @@ export function BracketView({ bracket, className }: BracketViewProps) {
           <span className="text-xs text-slate-500">Ctrl+スクロールでズーム</span>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={async () => {
-              setExporting(true);
-              try {
-                // 画面のDOMではなく同じ座標から描き直す。ズームやスクロールの
-                // 影響を受けず、背景が透過のまま出る。
-                const blob = await renderBracketPng(
-                  [{ rounds }, { title: "Losers Bracket", rounds: losers }],
-                  { scale: 2, background: null },
-                );
-                downloadBlob(blob, "bracket.png");
-              } finally {
-                setExporting(false);
-              }
-            }}
-            disabled={exporting}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
-            title="背景透過のPNGとして保存します"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {exporting ? "出力中..." : "PNG出力"}
-          </button>
+          {([
+            [false, "PNG（透過）", "背景を透過したPNGとして保存します（配信のオーバーレイ向け）"],
+            [true, "PNG（背景あり）", "主催者の背景画像（無ければ画面と同じ地の色）を敷いたPNGとして保存します"],
+          ] as const).map(([withBackground, label, hint]) => (
+            <button
+              key={label}
+              onClick={() => exportPng(withBackground)}
+              disabled={exporting}
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
+              title={hint}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exporting ? "出力中..." : label}
+            </button>
+          ))}
           <ZoomControls
             zoom={zoom}
             onZoomIn={() => changeZoom(ZOOM_STEP)}
@@ -235,13 +251,33 @@ export function BracketView({ bracket, className }: BracketViewProps) {
         <div
           className="relative p-8 transition-transform duration-100"
           style={{
+            ...themeVars(theme),
+            ...(theme?.background_url ? {
+              backgroundImage: `url("${theme.background_url}")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            } : {}),
             transform: `scale(${zoom})`,
             transformOrigin: "top left",
             width: totalWidth + 64,
-            height: (isDE ? totalHeight + 80 : totalHeight) + 64,
+            height: (isDE ? totalHeight + 80 : totalHeight) + band + 64,
             minWidth: "max-content",
           }}
         >
+          {/* 主催者のロゴと見出し（PNG にも同じ帯を描く） */}
+          {band > 0 && (
+            <div className="mb-4 flex h-12 items-center gap-3">
+              {theme?.logo_url && (
+                <img src={theme.logo_url} alt="" className="h-12 w-12 object-contain" />
+              )}
+              {theme?.title && (
+                <p className="whitespace-nowrap text-2xl font-black" style={{ color: TEXT }}>
+                  {theme.title}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Winners / SE ブラケット */}
           <BracketGrid
             rounds={rounds}
@@ -290,10 +326,11 @@ function BracketGrid({ rounds, totalRounds, onSelect, selected }: BracketGridPro
 
   return (
     <div className="relative" style={{ height: gridH, width: totalRounds * COL_W }}>
-      {/* SVGコネクター。カードはラウンドラベル分だけ下にあるので、線も同じだけ下げる */}
+      {/* SVGコネクター。カードはラウンドラベル分だけ下にあるので、線も同じだけ下げる。
+          線の色は子の line に引き継がれる */}
       <svg
         className="pointer-events-none absolute inset-x-0"
-        style={{ top: ROUND_LABEL_H }}
+        style={{ top: ROUND_LABEL_H, stroke: "var(--bk-line, rgba(255,255,255,0.12))" }}
         width={totalRounds * COL_W}
         height={gridH}
       >
@@ -316,7 +353,6 @@ function BracketGrid({ rounds, totalRounds, onSelect, selected }: BracketGridPro
                   <line
                     x1={x1} y1={centerY}
                     x2={xMid} y2={centerY}
-                    stroke="rgba(255,255,255,0.12)"
                     strokeWidth="1.5"
                   />
                   {/* 合流点 → 次マッチ左端 (偶数・奇数ペアの最後だけ描画) */}
@@ -325,13 +361,11 @@ function BracketGrid({ rounds, totalRounds, onSelect, selected }: BracketGridPro
                       <line
                         x1={xMid} y1={rounds[ri].matches[mi - 1].centerY}
                         x2={xMid} y2={centerY}
-                        stroke="rgba(255,255,255,0.12)"
                         strokeWidth="1.5"
                       />
                       <line
                         x1={xMid} y1={parentMatch.centerY}
                         x2={x2} y2={parentMatch.centerY}
-                        stroke="rgba(255,255,255,0.12)"
                         strokeWidth="1.5"
                       />
                     </>
@@ -352,7 +386,10 @@ function BracketGrid({ rounds, totalRounds, onSelect, selected }: BracketGridPro
         >
           {/* ラウンドラベル */}
           <div className="mb-3 flex items-center justify-center">
-            <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-slate-500">
+            <span
+              className="rounded-full px-3 py-1 text-xs font-semibold"
+              style={{ background: "var(--bk-card, rgba(255,255,255,0.05))", color: "var(--bk-text, #64748b)" }}
+            >
               {label}
             </span>
           </div>
@@ -392,9 +429,9 @@ function BracketMatchCard({ match, isSelected, onClick }: BracketMatchCardProps)
     <button
       onClick={onClick}
       // 高さを CARD_H で固定し、レイアウト計算（配置・コネクタ線）とのズレを防ぐ
-      style={{ height: CARD_H }}
+      style={{ height: CARD_H, backgroundColor: "var(--bk-card, #0f172a)" }}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-lg border bg-slate-900 text-left transition-all duration-150 will-change-transform",
+        "flex w-full flex-col overflow-hidden rounded-lg border text-left transition-all duration-150 will-change-transform",
         "hover:-translate-y-0.5 hover:border-brand-500/50 hover:shadow-md hover:shadow-brand-500/10",
         "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
         isSelected && "border-brand-500/70 shadow-md shadow-brand-500/10",
@@ -475,10 +512,11 @@ function TeamRow({ team, seed, isWinner, isLoser, score }: TeamRowProps) {
     <div
       className={cn(
         "flex flex-1 items-center gap-2 px-2.5 py-2 transition-colors",
-        isWinner && "bg-brand-500/8",
         isLoser && "opacity-35",
         !team && "opacity-25",
       )}
+      // 勝者行の地は主催者が強調色を決めたときだけ付ける（今までは無し）
+      style={isWinner ? { background: "var(--bk-accent-bg, transparent)" } : undefined}
     >
       {/* シード番号 */}
       {seed != null && (
@@ -503,7 +541,7 @@ function TeamRow({ team, seed, isWinner, isLoser, score }: TeamRowProps) {
       {/* チーム名 */}
       <div className="flex-1 min-w-0">
         {team ? (
-          <p className={cn("truncate text-xs font-semibold leading-tight", isWinner ? "text-brand-400" : "text-slate-200")}>
+          <p className="truncate text-xs font-semibold leading-tight" style={{ color: isWinner ? ACCENT : TEXT }}>
             {team.name}
           </p>
         ) : (
@@ -513,17 +551,17 @@ function TeamRow({ team, seed, isWinner, isLoser, score }: TeamRowProps) {
 
       {/* スコア */}
       {score != null && (
-        <span className={cn(
-          "flex-shrink-0 text-xs font-black tabular-nums",
-          isWinner ? "text-brand-400" : "text-slate-400",
-        )}>
+        <span
+          className="flex-shrink-0 text-xs font-black tabular-nums"
+          style={{ color: isWinner ? ACCENT : "var(--bk-text, #94a3b8)" }}
+        >
           {score}
         </span>
       )}
 
       {/* 勝者マーク */}
       {isWinner && (
-        <svg className="h-3.5 w-3.5 flex-shrink-0 text-brand-400" fill="currentColor" viewBox="0 0 16 16">
+        <svg className="h-3.5 w-3.5 flex-shrink-0" style={{ color: ACCENT }} fill="currentColor" viewBox="0 0 16 16">
           <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z" />
         </svg>
       )}

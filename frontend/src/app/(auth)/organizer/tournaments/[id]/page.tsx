@@ -17,8 +17,9 @@ import { AuditLogTable } from "@/components/audit-log-table";
 import { RulesEditor } from "@/components/rules-editor";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BracketView } from "@/features/tournaments/components/bracket/bracket-view";
+import { themeFromRules } from "@/features/tournaments/components/bracket/theme";
 import { cn, formatDate, getGameColor, getStatusLabel } from "@/lib/utils";
-import type { TournamentDetail, TournamentStatus } from "@/types/tournament";
+import type { BracketTheme, TournamentDetail, TournamentStatus } from "@/types/tournament";
 
 // ── ステータスフロー ───────────────────────────────────────────────────────────
 const STATUS_FLOW: { status: TournamentStatus; label: string; icon: React.ElementType; color: string }[] = [
@@ -574,7 +575,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
           </div>
 
           {/* 生成済みブラケットはこの画面内に表示する（別ページへ飛ばさない） */}
-          <OrganizerBracket tournamentId={id} />
+          <OrganizerBracket tournamentId={id} theme={themeFromRules(tournament.rules)} />
         </div>
       )}
 
@@ -660,7 +661,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
 }
 
 /** 主催者画面内に生成済みブラケットを表示する（未生成なら何も出さない）。 */
-function OrganizerBracket({ tournamentId }: { tournamentId: string }) {
+function OrganizerBracket({ tournamentId, theme }: { tournamentId: string; theme: BracketTheme | null }) {
   const { data: bracket, isLoading } = useQuery({
     queryKey: ["bracket", tournamentId],
     queryFn: () => tournamentApi.getBracket(tournamentId),
@@ -677,7 +678,7 @@ function OrganizerBracket({ tournamentId }: { tournamentId: string }) {
   }
   if (!bracket || Object.keys(bracket.rounds ?? {}).length === 0) return null;
 
-  return <BracketView bracket={bracket} />;
+  return <BracketView bracket={bracket} theme={theme} />;
 }
 
 /** 受付終了（＝当落確定）と、その巻き戻しに対する確認ダイアログ。 */

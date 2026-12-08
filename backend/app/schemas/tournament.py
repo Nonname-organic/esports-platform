@@ -1,9 +1,58 @@
+import re
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.enums import GameType, TournamentFormat, TournamentStatus
+
+_HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+# CSS の url("…") とキャンバスにそのまま渡すので、空白・引用符・括弧の入った URL は受けない
+_IMAGE_URL = re.compile(r"^(/api/v1/upload/|https://)[^\s\"'()<>\\]+$")
+
+
+class BracketTheme(BaseModel):
+    """主催者が決めるトーナメント表の見た目（rules.bracket_theme）。サイトの表示と PNG の両方で使う。
+
+    shortcut: 画像はアップロードの URL をそのまま持つ。S3 を使う構成では署名付き URL が期限切れになるので、
+    その時はチームのロゴと同じく読み出しのたびに署名し直す
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    background_url: str | None = Field(default=None, max_length=1000)
+    logo_url: str | None = Field(default=None, max_length=1000)
+    title: str | None = Field(default=None, max_length=80)
+    card_color: str | None = None
+    text_color: str | None = None
+    accent_color: str | None = None
+    line_color: str | None = None
+
+    @field_validator("card_color", "text_color", "accent_color", "line_color")
+    @classmethod
+    def _hex(cls, v: str | None) -> str | None:
+        if not v:
+            return None
+        if not _HEX_COLOR.match(v):
+            raise ValueError("色は #RRGGBB の形で指定してください")
+        return v
+
+    @field_validator("background_url", "logo_url")
+    @classmethod
+    def _image(cls, v: str | None) -> str | None:
+        if not v:
+            return None
+        if not _IMAGE_URL.match(v):
+            raise ValueError("画像はアップロードした画像の URL を指定してください")
+        return v
+
+
+def _check_bracket_theme(rules: dict | None) -> dict | None:
+    """rules の中の bracket_theme を確かめ、空の項目を落とした形にそろえる。"""
+    if not rules or rules.get("bracket_theme") is None:
+        return rules
+    theme = BracketTheme.model_validate(rules["bracket_theme"]).model_dump(exclude_none=True)
+    return {**rules, "bracket_theme": theme or None}
 
 
 class TournamentCreate(BaseModel):
@@ -52,6 +101,11 @@ class TournamentCreate(BaseModel):
     def max_must_be_power_of_two_for_elimination(cls, v: int) -> int:
         return v
 
+    @field_validator("rules")
+    @classmethod
+    def _bracket_theme(cls, v: dict | None) -> dict | None:
+        return _check_bracket_theme(v)
+
 
 class TournamentUpdate(BaseModel):
     """大会情報の更新。作成フォームで設定した項目を後から全て編集できるようにする。
@@ -98,6 +152,11 @@ class TournamentUpdate(BaseModel):
     analytics_enabled: bool | None = None
     player_stats_enabled: bool | None = None
     ranking_enabled: bool | None = None
+
+    @field_validator("rules")
+    @classmethod
+    def _bracket_theme(cls, v: dict | None) -> dict | None:
+        return _check_bracket_theme(v)
 
 
 class TournamentSummary(BaseModel):

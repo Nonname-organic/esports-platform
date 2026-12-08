@@ -46,6 +46,7 @@
 | BRKT-002 | 取得 | 生成済 | GET /bracket | 200 rounds/matches | P0 | ✅ |
 | BRKT-003 | 未生成取得 | 未生成 | GET /bracket | 404/空 | P1 | 🟡 |
 | BRKT-004 | 勝者→次戦自動配置 | bracket+result | 結果確定 | next_matchにwinner | P0 | 🟡 |
+| BRKT-005 | 主催者のデザイン | organizer・生成済 | 編集画面で背景・ロゴ・見出し・色を保存→ブラケット表示→PNG（透過／背景あり） | 表とPNGが同じ配色・ロゴ・見出し、背景ありは背景画像を敷く。未設定なら今までの見た目。不正な色・URLは422 | P1 | ✅(API・配色)/👤(表示) |
 
 ## MATCH — 試合
 | ID | Title | Precondition | Steps | Expected | Pri | Auto |

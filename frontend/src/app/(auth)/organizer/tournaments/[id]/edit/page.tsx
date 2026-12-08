@@ -11,7 +11,8 @@ import { ImageUpload } from "@/components/image-upload";
 import { AttachmentUpload } from "@/components/attachment-upload";
 import { cn } from "@/lib/utils";
 import { SUPPORTED_GAMES } from "@/types/tournament-create";
-import type { TournamentAttachment } from "@/types/tournament";
+import { DEFAULT_COLORS, themeForSave } from "@/features/tournaments/components/bracket/theme";
+import type { BracketTheme, TournamentAttachment } from "@/types/tournament";
 
 function toLocalInput(iso?: string | null): string {
   if (!iso) return "";
@@ -118,6 +119,8 @@ interface FormValues {
   analytics_enabled: boolean;
   player_stats_enabled: boolean;
   ranking_enabled: boolean;
+  // トーナメント表のデザイン（rules.bracket_theme）
+  bracket_theme: Record<keyof BracketTheme, string>;
 }
 
 export default function TournamentEditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -131,7 +134,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     select: (res) => res.data,
   });
 
-  const { register, handleSubmit, reset, control, watch, formState: { isSubmitting } } =
+  const { register, handleSubmit, reset, control, watch, setValue, formState: { isSubmitting } } =
     useForm<FormValues>({ defaultValues: { prizes: [], sponsors: [], attachments: [] } });
 
   const prizeFields = useFieldArray({ control, name: "prizes" });
@@ -209,6 +212,10 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       analytics_enabled: t.analytics_enabled ?? analytics.enabled ?? true,
       player_stats_enabled: t.player_stats_enabled ?? analytics.player_stats ?? true,
       ranking_enabled: t.ranking_enabled ?? analytics.ranking ?? true,
+      bracket_theme: {
+        background_url: "", logo_url: "", title: "", ...DEFAULT_COLORS,
+        ...(r.bracket_theme ?? {}),
+      },
     });
   }, [t, reset]);
 
@@ -295,6 +302,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           player_stats: v.player_stats_enabled,
           ranking: v.ranking_enabled,
         },
+        bracket_theme: themeForSave(v.bracket_theme),
       },
     });
   });
@@ -376,6 +384,46 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
               <AttachmentUpload value={field.value ?? []} onChange={field.onChange} />
             )} />
           </Field>
+        </Section>
+
+        {/* トーナメント表のデザイン */}
+        <Section title="トーナメント表のデザイン">
+          <p className="text-xs text-slate-500">
+            サイトのトーナメント表と PNG 出力に使います。空欄・既定の色のままなら今までの見た目です。
+          </p>
+          <div className="flex gap-5">
+            <Controller name="bracket_theme.logo_url" control={control} render={({ field }) => (
+              <ImageUpload value={field.value ?? ""} onChange={field.onChange}
+                purpose="team_logo" label="ロゴ" aspectRatio="square" />
+            )} />
+            <Controller name="bracket_theme.background_url" control={control} render={({ field }) => (
+              <ImageUpload value={field.value ?? ""} onChange={field.onChange}
+                purpose="team_banner" label="背景画像" aspectRatio="banner" className="flex-1" />
+            )} />
+          </div>
+          <Field label="見出し（ロゴの横に出します）">
+            <input {...register("bracket_theme.title")} maxLength={80} className={inputCls}
+              placeholder="例: 〇〇杯 決勝トーナメント" />
+          </Field>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {([
+              ["card_color", "カード"],
+              ["text_color", "文字"],
+              ["accent_color", "勝者の強調"],
+              ["line_color", "線"],
+            ] as const).map(([name, label]) => (
+              <Field key={name} label={label}>
+                <input type="color" {...register(`bracket_theme.${name}`)}
+                  className="h-10 w-full cursor-pointer rounded-lg border border-white/10 bg-white/5 p-1" />
+              </Field>
+            ))}
+          </div>
+          <button type="button"
+            onClick={() => (Object.keys(DEFAULT_COLORS) as (keyof typeof DEFAULT_COLORS)[]).forEach(
+              (k) => setValue(`bracket_theme.${k}`, DEFAULT_COLORS[k], { shouldDirty: true }))}
+            className="text-xs text-slate-400 underline transition-colors hover:text-white">
+            色を既定に戻す
+          </button>
         </Section>
 
         {/* スケジュール */}
