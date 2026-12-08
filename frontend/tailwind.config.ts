@@ -31,6 +31,10 @@ const config: Config = {
         // Apex ブルー
         apex: "#00b4d8",
       },
+      // 既定の不透明度は 5 刻みで 8 が無く、border-white/8 などが CSS を生成しなかった
+      opacity: {
+        8: "0.08",
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "monospace"],
