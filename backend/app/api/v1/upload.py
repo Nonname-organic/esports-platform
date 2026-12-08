@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File, Query
 from fastapi.responses import FileResponse
 
 from app.core.config import settings
-from app.core.dependencies import CurrentUser
+from app.core.dependencies import CurrentUser, OrganizerUser
 from app.core.storage import sign_url, storage_client
 
 router = APIRouter(prefix="/upload", tags=["アップロード"])
@@ -100,9 +100,13 @@ async def upload_image(
 async def upload_file(
     file: UploadFile = File(...),
     purpose: Literal["tournament_attachment"] = Query(default="tournament_attachment"),
-    current_user: CurrentUser = ...,
+    current_user: OrganizerUser = ...,
 ):
-    """添付ファイル（PDF・画像・ドキュメント等）をアップロードして参照URL・メタ情報を返す"""
+    """添付ファイル（PDF・画像・ドキュメント等）をアップロードして参照URL・メタ情報を返す
+
+    使うのは大会の作成・編集画面だけなので、主催者と管理者に限る。
+    誰でも 10MB を上げられると、保存先の容量を一般の利用者に埋められる。
+    """
     if file.content_type not in ALLOWED_FILE_TYPES:
         raise HTTPException(400, "対応形式: 画像 / PDF / Word / Excel / テキスト / ZIP")
 

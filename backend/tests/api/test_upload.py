@@ -114,12 +114,12 @@ class TestUploadImage:
 class TestUploadFile:
     @pytest.mark.asyncio
     async def test_添付ファイルを受け取り名前とサイズを返す(
-        self, client: AsyncClient, player_token, stub_store
+        self, client: AsyncClient, organizer_token, stub_store
     ):
         content = b"%PDF-1.4\n" + b"x" * 100
         res = await client.post(
             "/api/v1/upload/file?purpose=tournament_attachment",
-            headers={"Authorization": f"Bearer {player_token}"},
+            headers={"Authorization": f"Bearer {organizer_token}"},
             files={"file": ("規約.pdf", content, "application/pdf")},
         )
         assert res.status_code == 200, res.text
@@ -132,12 +132,12 @@ class TestUploadFile:
 
     @pytest.mark.asyncio
     async def test_保存キーの拡張子は申告名ではなく形式から決まる(
-        self, client: AsyncClient, player_token, stub_store
+        self, client: AsyncClient, organizer_token, stub_store
     ):
         # 拡張子を .html にしても、配信時に HTML として解釈されないようにする
         res = await client.post(
             "/api/v1/upload/file",
-            headers={"Authorization": f"Bearer {player_token}"},
+            headers={"Authorization": f"Bearer {organizer_token}"},
             files={"file": ('evil".html\r\nX-Injected: 1', b"hello", "text/plain")},
         )
         assert res.status_code == 200, res.text
@@ -147,13 +147,26 @@ class TestUploadFile:
         assert disposition.count('"') == 2  # 名前に入れた引用符でヘッダが崩れない
 
     @pytest.mark.asyncio
-    async def test_許可されない形式は400(self, client: AsyncClient, player_token):
+    async def test_許可されない形式は400(self, client: AsyncClient, organizer_token):
         res = await client.post(
             "/api/v1/upload/file",
-            headers={"Authorization": f"Bearer {player_token}"},
+            headers={"Authorization": f"Bearer {organizer_token}"},
             files={"file": ("a.exe", b"MZ", "application/x-msdownload")},
         )
         assert res.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_参加者は添付を上げられず保存もされない(
+        self, client: AsyncClient, player_token, stub_store
+    ):
+        """添付は大会の作成・編集画面でしか使わない。誰でも 10MB を上げられると容量を埋められる。"""
+        res = await client.post(
+            "/api/v1/upload/file",
+            headers={"Authorization": f"Bearer {player_token}"},
+            files={"file": ("a.pdf", b"%PDF-1.4\n", "application/pdf")},
+        )
+        assert res.status_code == 403
+        assert "bytes" not in stub_store
 
 
 class TestMultipartRobustness:
