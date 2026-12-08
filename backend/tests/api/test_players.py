@@ -1,10 +1,16 @@
-"""PLYR-*: プレイヤー詳細・stats(新規=0 回帰)・career。"""
+"""PLYR-*: プレイヤー詳細・stats(新規=0 回帰)・career・所属チーム。"""
+
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.factories import make_player, make_user
+from app.core.security import issue_tokens
+from app.models.roster import MembershipMigrationState
+from tests.conftest import auth_headers
+from tests.factories import add_member, make_player, make_team, make_user
 
 
 @pytest.mark.asyncio
@@ -45,3 +51,70 @@ async def test_plyr005_career_endpoints(client: AsyncClient, db: AsyncSession):
     assert (await client.get(f"/api/v1/players/{p.id}/career")).status_code == 200
     assert (await client.get(f"/api/v1/players/{p.id}/achievements")).status_code == 200
     assert (await client.get(f"/api/v1/players/{p.id}/rating-history")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_plyr007_detail_current_team_and_role(client: AsyncClient, db: AsyncSession):
+    """PLYR-007 回帰: 詳細に所属チームとメインロールが入る（以前は所属が常に null で「フリー」表示）。
+    現役の所属が複数あれば、最後に入ったチーム。"""
+    owner = await make_user(db)
+    p = await make_player(db, user=await make_user(db), main_role="Duelist")
+    older = await add_member(db, team=await make_team(db, owner=owner, name="Older"), player=p)
+    older.joined_at -= timedelta(days=30)
+    current = await make_team(db, owner=owner, name="Current")
+    await add_member(db, team=current, player=p)
+
+    d = (await client.get(f"/api/v1/players/{p.id}")).json()["data"]
+    assert (d["team_id"], d["team_name"], d["main_role"]) == (str(current.id), "Current", "Duelist")
+
+
+@pytest.mark.asyncio
+async def test_plyr008_no_team_without_active_formal_membership(client: AsyncClient, db: AsyncSession):
+    """PLYR-008: 脱退済み・削除されたチーム・期限の後の本人未確認の所属は、所属チームに出さない。"""
+    owner = await make_user(db)
+    p = await make_player(db, user=await make_user(db))
+    left = await add_member(db, team=await make_team(db, owner=owner), player=p)
+    left.left_at = left.joined_at
+    deleted = await make_team(db, owner=owner)
+    deleted.is_active = False
+    await add_member(db, team=deleted, player=p)
+    await add_member(db, team=await make_team(db, owner=owner), player=p, consent="unconfirmed")
+    await db.merge(MembershipMigrationState(
+        id=1, started_at=datetime.now(UTC) - timedelta(days=61), grace_days=60))
+    await db.flush()
+
+    d = (await client.get(f"/api/v1/players/{p.id}")).json()["data"]
+    assert (d["team_id"], d["team_name"]) == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_plyr009_list_teams_in_one_query(client: AsyncClient, db: AsyncSession):
+    """PLYR-009: 一覧も所属チームを返す。チームは選手の数によらず 1 クエリで引く（N+1 にしない）。"""
+    team = await make_team(db, owner=await make_user(db), name="Listed")
+    for i in range(3):
+        await add_member(db, team=team, player=await make_player(db, in_game_name=f"L{i}"))
+
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    engine = db.bind.sync_engine  # API はこのセッションを使う（conftest の get_db 差し替え）
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        r = await client.get("/api/v1/players")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert r.status_code == 200, r.text
+    assert [d["team_name"] for d in r.json()["data"]] == ["Listed"] * 3
+    assert sum("team_members" in s for s in statements) == 1
+
+
+@pytest.mark.asyncio
+async def test_plyr010_me_returns_stats_public(client: AsyncClient, db: AsyncSession):
+    """PLYR-010 回帰: /players/me が保存済みの stats_public を返す（以前は常に true で、設定画面が「公開」に戻って見えた）。"""
+    u = await make_user(db)
+    await make_player(db, user=u, stats_public=False)
+    r = await client.get("/api/v1/players/me", headers=auth_headers(issue_tokens(u)[0]))
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["stats_public"] is False

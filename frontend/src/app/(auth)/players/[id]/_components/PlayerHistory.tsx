@@ -52,10 +52,10 @@ export function PlayerHistory({ player, playerId }: Props) {
           <Link href={`/teams/${player.team_id}`}
             className="flex items-center gap-4 rounded-xl border border-white/10 bg-slate-900 p-4 hover:border-brand-500/40 transition-colors">
             <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-slate-800">
-              {player.team_logo_url ? <img src={player.team_logo_url} alt="" className="h-full w-full object-contain" /> : <Shield className="h-6 w-6 text-slate-600" />}
+              <Shield className="h-6 w-6 text-slate-600" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-bold text-white">{player.team_name} {player.team_tag && <span className="text-slate-500">[{player.team_tag}]</span>}</p>
+              <p className="text-sm font-bold text-white">{player.team_name}</p>
               <p className="text-xs text-slate-500">現在所属中</p>
             </div>
           </Link>

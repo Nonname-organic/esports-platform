@@ -35,15 +35,14 @@ export function PlayerOverview({ player, playerId }: Props) {
           <Users className="h-4 w-4 text-brand-400" /> 基本情報
         </h2>
         <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-3">
-          <Info label="Player" value={player.display_name} />
-          <Info label="ゲーム内名" value={player.in_game_name ?? DASH} />
+          <Info label="ゲーム内名" value={player.in_game_name} />
           <Info label="所属チーム" value={player.team_name ?? "フリー"} href={player.team_id ? `/teams/${player.team_id}` : undefined} />
-          <Info label="メインロール" value={player.role ?? DASH} />
+          <Info label="メインロール" value={player.main_role ?? DASH} />
         </div>
-        {(player as any).twitter_handle && (
-          <a href={`https://twitter.com/${(player as any).twitter_handle}`} target="_blank" rel="noopener noreferrer"
+        {player.twitter_handle && (
+          <a href={`https://twitter.com/${player.twitter_handle}`} target="_blank" rel="noopener noreferrer"
             className="mt-3 inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline">
-            <Twitter className="h-3.5 w-3.5" /> @{(player as any).twitter_handle}
+            <Twitter className="h-3.5 w-3.5" /> @{player.twitter_handle}
           </a>
         )}
         {player.bio && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{player.bio}</p>}
