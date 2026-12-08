@@ -85,8 +85,9 @@ for p in "${PROBLEMS[@]}"; do
 done
 
 if [ -n "${HEALTHCHECK_WEBHOOK_URL:-}" ]; then
+  # 改行は JSON の文字列に生で入れられない（Discord が本文を拒否する）。\n と書いて渡す
   curl -fsS -X POST -H "Content-Type: application/json" \
-    -d "{\"content\": \"$(printf '%b' "$MESSAGE" | sed 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\n/g')\"}" \
+    -d "{\"content\": \"$(printf '%b' "$MESSAGE" | sed 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g')\"}" \
     "$HEALTHCHECK_WEBHOOK_URL" >/dev/null && echo "[$TS] Discord へ通知しました"
 fi
 exit 1
