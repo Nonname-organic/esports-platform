@@ -26,6 +26,7 @@ from app.core.redis import get_redis, RedisCache
 from app.models.analytics import AggPlayerStats
 from app.models.enums import GameType, PeriodType
 from app.models.match import Match, MatchGame, PlayerMatchStats
+from app.models.tournament import Tournament
 from app.repositories.analytics import AnalyticsRepository
 from app.workers.handlers.stats_export import handle_stats_export
 
@@ -148,7 +149,7 @@ async def _rebuild_player_stats_for_date(
     result = await db.execute(
         select(
             PlayerMatchStats.player_id,
-            Match.game,
+            Tournament.game,  # ゲームは大会が持つ（Match に game 列は無い）
             Match.tournament_id,
             func.count(PlayerMatchStats.id).label("games"),
             func.sum(PlayerMatchStats.kills).label("kills"),
@@ -157,6 +158,7 @@ async def _rebuild_player_stats_for_date(
         )
         .join(MatchGame, PlayerMatchStats.match_game_id == MatchGame.id)
         .join(Match, MatchGame.match_id == Match.id)
+        .join(Tournament, Match.tournament_id == Tournament.id)
         .where(
             and_(
                 Match.status == "completed",
@@ -166,7 +168,7 @@ async def _rebuild_player_stats_for_date(
         )
         .group_by(
             PlayerMatchStats.player_id,
-            Match.game,
+            Tournament.game,
             Match.tournament_id,
         )
     )
