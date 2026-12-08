@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, ImageUp, Loader2, ScanLine, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ALL_VALORANT_AGENTS } from "@/lib/valorant";
+import { ALL_VALORANT_AGENTS, combatScore } from "@/lib/valorant";
 import { matchApi } from "@/features/matches/api/match-api";
 import { matchKeys } from "@/features/matches/hooks/use-matches";
 import type {
@@ -116,7 +116,7 @@ export function ScoreboardImport({ match }: ScoreboardImportProps) {
             kills: Number(r.kills) || 0,
             deaths: Number(r.deaths) || 0,
             assists: Number(r.assists) || 0,
-            score: Number(r.acs) || 0,
+            score: combatScore(Number(r.acs) || 0, Number(team1Score) + Number(team2Score)),
             first_bloods: Number(r.firstBloods) || 0,
           })),
       }),
