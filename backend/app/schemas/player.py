@@ -5,13 +5,47 @@ Player schemas - Riot API連携を考慮した設計
 - riot_puuid: Riot APIの永続的ユーザー識別子
 - riot_gamename/riot_tagline: Riot ID構成要素
 - 登録時にName#TAGを入力 → 将来的にRiot APIで検証・PUUID取得
+- 今は Riot API を使わず、tracker.gg のプロフィール URL からも Riot ID を受け付ける（下の riot_id_from_tracker_url）
 """
 
 import uuid
 from datetime import datetime
 from typing import Optional
+from urllib.parse import quote, unquote, urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
+
+# ── tracker.gg のプロフィール URL ──────────────────────────────────────────────
+# Riot API は使わない（公開サービスには本番キーと RSO が要る）。選手が貼った tracker.gg の
+# URL から Riot ID を読み取り、選手ページのリンクは Riot ID から組み立て直す。
+# 貼られた URL そのものは保存も表示もしない（リンク先を tracker.gg 以外にさせない）。
+_TRACKER_HOSTS = {"tracker.gg", "www.tracker.gg"}
+_TRACKER_PROFILE_PATH = "/valorant/profile/riot/"
+
+
+def riot_id_from_tracker_url(value: str) -> str:
+    """tracker.gg の VALORANT プロフィール URL なら Riot ID（名前#タグ）に直す。URL でなければそのまま返す。"""
+    text = value.strip()
+    if not text.lower().startswith(("http://", "https://", "tracker.gg/", "www.tracker.gg/")):
+        return value
+    parts = urlsplit(text if "://" in text else f"https://{text}")
+    if (parts.hostname or "") not in _TRACKER_HOSTS or not parts.path.startswith(_TRACKER_PROFILE_PATH):
+        raise ValueError("tracker.gg の VALORANT プロフィールの URL を入力してください")
+    riot_id = unquote(parts.path[len(_TRACKER_PROFILE_PATH):].split("/", 1)[0])
+    if "#" not in riot_id and parts.fragment:
+        # 手で「名前#タグ」と打った URL は # 以降が fragment に分かれる（アドレス欄では %23）
+        riot_id = f"{riot_id}#{unquote(parts.fragment.split('/', 1)[0])}"
+    name, _, tag = riot_id.partition("#")
+    if not name.strip() or not tag.strip() or "#" in tag:
+        raise ValueError("URL から Riot ID（名前#タグ）を読み取れませんでした")
+    return f"{name.strip()}#{tag.strip()}"
+
+
+def tracker_profile_url(game: str, gamename: Optional[str], tagline: Optional[str]) -> Optional[str]:
+    """Riot ID が名前とタグに分かれている VALORANT の選手だけ、tracker.gg のプロフィール URL を返す。"""
+    if game != "VALORANT" or not gamename or not tagline:
+        return None
+    return f"https://tracker.gg/valorant/profile/riot/{quote(f'{gamename}#{tagline}', safe='')}/overview"
 
 
 # ── ゲーム別ロール定義 ─────────────────────────────────────────────────────────
@@ -65,6 +99,12 @@ class PlayerCreate(BaseModel):
     twitter_handle: Optional[str] = Field(None, max_length=100)
     twitch_handle: Optional[str] = Field(None, max_length=100)
 
+    @field_validator("riot_id", mode="before")
+    @classmethod
+    def _accept_tracker_url(cls, v: object) -> object:
+        # 長い URL でも、長さの検査より前に Riot ID へ直す
+        return riot_id_from_tracker_url(v) if isinstance(v, str) else v
+
 
 class PlayerUpdate(BaseModel):
     riot_id: Optional[str] = Field(None, max_length=111)
@@ -81,6 +121,11 @@ class PlayerUpdate(BaseModel):
     twitch_handle: Optional[str] = Field(None, max_length=100)
     # 個人詳細スタッツ（第2層）の公開設定。MVP・大会成績（第1層）は常に公開。
     stats_public: Optional[bool] = None
+
+    @field_validator("riot_id", mode="before")
+    @classmethod
+    def _accept_tracker_url(cls, v: object) -> object:
+        return riot_id_from_tracker_url(v) if isinstance(v, str) else v
 
 
 class PlayerSchema(BaseModel):
@@ -112,6 +157,11 @@ class PlayerSchema(BaseModel):
     avatar_url: Optional[str] = None
     team_name: Optional[str] = None
     team_id: Optional[uuid.UUID] = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def tracker_url(self) -> Optional[str]:
+        return tracker_profile_url(self.game, self.riot_gamename, self.riot_tagline)
 
 
 class PlayerPublicSchema(BaseModel):
@@ -150,3 +200,8 @@ class PlayerPublicSchema(BaseModel):
     avatar_url: Optional[str] = None
     team_name: Optional[str] = None
     team_id: Optional[uuid.UUID] = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def tracker_url(self) -> Optional[str]:
+        return tracker_profile_url(self.game, self.riot_gamename, self.riot_tagline)

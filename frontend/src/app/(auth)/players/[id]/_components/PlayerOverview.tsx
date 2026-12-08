@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy, Crosshair, Target, Users, Twitter } from "lucide-react";
+import { Trophy, Crosshair, Target, Users, Twitter, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { usePlayerCareer } from "@/features/career/hooks/use-career";
 import type { Player } from "@/types/player";
@@ -39,11 +39,21 @@ export function PlayerOverview({ player, playerId }: Props) {
           <Info label="所属チーム" value={player.team_name ?? "フリー"} href={player.team_id ? `/teams/${player.team_id}` : undefined} />
           <Info label="メインロール" value={player.main_role ?? DASH} />
         </div>
-        {player.twitter_handle && (
-          <a href={`https://twitter.com/${player.twitter_handle}`} target="_blank" rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline">
-            <Twitter className="h-3.5 w-3.5" /> @{player.twitter_handle}
-          </a>
+        {(player.twitter_handle || player.tracker_url) && (
+          <div className="mt-3 flex flex-wrap gap-4 text-xs">
+            {player.twitter_handle && (
+              <a href={`https://twitter.com/${player.twitter_handle}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sky-400 hover:underline">
+                <Twitter className="h-3.5 w-3.5" /> @{player.twitter_handle}
+              </a>
+            )}
+            {player.tracker_url && (
+              <a href={player.tracker_url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-brand-400 hover:underline">
+                <ExternalLink className="h-3.5 w-3.5" /> Tracker で戦績を見る
+              </a>
+            )}
+          </div>
         )}
         {player.bio && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{player.bio}</p>}
       </section>

@@ -47,6 +47,7 @@ const player: Player = {
   avatar_url: null,
   team_id: "t-1",
   team_name: "Alpha",
+  tracker_url: "https://tracker.gg/valorant/profile/riot/ProAim%23JP1/overview",
 };
 
 test("題名は in_game_name、説明に所属チーム", async () => {
@@ -62,4 +63,14 @@ test("基本情報に所属チーム（チームページへのリンク）と�
   expect(html).toContain(">Alpha<");
   expect(html).not.toContain("フリー");
   expect(html).toContain(">Duelist<");
+});
+
+test("Tracker のリンクは API が返したときだけ、別タブで開く", () => {
+  const html = renderToStaticMarkup(<PlayerOverview player={player} playerId={player.id} />);
+  expect(html).toContain(`href="${player.tracker_url}"`);
+  expect(html).toContain('rel="noopener noreferrer"');
+  expect(html).toContain("Tracker で戦績を見る");
+
+  const noTag = renderToStaticMarkup(<PlayerOverview player={{ ...player, tracker_url: null }} playerId={player.id} />);
+  expect(noTag).not.toContain("tracker.gg");
 });

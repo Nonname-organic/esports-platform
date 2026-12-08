@@ -73,6 +73,8 @@
 | PLYR-008 | 所属チームに出さない所属 | 脱退済み・削除されたチーム・期限の後の本人未確認 | GET /players/{id} | team_id/team_name = null | P1 | ✅ |
 | PLYR-009 | 一覧の所属チーム（N+1 なし） | 同じチームの選手 3 人 | GET /players | 全員に team_name、team_members を引くクエリは 1 回 | P2 | ✅ |
 | PLYR-010 | /me の stats_public | 非公開の選手 | GET /players/me | stats_public=false | P1 | ✅ |
+| PLYR-011 | Tracker の URL で登録 | tracker.gg の VALORANT プロフィール URL（空白・クエリ付き） | POST /players | riot_id=名前#タグ、詳細の tracker_url は Riot ID から組み立てた URL | P1 | ✅ |
+| PLYR-012 | Tracker 以外の URL | 他サイト・タグの無い URL／名前だけの選手 | PATCH /players/{id}・GET /players/{id} | 422／tracker_url=null | P1 | ✅ |
 
 ## TEAM — チーム
 | ID | Title | Precondition | Steps | Expected | Pri | Auto |
