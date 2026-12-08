@@ -118,3 +118,32 @@ async def test_plyr010_me_returns_stats_public(client: AsyncClient, db: AsyncSes
     r = await client.get("/api/v1/players/me", headers=auth_headers(issue_tokens(u)[0]))
     assert r.status_code == 200, r.text
     assert r.json()["data"]["stats_public"] is False
+
+
+@pytest.mark.asyncio
+async def test_plyr011_tracker_url_sets_riot_id(client: AsyncClient, db: AsyncSession):
+    """PLYR-011: tracker.gg の URL を貼ると Riot ID（名前#タグ）で登録され、選手ページの Tracker リンクになる。"""
+    u = await make_user(db)
+    url = "https://tracker.gg/valorant/profile/riot/SEN%20TenZ%230505/overview?platform=pc&playlist=competitive"
+    r = await client.post("/api/v1/players", json={"game": "VALORANT", "riot_id": url},
+                          headers=auth_headers(issue_tokens(u)[0]))
+    assert r.status_code == 201, r.text
+    body = r.json()["data"]
+    assert (body["riot_id"], body["riot_gamename"], body["riot_tagline"]) == ("SEN TenZ#0505", "SEN TenZ", "0505")
+    # 公開の詳細は Riot ID から組み立て直した URL を返す（貼られた URL のクエリは使わない）
+    detail = (await client.get(f"/api/v1/players/{body['id']}")).json()["data"]
+    assert detail["tracker_url"] == "https://tracker.gg/valorant/profile/riot/SEN%20TenZ%230505/overview"
+
+
+@pytest.mark.asyncio
+async def test_plyr012_tracker_url_rejects_other_sites(client: AsyncClient, db: AsyncSession):
+    """PLYR-012: tracker.gg 以外・タグの無い URL は 422。名前だけの選手には Tracker のリンクを出さない。"""
+    u = await make_user(db)
+    p = await make_player(db, user=u)
+    h = auth_headers(issue_tokens(u)[0])
+    for bad in ("https://evil.example/valorant/profile/riot/A%23B",
+                "https://tracker.gg/valorant/profile/riot/NoTag/overview"):
+        r = await client.patch(f"/api/v1/players/{p.id}", json={"riot_id": bad}, headers=h)
+        assert r.status_code == 422, (bad, r.text)
+    detail = (await client.get(f"/api/v1/players/{p.id}")).json()["data"]
+    assert (detail["riot_id"], detail["tracker_url"]) == ("Tester", None)

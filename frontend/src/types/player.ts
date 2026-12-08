@@ -24,6 +24,8 @@ export interface Player {
   avatar_url: string | null;
   team_id: string | null;
   team_name: string | null;
+  /** tracker.gg のプロフィール。Riot ID に名前とタグがある VALORANT の選手だけ（backend が組み立てる）。 */
+  tracker_url: string | null;
 }
 
 export interface PlayerCareerStats {

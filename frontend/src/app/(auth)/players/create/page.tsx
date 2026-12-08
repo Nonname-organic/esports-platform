@@ -24,11 +24,14 @@ const GAMES: { value: GameType; label: string; color: string }[] = SELECTABLE_GA
 
 const schema = z.object({
   game: z.enum(["VALORANT"] as const),
-  riot_id: z.string().min(1, "Riot IDを入力してください").max(111),
+  // Tracker の URL か Riot ID。URL からの Riot ID の読み取りは backend が行う
+  riot_id: z.string().trim().min(1, "Tracker の URL か Riot ID を入力してください").max(300),
   discord_id: z.string().max(100).optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
+
+const TRACKER_PLACEHOLDER = "https://tracker.gg/valorant/profile/riot/名前%23タグ/overview";
 
 export default function PlayerPage() {
   const { ready, authed } = useRequireAuth();
@@ -139,14 +142,23 @@ export default function PlayerPage() {
           {/* Riot ID / Discord（インライン編集可能） */}
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-500">Riot ID</label>
+              <label className="mb-1 block text-xs text-slate-500">Tracker の URL または Riot ID</label>
               <input
                 value={editRiotId}
                 onChange={(e) => setEditRiotId(e.target.value)}
                 className={inputCls()}
-                placeholder="例: PlayerName#JP1"
-                maxLength={111}
+                placeholder={TRACKER_PLACEHOLDER}
+                maxLength={300}
               />
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
+                <span>登録中の Riot ID: {myPlayer.riot_id ?? "—"}</span>
+                {myPlayer.tracker_url && (
+                  <a href={myPlayer.tracker_url} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-brand-400 hover:underline">
+                    Tracker で確認 <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500">Discord</label>
@@ -304,17 +316,17 @@ export default function PlayerPage() {
           <h2 className="text-sm font-bold text-white">ゲーム情報</h2>
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-400">
-              Riot ID <span className="text-red-400">*</span>
+              Tracker の URL <span className="text-red-400">*</span>
             </label>
             <input
               {...register("riot_id")}
               className={inputCls(!!errors.riot_id)}
-              placeholder="例: PlayerName#JP1"
+              placeholder={TRACKER_PLACEHOLDER}
             />
             {errors.riot_id && <p className="mt-1 text-xs text-red-400">{errors.riot_id.message}</p>}
-            <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-600">
-              <Info className="h-3 w-3" />
-              Name#TAGの形式で入力（例: SEN Tenz#NA1）
+            <p className="mt-1.5 flex items-start gap-1 text-xs text-slate-600">
+              <Info className="mt-0.5 h-3 w-3 flex-shrink-0" />
+              tracker.gg で自分のプロフィールを開き、アドレスをそのまま貼り付けてください。Riot ID（名前#タグ）はこの URL から読み取ります。Riot ID を直接入力しても登録できます。
             </p>
           </div>
         </div>
