@@ -97,3 +97,29 @@ class TestFakeTokensDoNotGetFreshBuckets:
             statuses.append((await client.post("/api/v1/auth/login", json=body, headers=headers)).status_code)
         assert statuses[:2] == [401, 401]
         assert statuses[2] == 429
+
+
+class TestCostlyEndpointsHaveTheirOwnBucket:
+    """スコアボード解析の上限は解析だけを数える（試合 ID を含む長いパスでも）。"""
+
+    @pytest.mark.asyncio
+    async def test_同じ試合の閲覧や保存では解析の枠が減らない(self, client: AsyncClient, monkeypatch):
+        await _redis_or_skip()
+        monkeypatch.setitem(RateLimitMiddleware.COSTLY_SUFFIXES, "/scoreboard-ocr", 2)
+        ip, match = _fresh_ip(), uuid.uuid4()
+        for _ in range(5):
+            await client.get(f"/api/v1/matches/{match}", headers={"X-Real-IP": ip})
+        response = await client.post(f"/api/v1/matches/{match}/scoreboard-ocr", headers={"X-Real-IP": ip})
+        assert response.status_code != 429
+
+    @pytest.mark.asyncio
+    async def test_解析は試合をまたいで同じ枠で数える(self, client: AsyncClient, monkeypatch):
+        await _redis_or_skip()
+        monkeypatch.setitem(RateLimitMiddleware.COSTLY_SUFFIXES, "/scoreboard-ocr", 2)
+        ip = _fresh_ip()
+        statuses = [
+            (await client.post(f"/api/v1/matches/{uuid.uuid4()}/scoreboard-ocr", headers={"X-Real-IP": ip})).status_code
+            for _ in range(3)
+        ]
+        assert 429 not in statuses[:2]
+        assert statuses[2] == 429
