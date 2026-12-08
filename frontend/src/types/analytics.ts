@@ -108,6 +108,21 @@ export interface AgentStat {
   avg_assists: number;
 }
 
+/** マップごとの構成（1 チームが 1 マップで使った 5 体）の使用回数。多い順に 5 件まで */
+export interface MapCompositionStat {
+  map_id: string;
+  map_name: string;
+  /** そのマップで 5 体がそろったチームの数（1 試合で 2） */
+  team_games: number;
+  compositions: {
+    agents: string[];
+    games: number;
+    wins: number;
+    win_rate: number;
+    pick_rate: number;
+  }[];
+}
+
 export interface PlayerRankingEntry {
   rank: number;
   player_id: string;

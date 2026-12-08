@@ -94,6 +94,19 @@ async def get_agents(
     return ListResponse(data=data, meta=Meta(total=len(data), has_next=False))
 
 
+@router.get("/maps/compositions", response_model=ListResponse[dict])
+async def get_map_compositions(
+    db: DBSession, cache: Cache,
+    game: GameType = Query(...),
+    tournament_id: uuid.UUID | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+):
+    """マップごとの構成（5 体の組み合わせ）の使用回数・勝率。多い順に各マップ 5 件まで。"""
+    data = await _dash(db, cache).by_map_composition(game, tournament_id, date_from, date_to)
+    return ListResponse(data=data, meta=Meta(total=len(data), has_next=False))
+
+
 @router.get("/trend", response_model=ListResponse[dict])
 async def get_trend(
     db: DBSession, cache: Cache,

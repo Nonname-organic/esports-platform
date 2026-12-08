@@ -7,6 +7,7 @@ import type {
   AnalyticsWinRate,
   TrendPoint,
   AgentStat,
+  MapCompositionStat,
   PlayerRankingEntry,
   HeatMapCell,
   AnalyticsPeriod,
@@ -75,6 +76,20 @@ export const analyticsApi = {
     if (params.dateFrom) qs.set("date_from", params.dateFrom);
     if (params.dateTo) qs.set("date_to", params.dateTo);
     return apiClient.get(`/api/v1/analytics/agents?${qs.toString()}`);
+  },
+
+  /** マップごとの構成の使用回数 */
+  mapCompositions: (params: {
+    game: GameType;
+    tournamentId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }): Promise<ListResponse<MapCompositionStat>> => {
+    const qs = new URLSearchParams({ game: params.game });
+    if (params.tournamentId) qs.set("tournament_id", params.tournamentId);
+    if (params.dateFrom) qs.set("date_from", params.dateFrom);
+    if (params.dateTo) qs.set("date_to", params.dateTo);
+    return apiClient.get(`/api/v1/analytics/maps/compositions?${qs.toString()}`);
   },
 
   /** プレイヤーランキング */

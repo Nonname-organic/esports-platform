@@ -14,6 +14,7 @@ export const analyticsKeys = {
   winRate: (params: object) => [...analyticsKeys.all, "winrate", params] as const,
   trend: (params: object) => [...analyticsKeys.all, "trend", params] as const,
   agents: (params: object) => [...analyticsKeys.all, "agents", params] as const,
+  mapCompositions: (params: object) => [...analyticsKeys.all, "map-compositions", params] as const,
   playerRankings: (params: object) => [...analyticsKeys.all, "players", params] as const,
   heatmap: (params: object) => [...analyticsKeys.all, "heatmap", params] as const,
   veto: (params: object) => [...analyticsKeys.all, "veto", params] as const,
@@ -87,6 +88,20 @@ export function useAnalyticsAgents(params: {
   return useQuery({
     queryKey: analyticsKeys.agents(params),
     queryFn: () => analyticsApi.agents(params),
+    select: (res) => res.data,
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
+export function useAnalyticsMapCompositions(params: {
+  game: GameType;
+  tournamentId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}) {
+  return useQuery({
+    queryKey: analyticsKeys.mapCompositions(params),
+    queryFn: () => analyticsApi.mapCompositions(params),
     select: (res) => res.data,
     staleTime: 10 * 60 * 1000,
   });

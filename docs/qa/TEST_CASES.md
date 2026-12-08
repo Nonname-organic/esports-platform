@@ -135,6 +135,7 @@
 | ANLY-002 | map stats | seed | GET /analytics/maps/stats?game= | 200 list | P1 | 🟡 |
 | ANLY-003 | compositions | seed | GET /analytics/compositions?game= | 200 | P2 | 🟡 |
 | ANLY-004 | tournament summary | seed | GET /analytics/tournaments/{id}/summary | 200 | P1 | 🟡 |
+| ANLY-005 | マップ別の構成 | 完了した試合に 5 人ぶんのエージェント | GET /analytics/maps/compositions?game= | マップごとに 5 体の組み合わせの使用回数・勝率。4 人ぶんしか無い構成と一覧に載らない大会は数えない | P2 | ✅ |
 
 ## ADMIN
 | ID | Title | Precondition | Steps | Expected | Pri | Auto |
