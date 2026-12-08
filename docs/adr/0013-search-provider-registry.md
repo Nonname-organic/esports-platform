@@ -16,7 +16,7 @@
 - 各エンティティ固有の検索ロジックは **SearchProvider** に閉じ込める（`name`, `search(q, limit) -> list[SearchHit]`）。
 - **SearchService は Provider を束ねる（orchestrate）だけ**:
   - `SearchRegistry.enabled(types)` で対象 Provider を取得。
-  - `asyncio.gather` で**並列実行**。
+  - 1 つの AsyncSession を共有するため**順に実行**（同じセッションは同時に使えない。`asyncio.gather` にすると後続の Provider が落ちていた）。
   - 結果を**カテゴリ別に集約**して返す。
   - SearchService はエンティティ固有の SQL / テーブルを知らない。
 - 新対象追加 = **Provider 1ファイル + `registry.register(...)` 1行**（SearchService・API・フロント契約 無改修）。
