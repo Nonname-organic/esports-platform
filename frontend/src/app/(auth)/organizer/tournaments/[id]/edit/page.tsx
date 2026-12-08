@@ -219,6 +219,13 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     });
   }, [t, reset]);
 
+  // ブラケットのタブの「デザインを変更」から来たときは、読み込みの後にデザインの欄まで送る
+  useEffect(() => {
+    if (t && window.location.hash === "#bracket-design") {
+      document.getElementById("bracket-design")?.scrollIntoView({ block: "start" });
+    }
+  }, [t]);
+
   const onSubmit = handleSubmit((v) => {
     const num = (x: number | string) => (x !== "" && x != null ? Number(x) : undefined);
     update.mutate({
@@ -387,7 +394,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         </Section>
 
         {/* トーナメント表のデザイン */}
-        <Section title="トーナメント表のデザイン">
+        <Section id="bracket-design" title="トーナメント表のデザイン">
           <p className="text-xs text-slate-500">
             サイトのトーナメント表と PNG 出力に使います。空欄・既定の色のままなら今までの見た目です。
           </p>
@@ -705,9 +712,9 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
 }
 
 // ── UI ヘルパー ───────────────────────────────────────────────────────────────
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
+    <div id={id} className="scroll-mt-24 rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
       <h2 className="text-sm font-bold text-white">{title}</h2>
       {children}
     </div>
