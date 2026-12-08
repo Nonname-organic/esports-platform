@@ -22,7 +22,9 @@ export function GameManager({ match, game, updateScore }: GameManagerProps) {
   const maxGames = GAME_COUNT[match.format];
   const [activeGame, setActiveGame] = useState(1);
 
-  const isDisabled = match.status !== "ongoing";
+  // 対戦チームが決まっていれば、開始の前でも入力できる（保存で試合を開始する）
+  const notStarted = match.status === "scheduled";
+  const isDisabled = !(match.status === "ongoing" || (notStarted && match.team1 && match.team2));
 
   const currentGame = match.games.find((g) => g.game_number === activeGame);
 
@@ -100,8 +102,11 @@ export function GameManager({ match, game, updateScore }: GameManagerProps) {
       <div className="p-5">
         {isDisabled && (
           <div className="mb-4 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-2.5 text-xs text-yellow-400">
-            試合がLIVEの場合のみスコアを更新できます
+            スコアを入力できるのは、進行中の試合と、対戦チームが決まった開始前の試合です
           </div>
+        )}
+        {!isDisabled && notStarted && (
+          <p className="mb-4 text-xs text-slate-400">保存すると試合を開始します（出場登録もここで固定されます）</p>
         )}
 
         <ScoreForm
