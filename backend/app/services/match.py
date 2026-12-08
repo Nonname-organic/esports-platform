@@ -294,8 +294,21 @@ class MatchService:
         await invalidate_player_caches(self._cache, [ps.player_id for ps in data.player_stats])
         if match.status == MatchStatus.COMPLETED:
             await self._emit_result_updated(match_id, match.tournament_id)  # 確定後の成績の修正で MVP が変わりうる
+        elif not admin_fix and (winner := await self._series_winner(match)):
+            # スコアボードを読み込むだけで済むよう、勝敗が決まったマップの保存でそのまま確定し、
+            # 勝者をブラケットの次の試合へ進める。読み違いは再開（取り消し）で戻せる
+            await self.register_result(match_id, MatchResultCreate(winner_id=winner), current_user)
 
         await self._invalidate_match_cache(match_id)
+
+    async def _series_winner(self, match: Match) -> uuid.UUID | None:
+        """保存済みのマップの勝ち数が先取数（BO1 は 1、BO3 は 2、BO5 は 3）に届いたチーム。"""
+        needed = (int(match.format.value[2:]) + 1) // 2
+        winners = (await self._db.execute(
+            select(MatchGame.winner_id).where(MatchGame.match_id == match.id, MatchGame.winner_id.isnot(None))
+        )).scalars().all()
+        decided = [t for t in (match.team1_id, match.team2_id) if t and winners.count(t) >= needed]
+        return decided[0] if len(decided) == 1 else None
 
     async def _check_player_stats(
         self, match: Match, stats: list[PlayerStatsCreate] | None, game_number: int | None = None,
