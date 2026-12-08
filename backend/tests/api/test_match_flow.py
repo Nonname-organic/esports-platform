@@ -18,6 +18,7 @@ from app.core.exceptions import BusinessRuleError
 from app.core.security import issue_tokens
 from app.models.discord import DiscordLink
 from app.models.enums import (
+    BOFormat,
     GameType,
     MatchStatus,
     MemberRole,
@@ -532,6 +533,39 @@ class TestWithdrawDisplay:
 
 
 # ── RC3（S8）: 成績は、出場する2チームの所属選手のぶんだけ ────────────────────────
+class TestScoreboardFinalizes:
+    @pytest.mark.asyncio
+    async def test_勝敗が決まるマップを保存すると確定して勝者が次へ進む(self, client: AsyncClient, db):
+        org, tour, _owners, teams = await _setup(db)
+        bo3, bo1 = (await _round1(db, tour))[:2]
+        bo1.format = BOFormat.BO1
+        mp, roster = await _with_players(db, teams)
+        svc = MatchService(db, _Cache())
+
+        async def save(m, n, s1, s2):
+            await svc.save_game_player_stats(m.id, n, GamePlayerStatsUpdate(
+                map_id=str(mp.id), team1_score=s1, team2_score=s2,
+                player_stats=_player_rows(roster, (m.team1_id, m.team2_id), 5)), org)
+            await db.refresh(m)
+            return m.status
+
+        await svc.start_match(bo3.id, org)
+        assert await save(bo3, 1, 13, 7) == MatchStatus.ONGOING  # BO3 の 1 本目では決まらない
+        assert await save(bo3, 2, 9, 13) == MatchStatus.ONGOING  # 1-1
+        assert await save(bo3, 3, 13, 11) == MatchStatus.COMPLETED
+        assert bo3.winner_id == bo3.team1_id
+        result = (await db.execute(select(MatchResult).where(MatchResult.match_id == bo3.id))).scalar_one()
+        assert (result.winner_score, result.loser_score) == (2, 1)
+        final = (await db.execute(select(Match).where(
+            Match.tournament_id == tour.id, Match.round_number == 2))).scalar_one()
+        assert bo3.team1_id in (final.team1_id, final.team2_id)  # 勝者が次の試合へ
+        assert await save(bo3, 3, 13, 11) == MatchStatus.COMPLETED  # 確定後の修正は成績だけ直す
+
+        await svc.start_match(bo1.id, org)
+        assert await save(bo1, 1, 5, 13) == MatchStatus.COMPLETED  # BO1 は 1 本で決まる
+        assert bo1.winner_id == bo1.team2_id
+
+
 def _row(player, team_id, kills=1) -> dict:
     return {"player_id": str(player.id), "team_id": str(team_id), "kills": kills}
 

@@ -59,6 +59,7 @@
 | MATCH-007 | 結果 二重確定防止(分散ロック) | ongoing | 同時POST result×2 | 1件成功/1件409 | P0 | 🟡(race) |
 | MATCH-008 | Ban/Pick登録 | scheduled/ongoing | POST /banpick | 204 | P1 | 🟡 |
 | MATCH-009 | 自動進行→Discordチャンネル | discord設定済 | 開始/確定 | create/archiveイベントpublish | P1 | 🟡 |
+| MATCH-010 | スコアボード取り込みで自動確定 | ongoing（BO3・BO1） | POST /matches/{id}/games/{n}/player-stats を順に | 先取数に届いたマップの保存で completed、勝者が次の試合へ。BO3 の 1-1 までは ongoing。確定後の保存は成績だけ直す | P0 | ✅ |
 
 ## PLYR — プレイヤー
 | ID | Title | Precondition | Steps | Expected | Pri | Auto |
