@@ -8,7 +8,8 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { serverFetch } from "@/lib/api-client";
 import { BracketPageClient } from "./_components/bracket-page-client";
-import type { ApiResponse, BracketResponse, TournamentDetail } from "@/types/tournament";
+import { themeFromRules } from "@/features/tournaments/components/bracket/theme";
+import type { ApiResponse, BracketResponse, BracketTheme, TournamentDetail } from "@/types/tournament";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -34,6 +35,7 @@ export default async function BracketPage({ params }: Props) {
   // ブラケットデータ: SSR で初期データを取得（ハイドレーション後は 30秒ポーリング）
   let initialBracket: BracketResponse | null = null;
   let tournamentName = "大会";
+  let theme: BracketTheme | null = null;
 
   try {
     const [bracketRes, tournamentRes] = await Promise.allSettled([
@@ -63,6 +65,7 @@ export default async function BracketPage({ params }: Props) {
 
     if (tournamentRes.status === "fulfilled") {
       tournamentName = tournamentRes.value.data.name;
+      theme = themeFromRules(tournamentRes.value.data.rules);
     }
   } catch {
     notFound();
@@ -91,7 +94,7 @@ export default async function BracketPage({ params }: Props) {
       </div>
 
       {/* SSRの初期データ + CSRポーリングで最新化するクライアントコンポーネント */}
-      <BracketPageClient tournamentId={id} initialBracket={initialBracket} />
+      <BracketPageClient tournamentId={id} initialBracket={initialBracket} theme={theme} />
     </div>
   );
 }

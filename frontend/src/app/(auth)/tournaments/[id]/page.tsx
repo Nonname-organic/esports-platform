@@ -10,6 +10,7 @@ import { TournamentTabs, type TabId } from "./_components/tournament-tabs";
 import { OverviewTab } from "./_components/overview-tab";
 import { MatchesTab } from "./_components/matches-tab";
 import { BracketTab } from "./_components/bracket-tab";
+import { themeFromRules } from "@/features/tournaments/components/bracket/theme";
 import { StandingsTab } from "./_components/standings-tab";
 import { RulesTab } from "./_components/rules-tab";
 import { AnalyticsTab } from "./_components/analytics-tab";
@@ -115,7 +116,11 @@ export default async function TournamentDetailPage({ params, searchParams }: Pro
           <MatchesTab tournamentId={id} tournament={tournament} />
         )}
         {activeTab === "bracket" && (
-          <BracketTab tournamentId={id} initialBracket={initialBracket} />
+          <BracketTab
+            tournamentId={id}
+            initialBracket={initialBracket}
+            theme={themeFromRules(tournament.rules)}
+          />
         )}
         {activeTab === "standings" && <StandingsTab tournamentId={id} />}
         {activeTab === "rules" && <RulesTab tournamentId={id} />}

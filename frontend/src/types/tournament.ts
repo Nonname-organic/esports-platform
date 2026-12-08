@@ -114,6 +114,17 @@ export interface BracketMatch {
   team2_score?: number | null;
 }
 
+/** 主催者が決めるトーナメント表の見た目（大会の rules.bracket_theme）。色は #RRGGBB */
+export interface BracketTheme {
+  background_url?: string | null;
+  logo_url?: string | null;
+  title?: string | null;
+  card_color?: string | null;
+  text_color?: string | null;
+  accent_color?: string | null;
+  line_color?: string | null;
+}
+
 export interface BracketResponse {
   tournament_id: string;
   format: TournamentFormat;
