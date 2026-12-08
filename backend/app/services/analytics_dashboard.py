@@ -254,6 +254,62 @@ class AnalyticsDashboardService:
             })
         return out
 
+    # ── by_map_composition（マップごとの構成の使用回数・勝率） ─────────────────
+    async def by_map_composition(
+        self, game: GameType, tournament_id: Optional[uuid.UUID] = None,
+        date_from: Optional[str] = None, date_to: Optional[str] = None,
+        per_map: int = 5,
+    ) -> list[dict]:
+        """マップごとに、1 チームが 1 マップで使った 5 体の組み合わせを数える。
+
+        5 人ぶんのエージェントがそろったものだけを数える（成績の入れ漏れで 4 体の
+        「構成」ができないように）。選手やチームは出さない集計なので、非公開の選手も含める
+        （エージェント統計と同じ）。
+        """
+        c = self._match_conds(game, tournament_id, date_from, date_to)
+        # shortcut: 選手の成績の行をそのまま読んで Python で組む。行が数十万を超えたら SQL の array_agg に移す
+        rows = (await self._db.execute(
+            select(Map.id, Map.display_name, MatchGame.id, MatchGame.winner_id,
+                   PlayerMatchStats.team_id, PlayerMatchStats.agent)
+            .select_from(PlayerMatchStats)
+            .join(MatchGame, PlayerMatchStats.match_game_id == MatchGame.id)
+            .join(Match, MatchGame.match_id == Match.id)
+            .join(Tournament, Match.tournament_id == Tournament.id)
+            .join(Map, MatchGame.map_id == Map.id)
+            .where(*c, PlayerMatchStats.agent.isnot(None))
+        )).all()
+
+        sides: dict[tuple, dict] = {}  # (マップの試合, チーム) ごとの 5 体
+        for map_id, map_name, game_id, winner_id, team_id, agent in rows:
+            side = sides.setdefault((game_id, team_id), {
+                "map": (map_id, map_name), "won": winner_id == team_id, "agents": []})
+            side["agents"].append(agent)
+
+        maps: dict[tuple, dict] = {}
+        for side in sides.values():
+            if len(side["agents"]) != 5:
+                continue
+            m = maps.setdefault(side["map"], {"team_games": 0, "comps": {}})
+            m["team_games"] += 1
+            counts = m["comps"].setdefault(tuple(sorted(side["agents"])), [0, 0])
+            counts[0] += 1
+            counts[1] += side["won"]
+
+        out = []
+        for (map_id, map_name), m in sorted(maps.items(), key=lambda kv: (-kv[1]["team_games"], kv[0][1])):
+            top = sorted(m["comps"].items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))[:per_map]
+            out.append({
+                "map_id": str(map_id),
+                "map_name": map_name,
+                "team_games": m["team_games"],
+                "compositions": [
+                    {"agents": list(agents), "games": games, "wins": wins,
+                     "win_rate": round(wins / games, 4), "pick_rate": round(games / m["team_games"], 4)}
+                    for agents, (games, wins) in top
+                ],
+            })
+        return out
+
     # ── winrate バンドル（overview + by_map + by_agent） ───────────────────────
     async def winrate(
         self, game: GameType, tournament_id: Optional[uuid.UUID] = None,
