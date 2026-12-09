@@ -32,6 +32,7 @@ from app.schemas.match import (
 )
 from app.core.storage import resign_stored_url
 from app.services.membership import formal_clause, formal_consents, grace_deadline, invalidate_player_caches
+from app.services import tournament_staff as staff
 from app.services.roster import (
     CLOSED,
     NO_PLAYER_STATS_GAMES,
@@ -47,8 +48,8 @@ from app.services.roster import (
 LEGACY_LOCKED = "この大会は名簿の無い旧方式（legacy）のため、試合の開始・再開はできません。主催者が名簿の方式に切り替えてください"
 
 
-async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User) -> None:
-    """試合を操作できるのは、その大会の主催者か管理者だけ。
+async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User, perm: str = "matches") -> None:
+    """試合を操作できるのは、その大会の主催者・管理者と、その種類の操作を任されたスタッフだけ。
 
     organizer ロールは誰でも自分で付けられるため、ロールだけで通すと
     他人の大会の試合を開始・採点・確定できてしまう。
@@ -56,7 +57,7 @@ async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User) ->
     if user.role == UserRole.ADMIN:
         return
     tournament = await db.get(Tournament, match.tournament_id)
-    if tournament is None or tournament.organizer_id != user.id:
+    if tournament is None or not await staff.can(db, tournament, user, perm):
         raise ForbiddenError("この大会の試合を操作する権限がありません")
 
 
@@ -117,7 +118,7 @@ class MatchService:
         return detail
 
     async def require_organizer_authority(
-        self, match_id: uuid.UUID, current_user: User
+        self, match_id: uuid.UUID, current_user: User, perm: str = "matches"
     ) -> None:
         """この試合を運営として操作できるか確かめる（ADMIN か、その大会の主催者）。
 
@@ -130,7 +131,7 @@ class MatchService:
         match = await self._db.get(Match, match_id)
         if not match:
             raise NotFoundError("試合", str(match_id))
-        await ensure_can_manage_match(self._db, match, current_user)
+        await ensure_can_manage_match(self._db, match, current_user, perm)
 
     async def start_match(
         self, match_id: uuid.UUID, current_user: User, *, authorized: bool = False,
@@ -392,7 +393,7 @@ class MatchService:
             return
 
         tournament = await self._db.get(Tournament, match.tournament_id)
-        if tournament is not None and tournament.organizer_id == current_user.id:
+        if tournament is not None and await staff.can(self._db, tournament, current_user, "matches"):
             return
 
         team = await self._db.get(Team, team_id)

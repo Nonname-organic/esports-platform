@@ -7,6 +7,7 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ChevronRight, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { ImageUpload } from "@/components/image-upload";
 import { AttachmentUpload } from "@/components/attachment-upload";
 import { cn } from "@/lib/utils";
@@ -133,6 +134,9 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     queryFn: () => tournamentApi.get(id),
     select: (res) => res.data,
   });
+  // 大会スタッフは任された範囲だけ。デザインだけを任された人にはデザインの欄だけを出し、デザインだけを送る
+  const perms = useTournamentPermissions(id);
+  const full = perms.can("info");
 
   const { register, handleSubmit, reset, control, watch, setValue, formState: { isSubmitting } } =
     useForm<FormValues>({ defaultValues: { prizes: [], sponsors: [], attachments: [] } });
@@ -150,7 +154,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
 
   // 既存値の読み戻し（拡張項目は rules JSON に入っている）
   useEffect(() => {
-    if (!t) return;
+    // 欄は権限が分かってから描くので、読み戻しもその後に行う（描く前に入れると欄に値が入らない）
+    if (!t || !perms.loaded) return;
     const r = (t.rules ?? {}) as Record<string, any>;
     const gs = (r.game_settings ?? {}) as Record<string, any>;
     const stream = (r.stream ?? {}) as Record<string, any>;
@@ -217,16 +222,20 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         ...(r.bracket_theme ?? {}),
       },
     });
-  }, [t, reset]);
+  }, [t, reset, perms.loaded]);
 
   // ブラケットのタブの「デザインを変更」から来たときは、読み込みの後にデザインの欄まで送る
   useEffect(() => {
-    if (t && window.location.hash === "#bracket-design") {
+    if (t && perms.loaded && window.location.hash === "#bracket-design") {
       document.getElementById("bracket-design")?.scrollIntoView({ block: "start" });
     }
-  }, [t]);
+  }, [t, perms.loaded]);
 
   const onSubmit = handleSubmit((v) => {
+    if (!full) {
+      update.mutate({ rules: { bracket_theme: themeForSave(v.bracket_theme) } });
+      return;
+    }
     const num = (x: number | string) => (x !== "" && x != null ? Number(x) : undefined);
     update.mutate({
       name: v.name || undefined,
@@ -318,12 +327,15 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
   const selectCls = cn(inputCls, "bg-slate-800");
   const dateCls = cn(inputCls, "[color-scheme:dark]");
 
-  if (isLoading) return (
+  if (isLoading || (t && !perms.loaded)) return (
     <div className="flex h-64 items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
     </div>
   );
   if (!t) return <div className="p-8 text-center text-slate-400">大会が見つかりません</div>;
+  if (perms.loaded && !full && !perms.can("bracket")) {
+    return <div className="p-8 text-center text-slate-400">この大会を編集する権限がありません</div>;
+  }
 
   const gameMaps = (SUPPORTED_GAMES as Record<string, { maps?: readonly string[]; servers?: readonly string[] }>)[t.game];
 
@@ -333,7 +345,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       <nav className="mb-4 flex items-center gap-2 text-sm text-slate-400">
         <Link href={`/organizer/tournaments/${id}`} className="hover:text-white transition-colors">{t.name}</Link>
         <ChevronRight className="h-3.5 w-3.5" />
-        <span className="text-white">大会情報を編集</span>
+        <span className="text-white">{full ? "大会情報を編集" : "トーナメント表のデザインを編集"}</span>
       </nav>
 
       <form onSubmit={onSubmit} className="space-y-5">
@@ -344,6 +356,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           </div>
         )}
 
+        {full && (<>
         {/* 基本情報 */}
         <Section title="基本情報">
           <Field label="大会名">
@@ -393,7 +406,10 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           </Field>
         </Section>
 
+        </>)}
+
         {/* トーナメント表のデザイン */}
+        {perms.can("bracket") && (
         <Section id="bracket-design" title="トーナメント表のデザイン">
           <p className="text-xs text-slate-500">
             サイトのトーナメント表と PNG 出力に使います。空欄・既定の色のままなら今までの見た目です。
@@ -432,7 +448,9 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
             色を既定に戻す
           </button>
         </Section>
+        )}
 
+        {full && (<>
         {/* スケジュール */}
         <Section title="スケジュール">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -691,6 +709,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           <Check {...register("player_stats_enabled")} label="プレイヤースタッツを記録する" />
           <Check {...register("ranking_enabled")} label="ランキングに反映する" />
         </Section>
+        </>)}
 
         <div className="flex gap-3">
           <button

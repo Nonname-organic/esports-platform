@@ -7,6 +7,7 @@ import { ZoomIn, ZoomOut, RotateCcw, Calendar, Radio, X, ExternalLink, Download,
 import { matchApi } from "@/features/matches/api/match-api";
 import { MatchOverviewTab } from "@/features/matches/components/match-overview-tab";
 import { useAuthStore } from "@/store/auth-store";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { cn, formatDate } from "@/lib/utils";
 import { downloadBlob, renderBracketPng } from "./export-png";
 import { getRoundLabel } from "./round-label";
@@ -305,7 +306,7 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
 
       {/* ── マッチ詳細パネル ── */}
       {selected && (
-        <MatchDetailPanel match={selected} onClose={() => setSelected(null)} />
+        <MatchDetailPanel match={selected} tournamentId={bracket.tournament_id} onClose={() => setSelected(null)} />
       )}
     </div>
   );
@@ -612,15 +613,18 @@ function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset }: ZoomControlsProps)
 // ── マッチ詳細パネル ──────────────────────────────────────────────────────────
 interface MatchDetailPanelProps {
   match: BracketMatch;
+  tournamentId: string;
   onClose: () => void;
 }
 
-function MatchDetailPanel({ match, onClose }: MatchDetailPanelProps) {
+function MatchDetailPanel({ match, tournamentId, onClose }: MatchDetailPanelProps) {
   const isCompleted = match.status === "completed";
   const isOngoing = match.status === "ongoing";
-  // 管理導線はロールで出し分ける。実際の可否はサーバー側（主催者本人か）で
-  // 判定するので、ここは見せるかどうかだけの判断。
-  const canManage = useAuthStore((st) => st.hasRole("admin", "organizer"));
+  // 管理導線は、この大会の主催者・管理者と、試合の運営か出場登録を任されたスタッフに出す。
+  // 実際の可否はサーバー側で判定するので、ここは見せるかどうかだけの判断。
+  const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
+  const perms = useTournamentPermissions(tournamentId, isAuthenticated);
+  const canManage = perms.can("matches") || perms.can("lineups");
 
   const STATUS_LABEL: Record<string, string> = {
     scheduled: "予定",

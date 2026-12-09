@@ -19,6 +19,8 @@ const ACTION_LABEL: Record<string, string> = {
   "tournament.registration.approved": "参加承認",
   "tournament.registration.rejected": "参加却下",
   "tournament.completed": "大会完了",
+  "tournament.staff.invited": "スタッフ招待",
+  "tournament.staff.changed": "スタッフ変更",
 };
 
 function diffText(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string | null {

@@ -75,6 +75,8 @@ class Ev:
     TEAM_MEMBER_REJECTED             = "team.member.rejected"
     TOURNAMENT_ROSTER_CHANGED        = "tournament.roster.changed"
     TOURNAMENT_ROSTER_MODE_CHANGED   = "tournament.roster_mode.changed"
+    TOURNAMENT_STAFF_INVITED         = "tournament.staff.invited"
+    TOURNAMENT_STAFF_CHANGED         = "tournament.staff.changed"  # 承諾・辞退・取り消し・外す・やめる・権限の変更
     MATCH_LINEUP_CHANGED             = "match.lineup.changed"
     MATCH_FORFEIT_RECORDED           = "match.forfeit.recorded"
     MATCH_SUBSTITUTION_REQUESTED     = "match.substitution.requested"
@@ -103,6 +105,8 @@ REGISTRY: dict[str, EventSpec] = {
     Ev.TEAM_MEMBER_REJECTED: _AUDIT,
     Ev.TOURNAMENT_ROSTER_CHANGED: _AUDIT,
     Ev.TOURNAMENT_ROSTER_MODE_CHANGED: _AUDIT,
+    Ev.TOURNAMENT_STAFF_INVITED: _AUDIT,
+    Ev.TOURNAMENT_STAFF_CHANGED: _AUDIT,
     Ev.MATCH_LINEUP_CHANGED: _AUDIT,
     Ev.MATCH_FORFEIT_RECORDED: _AUDIT,
     Ev.MATCH_SUBSTITUTION_REQUESTED: _AUDIT,

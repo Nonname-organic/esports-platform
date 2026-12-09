@@ -20,7 +20,7 @@ async def test_旧方式の大会の試合が始まっていると失敗し_名�
     await db.flush()
 
     values, problems = await run_checks(db, since)
-    assert values["db_revision"] == "032" and problems == []
+    assert values["db_revision"] == "033" and problems == []
     assert values["legacy_tournaments_not_started"] == 1
 
     db.add(Match(tournament_id=legacy.id, status=MatchStatus.ONGOING, started_at=datetime.now(timezone.utc)))

@@ -7,8 +7,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, ChevronRight, ChevronDown, CheckCircle2, XCircle, Clock, Users,
   Settings, Trash2, Zap, BarChart2, AlertCircle, Shield, History,
-  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette,
+  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette, UserCog,
 } from "lucide-react";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
+import { StaffPanel } from "@/features/tournament-staff/components/staff-panel";
 import { tournamentApi, type RegistrationInfo } from "@/features/tournaments/api/tournament-api";
 import { rosterApi } from "@/features/rosters/api/roster-api";
 import { useTeamMembers } from "@/features/teams/hooks/use-teams";
@@ -241,7 +243,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const router = useRouter();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"overview" | "registrations" | "bracket" | "rules" | "audit" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "registrations" | "bracket" | "rules" | "audit" | "staff" | "settings">("overview");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   /** 確認ダイアログで保留中のステータス変更（null = 非表示） */
   const [confirmStatus, setConfirmStatus] = useState<TournamentStatus | null>(null);
@@ -252,12 +254,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
     select: (res) => res.data,
   });
 
+  // 主催者・管理者はすべて、大会スタッフは任された種類だけ（判定はサーバーが毎回行う）
+  const perms = useTournamentPermissions(id);
+  const canSeeRegistrations = perms.can("registrations") || perms.can("bracket") || perms.can("status");
+
   const { data: regsRes, refetch: refetchRegs } = useQuery({
     queryKey: ["tournament-registrations", id],
     queryFn: () => tournamentApi.listRegistrations(id),
     select: (res) => res.data,
     // 申請数は確認ダイアログ・ブラケットタブの承認数表示にも必要
-    enabled: activeTab === "registrations" || activeTab === "bracket" || confirmStatus != null,
+    enabled: canSeeRegistrations && (activeTab === "registrations" || activeTab === "bracket" || confirmStatus != null),
   });
 
   const { data: auditItems, isLoading: auditLoading } = useTournamentAudit(id, activeTab === "audit");
@@ -354,7 +360,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       <div className="mb-6 rounded-2xl border border-white/10 bg-slate-900 p-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-bold text-white">ステータス</h2>
-          <span className="text-xs text-slate-500">クリックで変更できます</span>
+          {perms.can("status") && <span className="text-xs text-slate-500">クリックで変更できます</span>}
         </div>
 
         {/* 現在のフロー表示 */}
@@ -381,6 +387,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         </div>
 
         {/* 手動変更ボタン */}
+        {perms.can("status") && (<>
         <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {STATUS_FLOW.map((s) => {
             const isCurrent = tournament.status === s.status;
@@ -418,9 +425,10 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         <p className="mt-3 text-xs text-slate-600">
           ※ 手動で変更すると、日程による自動更新は行われなくなります。
         </p>
+        </>)}
       </div>
 
-      <RosterModeCard tournament={tournament} />
+      {perms.isOwner && <RosterModeCard tournament={tournament} />}
 
       {/* 統計カード */}
       <div className="mb-6 grid grid-cols-3 gap-3">
@@ -439,13 +447,14 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       {/* タブ */}
       <nav className="mb-5 flex border-b border-white/10">
         {[
-          { id: "overview", label: "概要", icon: BarChart2 },
-          { id: "registrations", label: `参加申請${pendingCount > 0 ? ` (${pendingCount})` : ""}`, icon: Users },
-          { id: "bracket", label: "ブラケット", icon: Shield },
-          { id: "rules", label: "ルール", icon: ScrollText },
-          { id: "audit", label: "ログ", icon: History },
-          { id: "settings", label: "設定", icon: Settings },
-        ].map(({ id: tabId, label, icon: Icon }) => (
+          { id: "overview", label: "概要", icon: BarChart2, show: true },
+          { id: "registrations", label: `参加申請${pendingCount > 0 ? ` (${pendingCount})` : ""}`, icon: Users, show: perms.can("registrations") },
+          { id: "bracket", label: "ブラケット", icon: Shield, show: true },
+          { id: "rules", label: "ルール", icon: ScrollText, show: perms.can("info") },
+          { id: "audit", label: "ログ", icon: History, show: perms.isOwner },
+          { id: "staff", label: "スタッフ", icon: UserCog, show: perms.isOwner || perms.role === "staff" },
+          { id: "settings", label: "設定", icon: Settings, show: perms.isOwner || perms.can("info") || perms.can("bracket") },
+        ].filter((tab) => tab.show).map(({ id: tabId, label, icon: Icon }) => (
           <button
             key={tabId}
             onClick={() => setActiveTab(tabId as typeof activeTab)}
@@ -551,6 +560,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
               ブラケット上に「配信」と表示されます。
             </p>
             <div className="flex gap-3">
+              {perms.can("bracket") && (
               <button
                 onClick={() => generateBracket.mutate()}
                 disabled={generateBracket.isPending || !["registration_closed", "check_in", "ongoing"].includes(tournament.status)}
@@ -559,6 +569,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
                 <Shield className="h-4 w-4" />
                 {generateBracket.isPending ? "生成中..." : "ブラケット生成"}
               </button>
+              )}
               <Link
                 href={`/tournaments/${id}/bracket`}
                 className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:text-white transition-colors"
@@ -566,6 +577,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
                 <ExternalLink className="h-4 w-4" />
                 ブラケットを見る
               </Link>
+              {perms.can("bracket") && (
               <Link
                 href={`/organizer/tournaments/${id}/edit#bracket-design`}
                 className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:text-white transition-colors"
@@ -573,6 +585,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
                 <Palette className="h-4 w-4" />
                 デザインを変更
               </Link>
+              )}
             </div>
             {generateBracket.isError && (
               <p className="mt-2 text-xs text-red-400">
@@ -604,20 +617,26 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         </div>
       )}
 
+      {/* スタッフタブ */}
+      {activeTab === "staff" && <StaffPanel tournamentId={id} isOwner={perms.isOwner} />}
+
       {/* 設定タブ */}
       {activeTab === "settings" && (
         <div className="space-y-4">
+          {(perms.can("info") || perms.can("bracket")) && (
           <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
             <h3 className="mb-3 text-sm font-bold text-white">大会設定</h3>
             <Link
-              href={`/organizer/tournaments/${id}/edit`}
+              href={perms.can("info") ? `/organizer/tournaments/${id}/edit` : `/organizer/tournaments/${id}/edit#bracket-design`}
               className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm text-slate-300 hover:border-white/20 hover:text-white transition-colors"
             >
               <Settings className="h-4 w-4" />
-              大会情報を編集
+              {perms.can("info") ? "大会情報を編集" : "トーナメント表のデザインを編集"}
             </Link>
           </div>
+          )}
 
+          {perms.isOwner && (
           <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
             <h3 className="mb-2 text-sm font-bold text-red-400">危険な操作</h3>
             <p className="mb-4 text-xs text-slate-500">大会を削除すると全データが失われ、復元できません。</p>
@@ -651,6 +670,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 

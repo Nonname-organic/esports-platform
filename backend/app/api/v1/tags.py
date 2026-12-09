@@ -74,12 +74,11 @@ async def _authorize(entity_type: str, entity_id: uuid.UUID, db, cache, current_
         await svc._require_owner_or_captain(team, current_user)
     elif entity_type == "tournament":
         from app.services.tournament import TournamentService
-        from app.models.enums import UserRole
         t = await TournamentService(db, cache)._repo.get_by_id(entity_id)
         if not t:
             raise NotFoundError("大会", str(entity_id))
-        if current_user.role != UserRole.ADMIN and t.organizer_id != current_user.id:
-            raise ForbiddenError("この大会のタグを編集する権限がありません")
+        from app.services import tournament_staff as staff
+        await staff.require(db, t, current_user, "info", "この大会のタグを編集する権限がありません")
     elif entity_type in ("lfp", "lft"):
         # 作成者のみ。owner_id/user_id を持つ募集モデルを参照。
         from sqlalchemy import select
