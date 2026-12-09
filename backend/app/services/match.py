@@ -252,6 +252,11 @@ class MatchService:
         admin_fix = closed_tournament_guard(tournament, current_user, data.correction_reason)
         if not is_legacy(tournament) and match.lineup_locked_at is None:
             raise BusinessRuleError("開始していない試合（開始を経ない不戦勝を含む）には、マップ・成績を記録できません")
+        if (match.status == MatchStatus.COMPLETED and await self._series_winner(match)
+                and await self._db.scalar(select(MatchGame.id).where(
+                    MatchGame.match_id == match.id, MatchGame.game_number == game_number)) is None):
+            # 確定後に受け付けるのは保存済みのマップの修正だけ。決着後のマップを足すと BO3 で 3-0 のような記録になる
+            raise BusinessRuleError("勝敗が決まった試合に新しいマップは追加できません。続けて記録するときは試合を再開してください")
         entry_of = await self._check_player_stats(match, data.player_stats, game_number)
 
         winner_id = None

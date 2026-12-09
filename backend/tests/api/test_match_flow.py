@@ -567,6 +567,32 @@ class TestScoreboardFinalizes:
         assert bo1.winner_id == bo1.team2_id
 
     @pytest.mark.asyncio
+    async def test_2対0で決まった後の3マップ目は断り_保存済みのマップは直せる(self, db):
+        org, tour, _owners, teams = await _setup(db)
+        bo3, other = (await _round1(db, tour))[:2]
+        mp, roster = await _with_players(db, teams)
+        svc = MatchService(db, _Cache())
+
+        async def save(m, n, s1, s2):
+            await svc.save_game_player_stats(m.id, n, GamePlayerStatsUpdate(
+                map_id=str(mp.id), team1_score=s1, team2_score=s2,
+                player_stats=_player_rows(roster, (m.team1_id, m.team2_id), 5)), org)
+            await db.refresh(m)
+            return m.status
+
+        await svc.start_match(bo3.id, org)
+        await save(bo3, 1, 13, 7)
+        assert await save(bo3, 2, 13, 9) == MatchStatus.COMPLETED  # 2-0 で確定
+        with pytest.raises(BusinessRuleError, match="新しいマップは追加できません"):
+            await save(bo3, 3, 14, 12)
+        assert await save(bo3, 2, 13, 11) == MatchStatus.COMPLETED  # 保存済みのマップは直せる
+        games = (await db.execute(select(MatchGame.game_number).where(MatchGame.match_id == bo3.id))).scalars()
+        assert sorted(games) == [1, 2]
+
+        await _finish(db, svc, org, other.id)  # マップを入れずに結果だけで確定した試合には、後からマップを足せる
+        assert await save(other, 1, 13, 5) == MatchStatus.COMPLETED
+
+    @pytest.mark.asyncio
     async def test_試合開始を押さずに読み取って保存しても_開始して確定まで進む(self, client: AsyncClient, db):
         org, tour, _owners, teams = await _setup(db)
         m = (await _round1(db, tour))[0]
