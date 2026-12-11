@@ -16,7 +16,7 @@ from app.core.database import AsyncSessionLocal
 from app.core.redis import RedisCache
 from app.events.envelope import EventEnvelope
 from app.notifications.channels import (
-    BrowserChannel, ChannelRegistry, DiscordChannel, EmailChannel, Message,
+    BrowserChannel, ChannelRegistry, EmailChannel, Message,
 )
 from app.notifications.dispatcher import NotificationDispatcher
 from app.notifications.matrix import NotifRule, rule_for
@@ -30,7 +30,6 @@ class NotificationConsumer:
     def __init__(self, cache: RedisCache):
         channels = ChannelRegistry([
             BrowserChannel(cache),
-            DiscordChannel(cache),
             EmailChannel(),
         ])
         self._dispatcher = NotificationDispatcher(channels)

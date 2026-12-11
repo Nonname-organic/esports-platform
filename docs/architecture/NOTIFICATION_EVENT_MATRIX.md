@@ -5,7 +5,7 @@
 
 - **コード上の SSOT**: `backend/app/notifications/matrix.py`（本ドキュメントと1対1で同期する）。
 - 整合性の担保:
-  - **Channel Provider**（Browser / Email / Discord）は Matrix の `channels` を実装対象とする。
+  - **Channel Provider**（Browser / Email）は Matrix の `channels` を実装対象とする。Discord へは送らない（2026-12 にやめた。連絡はアプリ内で行う）。
   - **通知設定（③・ユーザーごとON/OFF）** は Matrix の `category` 単位で判定する。
   - 新イベントの通知化 = Matrix に1行追加（Registry 登録済みが前提 / ADR-0005, 0008）。
 
@@ -15,7 +15,7 @@
 
 - **Event**: Event Registry の型（`domain.entity.action`）。dispatch=True のみ通知対象になり得る。
 - **Category**: 通知設定の分類（`tournament` / `team` / `scout` / `match`）。ユーザーが category 単位で ON/OFF。
-- **Channels**: 配信先。`browser`=アプリ内+WSプッシュ / `discord`=連携ユーザーにDM / `email`=（将来）。
+- **Channels**: 配信先。`browser`=アプリ内+WSプッシュ / `email`=（将来）。
 - **Recipients**: 受信者解決ルール（コードの resolver キー）。
 - **Status**: `implemented`（P1-2）/ `planned`（将来）。
 
@@ -25,14 +25,14 @@
 
 | Event | Category | Channels | Recipients | Status |
 |---|---|---|---|---|
-| `tournament.registration.approved` | tournament | browser, discord | registered_team（申請チームの全メンバー） | **implemented** |
-| `tournament.registration.rejected` | tournament | browser, discord | registered_team | **implemented** |
-| `tournament.completed` | tournament | browser, discord | participants（承認済み全チームのメンバー） | planned (P1-3) |
+| `tournament.registration.approved` | tournament | browser | オーナーと全メンバー | **implemented**（`registration_notifier` が直接送る。同じ人へ 2 通届かないよう `matrix.py` には載せない） |
+| `tournament.registration.rejected` | tournament | browser | registered_team | **implemented** |
+| `tournament.completed` | tournament | browser | participants（承認済み全チームのメンバー） | planned (P1-3) |
 | `tournament.published` | tournament | browser | followers（将来: フォロー機能） | planned |
-| `tournament.match.result_updated` | match | browser, discord | match_teams（対戦2チーム） | planned |
+| `tournament.match.result_updated` | match | browser | match_teams（対戦2チーム） | planned |
 | `team.member.added` | team | browser | team_members（本人 + 既存メンバー） | planned |
-| `team.owner.changed` | team | browser, discord | team_members | planned |
-| `scout.application.received` | scout | browser, discord | recruiter | planned |
+| `team.owner.changed` | team | browser | team_members | planned |
+| `scout.application.received` | scout | browser | recruiter | planned |
 
 > `implemented` 以外は将来行。Registry 側の `dispatch` フラグと本Matrixの `Status` を一致させること
 > （通知したいイベントは Registry で `dispatch=True`、通知不要な純監査は `dispatch=False`）。
@@ -44,7 +44,6 @@
 | Channel | 実装 | 備考 |
 |---|---|---|
 | **browser** | `BrowserChannel` | `notifications` 行を作成 + Redis pub/sub `notifications:{user_id}` で WS プッシュ。**現在実装** |
-| **discord** | `DiscordChannel` | `DiscordLink` があるユーザーへ Bot 経由 DM。**現在実装** |
 | **email** | `EmailChannel` | **将来**（SES 等）。現在は未設定として skip（no-op + log） |
 
 ---
