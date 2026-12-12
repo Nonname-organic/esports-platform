@@ -223,7 +223,7 @@ async def update_tournament(
 @router.patch("/{tournament_id}/status", response_model=Response[TournamentDetail])
 async def change_tournament_status(
     tournament_id: uuid.UUID, data: StatusChangeRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """大会ステータス変更（ドラフト→受付開始→受付終了→開催中→完了）"""
     service = TournamentService(db, cache)
@@ -258,7 +258,7 @@ async def get_tournament_rules(tournament_id: uuid.UUID, db: DBSession, cache: C
 @router.put("/{tournament_id}/rules", response_model=Response[dict])
 async def update_tournament_rules(
     tournament_id: uuid.UUID, data: RulesDocRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """ルールを差し替え保存（organizer/Admin のみ）。"""
     service = TournamentService(db, cache)
@@ -268,7 +268,7 @@ async def update_tournament_rules(
 @router.post("/{tournament_id}/rules/apply-template", response_model=Response[dict])
 async def apply_tournament_rules_template(
     tournament_id: uuid.UUID, data: ApplyTemplateRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """テンプレートを適用（organizer/Admin のみ）。"""
     service = TournamentService(db, cache)
@@ -306,7 +306,7 @@ async def get_tournament_report(tournament_id: uuid.UUID, db: DBSession, cache: 
 
 @router.post("/{tournament_id}/report/generate", status_code=202)
 async def generate_tournament_report(
-    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: OrganizerUser,
+    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """レポート生成を要求（同期生成しない・Workerが非同期生成）。"""
     service = TournamentService(db, cache)
@@ -316,7 +316,7 @@ async def generate_tournament_report(
 
 @router.get("/{tournament_id}/registrations", response_model=Response[list[RegistrationInfo]])
 async def list_registrations(
-    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: OrganizerUser,
+    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """大会への参加申請一覧（主催者専用）"""
     service = TournamentService(db, cache)
@@ -345,7 +345,7 @@ async def update_registration(
     reason: str | None = Query(default=None, max_length=1000, description="完了した大会の訂正の理由（管理者）"),
     db: DBSession = ...,
     cache: Cache = ...,
-    current_user: OrganizerUser = ...,
+    current_user: CurrentUser = ...,
 ):
     """参加申請を承認・却下"""
     service = TournamentService(db, cache)

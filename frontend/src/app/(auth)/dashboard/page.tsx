@@ -9,6 +9,7 @@ import {
   Search, Calendar,
 } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
+import { StaffDashboardSection } from "@/features/tournament-staff/components/staff-dashboard";
 import { useAuthStore } from "@/store/auth-store";
 import { cn, formatDate, getGameColor, getStatusColor, getStatusLabel } from "@/lib/utils";
 import type { TournamentDetail, TournamentStatus } from "@/types/tournament";
@@ -125,14 +126,22 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-black text-white">ダッシュボード</h1>
           <p className="mt-0.5 text-sm text-slate-500">{user?.username} の大会管理</p>
         </div>
-        <button
-          onClick={() => router.push("/organizer/tournaments/create")}
-          className="flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-600 transition-colors"
-        >
-          <Plus className="h-4 w-4" />大会を作成
-        </button>
+        {isOrganizer && (
+          <button
+            onClick={() => router.push("/organizer/tournaments/create")}
+            className="flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-600 transition-colors"
+          >
+            <Plus className="h-4 w-4" />大会を作成
+          </button>
+        )}
       </div>
 
+      {/* 大会スタッフの招待と、担当している大会（主催者ロールが無くても出る） */}
+      <StaffDashboardSection />
+
+      {!isOrganizer ? (
+        <p className="text-sm text-slate-500">大会スタッフに招待されると、招待と担当している大会がここに表示されます。</p>
+      ) : (<>
       {/* KPI */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -200,6 +209,7 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
+      </>)}
     </div>
   );
 }

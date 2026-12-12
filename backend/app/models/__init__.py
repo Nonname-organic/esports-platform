@@ -63,8 +63,10 @@ from app.models.roster import (
     TeamInvitation,
     TournamentRosterEntry,
 )
+from app.models.tournament_staff import TournamentStaff
 
 __all__ = [
+    "TournamentStaff",
     "ScoutProfile",
     "RecruitmentPost",
     "RecruitmentApplication",

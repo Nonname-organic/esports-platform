@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app.core.config import settings
 from sqlalchemy import select
 
-from app.core.dependencies import Cache, CurrentUser, DBSession, OptionalUser, OrganizerUser
+from app.core.dependencies import Cache, CurrentUser, DBSession, OptionalUser
 from app.core.exceptions import ValidationError
 from app.models.enums import MatchStatus, UserRole
 from app.models.player import Player
@@ -22,6 +22,7 @@ from app.schemas.match import (
     MatchSummary,
     ScoreUpdate,
 )
+from app.services import tournament_staff as staff
 from app.services.match import MatchService
 from app.services.scoreboard_import import ScoreboardImportService
 
@@ -32,9 +33,9 @@ async def _require_match_organizer(
     match_id: uuid.UUID,
     db: DBSession,
     cache: Cache,
-    current_user: OrganizerUser,
+    current_user: CurrentUser,
 ) -> User:
-    """この試合の運営だけを通す。ADMIN か、その試合が属する大会の主催者。
+    """この試合の運営だけを通す。ADMIN か、その試合が属する大会の主催者か、「試合の運営」を任されたスタッフ。
 
     ロールしか見ない OrganizerUser では、別の大会の主催者が他人の試合を
     操作できてしまう。試合を変える route と、処理の重い取り込み route は
@@ -46,6 +47,15 @@ async def _require_match_organizer(
 
 
 MatchOrganizer = Annotated[User, Depends(_require_match_organizer)]
+
+
+async def _require_lineup_manager(match_id: uuid.UUID, db: DBSession, cache: Cache, current_user: CurrentUser) -> User:
+    """交代の一覧・承認・却下は「出場登録と交代」を任されたスタッフにも開く。"""
+    await MatchService(db, cache).require_organizer_authority(match_id, current_user, perm="lineups")
+    return current_user
+
+
+LineupManager = Annotated[User, Depends(_require_lineup_manager)]
 
 
 @router.get("", response_model=ListResponse[MatchSummary])
@@ -73,7 +83,7 @@ async def get_match(match_id: uuid.UUID, db: DBSession, cache: Cache, viewer: Op
 
 async def _hide_private_player_stats(db, detail: MatchDetail, viewer: User | None) -> MatchDetail:
     """成績を非公開にした選手（players.stats_public=False）の試合の成績の行を、本人・大会の主催者・
-    管理者のほかには出さない（第 2 層。勝敗・スコア・MVP などの結果は第 1 層で、これまでどおり公開）。
+    「試合の運営」を任されたスタッフ・管理者のほかには出さない（第 2 層。勝敗・スコア・MVP などの結果は第 1 層で、これまでどおり公開）。
 
     試合の詳細はキャッシュを全員で共有するので、閲覧者ごとの絞り込みはキャッシュの後で行う。
     """
@@ -84,8 +94,8 @@ async def _hide_private_player_stats(db, detail: MatchDetail, viewer: User | Non
         Player.id.in_([uuid.UUID(i) for i in ids]), Player.stats_public.is_(False)))).all()
     if not private:
         return detail
-    if viewer is not None and await db.scalar(select(Tournament.organizer_id).where(
-            Tournament.id == uuid.UUID(detail.tournament_id))) == viewer.id:
+    tournament = await db.get(Tournament, uuid.UUID(detail.tournament_id)) if viewer is not None else None
+    if tournament is not None and await staff.can(db, tournament, viewer, "matches"):
         return detail
     hidden = {str(pid) for pid, uid in private if viewer is None or uid != viewer.id}
     return detail.model_copy(update={"games": [
@@ -178,8 +188,8 @@ def _sub(s) -> dict[str, Any]:
 
 
 @router.get("/{match_id}/substitutions", response_model=Response[list[dict[str, Any]]])
-async def list_substitutions(match_id: uuid.UUID, db: DBSession, cache: Cache, current_user: MatchOrganizer):
-    """交代の記録（主催者・管理者だけ。理由は自由記述なので公開しない）。"""
+async def list_substitutions(match_id: uuid.UUID, db: DBSession, cache: Cache, current_user: LineupManager):
+    """交代の記録（主催者・管理者と任されたスタッフだけ。理由は自由記述なので公開しない）。"""
     from sqlalchemy import select
     from app.models.roster import MatchSubstitution
     rows = (await db.execute(select(MatchSubstitution).where(MatchSubstitution.match_id == match_id)
@@ -207,7 +217,7 @@ async def submit_substitution(match_id: uuid.UUID, game_number: int, data: Subst
 
 @router.post("/{match_id}/substitutions/{sub_id}/{decision}", response_model=Response[dict[str, Any]])
 async def decide_substitution(match_id: uuid.UUID, sub_id: uuid.UUID, decision: str, db: DBSession, cache: Cache,
-                              current_user: MatchOrganizer):
+                              current_user: LineupManager):
     from app.services.match import lock_match
     from app.services.roster import SubstitutionService
     if decision not in ("approve", "reject"):
@@ -311,7 +321,7 @@ async def set_stream_url(
     data: StreamUrlUpdate,
     db: DBSession,
     cache: Cache,
-    current_user: OrganizerUser,
+    current_user: CurrentUser,
 ):
     """この試合を配信対象にする（配信URLを設定・解除する）。
 

@@ -26,6 +26,7 @@ from app.models.roster import (
 from app.models.team import Team, TeamMember
 from app.models.tournament import Tournament, TournamentRegistration
 from app.models.user import User
+from app.services import tournament_staff as staff
 from app.services.membership import (
     CONSENTED,
     MembershipService,
@@ -70,8 +71,9 @@ def require_roster_mode(t: Tournament) -> None:
         raise ConflictError("この大会は名簿の無い旧方式（legacy）です。名簿の方式に切り替えてから操作してください")
 
 
-def is_organizer(t: Tournament, user: User) -> bool:
-    return user.role == UserRole.ADMIN or t.organizer_id == user.id
+async def is_organizer(db: AsyncSession, t: Tournament, user: User) -> bool:
+    """主催者・管理者と、「出場登録と交代」を任されたスタッフ（運営として名簿・出場登録・交代を扱う）。"""
+    return await staff.can(db, t, user, "lineups")
 
 
 def closed_tournament_guard(t: Tournament, user: User, reason: str | None) -> bool:
@@ -242,11 +244,11 @@ class RosterService:
         if closed_tournament_guard(t, user, reason):
             return "admin"
         if t.roster_locked_at is None:
-            if is_organizer(t, user):
+            if await is_organizer(self._db, t, user):
                 return "organizer"
             await MembershipService(self._db, self._cache).require_team_manager(team, user)
             return "team"
-        if not is_organizer(t, user):
+        if not await is_organizer(self._db, t, user):
             raise ConflictError("名簿は固定されています。変更は大会の主催者に依頼してください")
         if not (reason or "").strip():
             raise BusinessRuleError("固定の後の名簿の変更には理由が必要です")
@@ -254,7 +256,7 @@ class RosterService:
 
     async def can_view(self, t: Tournament, team: Team, user: User) -> bool:
         """D18: 名簿は参加チームの正式な所属者・オーナー・主催者・管理者だけ。"""
-        if is_organizer(t, user) or team.owner_id == user.id:
+        if await is_organizer(self._db, t, user) or team.owner_id == user.id:
             return True
         return bool(await self._db.scalar(
             select(TeamMember.id).join(Player, Player.id == TeamMember.player_id).where(
@@ -446,13 +448,13 @@ class LineupService:
             raise ConflictError("開始を経ずに決着した試合には、出場登録を作れません")
         if not admin_fix:
             if match.lineup_locked_at is None and match.status == MatchStatus.SCHEDULED:
-                if not is_organizer(t, user):
+                if not await is_organizer(self._db, t, user):
                     await MembershipService(self._db, self._cache).require_team_manager(
                         await self._db.get(Team, team_id), user)
             elif match.lineup_locked_at is None:
                 raise ConflictError("開始を経ずに決着した試合には、出場登録を作れません")
             else:
-                if not is_organizer(t, user):
+                if not await is_organizer(self._db, t, user):
                     raise ConflictError("出場登録は固定されています。変更は大会の主催者に依頼してください")
                 if not (reason or "").strip():
                     raise BusinessRuleError("固定の後の出場登録の変更には理由が必要です")
@@ -470,7 +472,7 @@ class LineupService:
             raise BusinessRuleError("出場登録できるのは、本人が名簿への参加を承認した選手だけです")
         current = await self.active_entries(match.id, team_id)
         now = utcnow()
-        source = "admin" if admin_fix else ("team" if match.lineup_locked_at is None and not is_organizer(t, user)
+        source = "admin" if admin_fix else ("team" if match.lineup_locked_at is None and not await is_organizer(self._db, t, user)
                                             else "organizer")
         removed = [e for e in current if wanted.get(e.player_id) != e.slot]
         if match.lineup_locked_at is not None and removed:
@@ -591,7 +593,7 @@ class SubstitutionService:
         if kind == "mid_map" and not (reason or "").strip():
             raise BusinessRuleError("マップの途中の交代には理由が必要です")
         admin_fix = closed_tournament_guard(t, user, reason)
-        direct = admin_fix or is_organizer(t, user)
+        direct = admin_fix or await is_organizer(self._db, t, user)
         if not direct:
             if match.status != MatchStatus.ONGOING:
                 raise ConflictError("完了した試合の交代は、主催者が記録してください")
@@ -619,7 +621,7 @@ class SubstitutionService:
 
     async def decide(self, match: Match, sub_id, approve: bool, user: User) -> MatchSubstitution:
         t = await self._db.get(Tournament, match.tournament_id)
-        if not is_organizer(t, user):
+        if not await is_organizer(self._db, t, user):
             raise ForbiddenError("交代を承認・却下できるのは大会の主催者と管理者だけです")
         if t.status in CLOSED:
             raise ConflictError("完了・中止した大会の交代は、管理者の記録で行ってください")

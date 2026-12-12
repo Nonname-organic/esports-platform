@@ -54,6 +54,7 @@ def guard_status_change(tournament, new_status, user) -> None:
     if new_status == TournamentStatus.COMPLETED and tournament.status in NOT_STARTED:
         raise ConflictError("始まっていない旧方式（legacy）の大会は完了にできません。中止にしてください")
 from app.services.registration_lottery import APPROVAL_MODE_LOTTERY, run_registration_lottery
+from app.services import tournament_staff as staff
 
 
 def _is_scalar(v) -> bool:
@@ -200,6 +201,27 @@ class TournamentService:
         return tournament
 
     @staticmethod
+    def _limit_to_permissions(tournament, update_data: dict, perms: set[str]) -> dict:
+        """スタッフの編集を任された範囲に絞る。デザイン（rules.bracket_theme）は bracket、ほかは info、状態は status。"""
+        stored = tournament.rules or {}
+        if "info" not in perms:
+            # デザインだけを任された: 送られた rules のデザインだけを、保存済みの rules に重ねる
+            if set(update_data) - {"rules"}:
+                raise ForbiddenError("この大会で変えられるのはトーナメント表のデザインだけです")
+            theme = (update_data.get("rules") or {}).get("bracket_theme")
+            update_data = {"rules": {**stored, "bracket_theme": theme}}
+        elif "bracket" not in perms and isinstance(update_data.get("rules"), dict):
+            # デザインは任されていない: 保存済みのデザインのまま
+            rules = {k: v for k, v in update_data["rules"].items() if k != "bracket_theme"}
+            if stored.get("bracket_theme") is not None:
+                rules["bracket_theme"] = stored["bracket_theme"]
+            update_data["rules"] = rules
+        if ("status" in update_data and TournamentStatus(update_data["status"]) != tournament.status
+                and "status" not in perms):
+            raise ForbiddenError("大会の状態を変える権限がありません")
+        return update_data
+
+    @staticmethod
     def _preserve_discord_webhook(tournament, update_data: dict) -> dict:
         """
         Webhook URL が空で送られてきた場合は既存の値を残す。
@@ -233,10 +255,12 @@ class TournamentService:
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
 
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
+        perms = await staff.permissions_of(self._db, tournament, current_user)
+        if not perms & {"info", "bracket"}:
             raise ForbiddenError("この大会を編集する権限がありません")
 
         update_data = data.model_dump(exclude_none=True)
+        update_data = self._limit_to_permissions(tournament, update_data, perms)
         update_data = self._preserve_discord_webhook(tournament, update_data)
         if "status" in update_data:
             guard_status_change(tournament, TournamentStatus(update_data["status"]), current_user)
@@ -375,8 +399,7 @@ class TournamentService:
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
 
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
-            raise ForbiddenError("ブラケット生成の権限がありません")
+        await staff.require(self._db, tournament, current_user, "bracket", "ブラケット生成の権限がありません")
 
         # 受付終了/チェックイン/開催中で生成可能。
         # 日程ベースの自動ステータス更新により受付終了→開催中へ即遷移し得るため、
@@ -711,8 +734,7 @@ class TournamentService:
         tournament = await self._repo.get_by_id(tournament_id)
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
-            raise ForbiddenError("ステータス変更の権限がありません")
+        await staff.require(self._db, tournament, current_user, "status", "ステータス変更の権限がありません")
 
         # 主催者は任意のステータスへ手動変更できる（RC4: legacy の大会の開催中・未開始からの完了を除く）。
         # 手動変更後は status_locked=True にし、日程による自動更新の対象外とする。
@@ -797,8 +819,7 @@ class TournamentService:
         tournament = await self._repo.get_by_id(tournament_id)
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
-            raise ForbiddenError("ルールを編集する権限がありません")
+        await staff.require(self._db, tournament, current_user, "info", "ルールを編集する権限がありません")
         sections = [s for s in (doc.get("sections") or []) if s.get("id") in SECTION_IDS]
         clean = {"sections": sections}
         await self._repo.update(tournament, rules_doc=clean)
@@ -823,8 +844,7 @@ class TournamentService:
         tournament = await self._repo.get_by_id(tournament_id)
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
-            raise ForbiddenError("レポート生成の権限がありません")
+        await staff.require(self._db, tournament, current_user, "info", "レポート生成の権限がありません")
         if tournament.status != TournamentStatus.COMPLETED:
             raise BusinessRuleError("完了した大会のみレポートを生成できます")
         # 同期生成せず、同じイベントで非同期生成（Worker の ReportConsumer が拾う）
@@ -835,7 +855,8 @@ class TournamentService:
         tournament = await self._repo.get_by_id(tournament_id)
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
+        # 状態の変更（抽選の件数の確認）とブラケットの生成でも、申請の件数を見る
+        if not await staff.permissions_of(self._db, tournament, current_user) & {"registrations", "bracket", "status"}:
             raise ForbiddenError("登録一覧を閲覧する権限がありません")
         return await self._repo.get_all_registrations(tournament_id)
 
@@ -850,8 +871,7 @@ class TournamentService:
         tournament = await self._repo.get_by_id(tournament_id)
         if not tournament:
             raise NotFoundError("大会", str(tournament_id))
-        if current_user.role != UserRole.ADMIN and tournament.organizer_id != current_user.id:
-            raise ForbiddenError("この操作を行う権限がありません")
+        await staff.require(self._db, tournament, current_user, "registrations", "この操作を行う権限がありません")
         reg = await self._repo.get_registration_by_id(registration_id)
         if not reg or reg.tournament_id != tournament_id:
             raise NotFoundError("登録", str(registration_id))

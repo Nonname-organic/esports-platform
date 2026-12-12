@@ -26,6 +26,7 @@ OPEN = ("pending", "disputed")
 
 
 from app.services.membership import formal_clause
+from app.services import tournament_staff as staff
 
 
 class MatchReportService:
@@ -46,9 +47,9 @@ class MatchReportService:
         )).scalar_one_or_none()
         return match, tournament, report
 
-    @staticmethod
-    def _is_manager(tournament: Tournament | None, user: User) -> bool:
-        return user.role == UserRole.ADMIN or (tournament is not None and tournament.organizer_id == user.id)
+    async def _is_manager(self, tournament: Tournament | None, user: User) -> bool:
+        return user.role == UserRole.ADMIN or (
+            tournament is not None and await staff.can(self._db, tournament, user, "matches"))
 
     async def _team_of(self, match: Match, user: User) -> uuid.UUID | None:
         """利用者が代表として報告できる対戦チーム（オーナーかキャプテン）。"""
@@ -79,7 +80,7 @@ class MatchReportService:
     async def state(self, match_id: uuid.UUID, user: User) -> dict[str, Any]:
         match, tournament, report = await self._load(match_id, for_update=False)
         team = await self._team_of(match, user)
-        manager = self._is_manager(tournament, user)
+        manager = await self._is_manager(tournament, user)
         open_report = report if report and report.status in OPEN else None
         reportable = match.status in (MatchStatus.SCHEDULED, MatchStatus.ONGOING) and bool(
             match.team1_id and match.team2_id)
@@ -112,7 +113,7 @@ class MatchReportService:
             # 開始は出場登録と名簿を固定する。チームの確定で始めるのは、大会が開催中（名簿は固定済み）の
             # ときだけ。それより前は主催者が開始する（チームが大会全体の名簿を固定できないように）
             tournament = await self._db.get(Tournament, match.tournament_id)
-            if not self._is_manager(tournament, user) and tournament.status != TournamentStatus.ONGOING:
+            if not await self._is_manager(tournament, user) and tournament.status != TournamentStatus.ONGOING:
                 raise BusinessRuleError("大会が開催中になってから結果を確定できます（それより前は主催者が試合を開始します）")
             await service.start_match(match.id, user, authorized=True)
         await service.register_result(
@@ -128,7 +129,7 @@ class MatchReportService:
         if winner_id not in (match.team1_id, match.team2_id):
             raise BusinessRuleError("勝者はこの試合の参加チームである必要があります")
 
-        if self._is_manager(tournament, user):
+        if await self._is_manager(tournament, user):
             await self._finalize(match, winner_id, user)
             return "confirmed"
 
@@ -171,7 +172,7 @@ class MatchReportService:
             raise BusinessRuleError("確認待ちの報告がありません")
         if match.status not in (MatchStatus.SCHEDULED, MatchStatus.ONGOING):
             raise BusinessRuleError("この試合の結果は既に確定しています")
-        manager = self._is_manager(tournament, user)
+        manager = await self._is_manager(tournament, user)
         team = await self._team_of(match, user)
         if not manager and (team is None or team == report.reported_by_team_id):
             raise ForbiddenError("確認できるのは相手チームのオーナー・キャプテンか主催者だけです")

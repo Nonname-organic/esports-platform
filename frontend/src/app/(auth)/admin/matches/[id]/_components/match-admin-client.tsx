@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/store/auth-store";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { useMatchAdmin } from "@/features/matches/hooks/use-match-admin";
 import type { MatchDetail } from "@/types/match";
 import { MatchHeader } from "./match-header";
@@ -22,14 +22,17 @@ interface MatchAdminClientProps {
 
 export function MatchAdminClient({ matchId, initialMatch, game }: MatchAdminClientProps) {
   const router = useRouter();
-  const hasRole = useAuthStore((s) => s.hasRole);
+  // 主催者・管理者と、「試合の運営」か「出場登録と交代」を任された大会スタッフ（判定はサーバーが毎回行う）
+  const perms = useTournamentPermissions(initialMatch.tournament_id);
+  const canMatches = perms.can("matches");
+  const canLineups = perms.can("lineups");
 
   // 権限チェック（クライアント側）
   useEffect(() => {
-    if (!hasRole("admin", "organizer")) {
+    if (perms.loaded && !canMatches && !canLineups) {
       router.replace("/dashboard");
     }
-  }, [hasRole, router]);
+  }, [perms.loaded, canMatches, canLineups, router]);
 
   const {
     match,
@@ -61,27 +64,33 @@ export function MatchAdminClient({ matchId, initialMatch, game }: MatchAdminClie
       <MatchHeader match={match} />
 
       {/* ステータスコントロール */}
-      <StatusControls
-        match={match}
-        startMatch={startMatch}
-        registerResult={registerResult}
-      />
+      {canMatches && (
+        <StatusControls
+          match={match}
+          startMatch={startMatch}
+          registerResult={registerResult}
+        />
+      )}
 
       {/* RC4: 出場登録（開始で固定）と交代 */}
-      <LineupPanel match={match} />
+      {canLineups && <LineupPanel match={match} />}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* ゲーム管理 */}
-        <GameManager match={match} game={game} updateScore={updateScore} />
+      {canMatches && (
+        <>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* ゲーム管理 */}
+            <GameManager match={match} game={game} updateScore={updateScore} />
 
-        {/* Ban/Pick */}
-        <BanPickPanel match={match} game={game} registerBanPick={registerBanPick} />
-      </div>
+            {/* Ban/Pick */}
+            <BanPickPanel match={match} game={game} registerBanPick={registerBanPick} />
+          </div>
 
-      {/* スコアボード画像から選手成績を一括登録 */}
-      <StreamSetting match={match} />
+          {/* スコアボード画像から選手成績を一括登録 */}
+          <StreamSetting match={match} />
 
-      <ScoreboardImport match={match} />
+          <ScoreboardImport match={match} />
+        </>
+      )}
     </div>
   );
 }

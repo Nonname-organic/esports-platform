@@ -4,6 +4,7 @@
 - 031: 出どころの判定（self / unconfirmed）・現役の重複の退避・期間の CHECK（違反があれば NOT VALID）
 - 032: 既存の大会は legacy・新しい大会の既定は roster・トリガー（Q02）
 - 030 への戻し: 退避した重複の行が現役に戻り、追加の列が消える。もう一度上げられる
+- 033: 大会スタッフの表を足すだけ。戻すと表だけが消え、大会は残る
 """
 import asyncio
 import uuid
@@ -153,13 +154,13 @@ def test_031_032_の上げ下げと開催中の大会での停止(mig_db):
 
     # 判定 3: 開催中の大会があると止まる。031 もまとめて戻り、030 のまま
     with pytest.raises(RuntimeError, match="D23"):
-        _alembic(name, "upgrade", "head")
+        _alembic(name, "upgrade", "032")
     assert _version(url) == "030"
     assert not _has_column(url, "team_members", "consent")
     assert not _has_column(url, "tournaments", "roster_mode")
 
     _sql(url, "UPDATE tournaments SET status = 'completed' WHERE id = :id", id=ids["t_live"])
-    _alembic(name, "upgrade", "head")
+    _alembic(name, "upgrade", "032")
     assert _version(url) == "032"
 
     # 031: 証拠のある所属だけ self。ほかは本人未確認
@@ -218,5 +219,39 @@ def test_031_032_の上げ下げと開催中の大会での停止(mig_db):
     assert not _sql(url, "SELECT 1 FROM pg_proc WHERE proname = 'rc4_guard_roster_mode'")
 
     # 戻した後に、もう一度上げられる
-    _alembic(name, "upgrade", "head")
+    _alembic(name, "upgrade", "032")
     assert _version(url) == "032"
+
+
+def test_033_大会スタッフの表は足すだけで_戻すと表だけが消える(mig_db):
+    name, url = mig_db
+    _alembic(name, "upgrade", "032")
+    org, staff, t = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    for uid in (org, staff):
+        _sql(url, "INSERT INTO users (id, email, username, hashed_password, role) "
+                  "VALUES (:id, :email, :name, 'x', 'player')", id=uid, email=f"{uid.hex}@test.com", name=uid.hex[:12])
+    _sql(url, "INSERT INTO tournaments (id, name, slug, game, format, organizer_id) "
+              "VALUES (:id, 'cup', :slug, 'VALORANT', 'single_elimination', :org)", id=t, slug=t.hex, org=org)
+
+    _alembic(name, "upgrade", "head")
+    assert _version(url) == "033"
+    insert = ("INSERT INTO tournament_staff (id, tournament_id, user_id, status, permissions) "
+              "VALUES (gen_random_uuid(), :t, :u, :status, CAST(:perms AS varchar[]))")
+    _sql(url, "INSERT INTO tournament_staff (id, tournament_id, user_id) VALUES (gen_random_uuid(), :t, :u)",
+         t=t, u=staff)
+    assert _sql(url, "SELECT status, permissions FROM tournament_staff") == [("invited", ["matches"])]
+    with pytest.raises(Exception, match="uq_tournament_staff_active"):  # 招待中の人を二重に招待しない
+        _sql(url, insert, t=t, u=staff, status="accepted", perms=["matches"])
+    with pytest.raises(Exception, match="ck_tournament_staff_permissions"):
+        _sql(url, insert, t=t, u=org, status="invited", perms=["delete"])
+    with pytest.raises(Exception, match="ck_tournament_staff_status"):
+        _sql(url, insert, t=t, u=org, status="owner", perms=["matches"])
+    _sql(url, "UPDATE tournament_staff SET status = 'declined'")
+    _sql(url, insert, t=t, u=staff, status="invited", perms=["matches", "status"])  # 辞退の後は招待し直せる
+
+    _alembic(name, "downgrade", "032")
+    assert _version(url) == "032"
+    assert not _sql(url, "SELECT 1 FROM information_schema.tables WHERE table_name = 'tournament_staff'")
+    assert _sql(url, "SELECT name FROM tournaments WHERE id = :id", id=t) == [("cup",)]
+    _alembic(name, "upgrade", "head")
+    assert _version(url) == "033"

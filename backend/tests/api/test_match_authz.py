@@ -687,7 +687,7 @@ def test_p01_012_mutation_routes_require_match_organizer():
     """
     from fastapi.routing import APIRoute
 
-    from app.api.v1.matches import _require_match_organizer, router
+    from app.api.v1.matches import _require_lineup_manager, _require_match_organizer, router
 
     unguarded = []
     for route in router.routes:
@@ -697,7 +697,8 @@ def test_p01_012_mutation_routes_require_match_organizer():
             continue
         if route.name in _AUTHZ_EXEMPT:
             continue
-        if _require_match_organizer not in _dependency_calls(route.dependant):
+        # 交代の承認・却下は「出場登録と交代」の権限で通す（どちらも大会ごとの運営の判定）
+        if not {_require_match_organizer, _require_lineup_manager} & _dependency_calls(route.dependant):
             unguarded.append(route.name)
 
     assert unguarded == [], f"認可 Dependency のない mutation route: {unguarded}"
