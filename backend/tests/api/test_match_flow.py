@@ -635,6 +635,23 @@ class TestScoreboardFinalizes:
         await db.refresh(final)
         assert final.status == MatchStatus.SCHEDULED
 
+    @pytest.mark.asyncio
+    async def test_読み取ったスコアは撮った側が左なので_team1_team2_の順に直す(self, db, monkeypatch):
+        _org, tour, _owners, teams = await _setup(db)
+        m = (await _round1(db, tour))[0]
+        _mp, roster = await _with_players(db, teams)
+        from app.services import scoreboard_ocr as so
+
+        async def detected(shooter):  # shooter の選手が撮った画面: 左 13 - 右 9、撮った側の行は緑
+            rows = [so.ScoreboardRow(name=p.in_game_name, team_hint="green" if t == shooter else "red")
+                    for t in (m.team1_id, m.team2_id) for p in roster[t]]
+            parsed = so.ScoreboardParseResult(rows=rows, detected_score=(13, 9))
+            monkeypatch.setattr(so, "parse_scoreboard", lambda raw: (parsed, None))
+            return (await ScoreboardImportService(db).parse(m.id, b"img"))["detected_score"]
+
+        assert await detected(m.team1_id) == [13, 9]
+        assert await detected(m.team2_id) == [9, 13]  # team2 側の画面は入れ替える
+
 
 def _row(player, team_id, kills=1) -> dict:
     return {"player_id": str(player.id), "team_id": str(team_id), "kills": kills}

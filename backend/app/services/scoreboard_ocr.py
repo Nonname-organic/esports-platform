@@ -20,6 +20,7 @@ from __future__ import annotations
 import io
 import logging
 import re
+import warnings
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -59,10 +60,13 @@ _HEADER_CLUSTER_GAP = 40.0
 # ヘッダーの表記ゆれ。日本語クライアントを主、英語クライアントを従として持つ
 _HEADER_ALIASES: dict[str, tuple[str, ...]] = {
     "name": ("個人成績順", "PLAYER", "プレイヤー"),
-    "acs": ("平均バトルスコア", "バトルスコア", "ACS", "平均"),
+    # 2026-12 のアップデートで「平均バトルスコア」は「パフォーマンス スコア」になった
+    "acs": ("平均バトルスコア", "バトルスコア", "ACS", "平均", "パフォーマンススコア", "パフォーマンス"),
     "kda": ("KDA",),
     "econ": ("マネーレーティング", "マネー", "ECON", "所持金"),
-    "first_bloods": ("ファーストブラッド", "FB", "ファースト"),
+    # 値は読まないが、列として拾わないと KDA のセルがトレードの数字まで広がる
+    "trades": ("トレード", "TRADES"),
+    "first_bloods": ("ファーストブラッド", "ファーストキル", "FB", "ファースト"),
     # 設置・解除の値は保存先が無いため読まないが、列の位置は検出する。
     # ファーストブラッド列の右端をこの2列との中間で決めているため、
     # 見落とすとセルが2列ぶんに広がって数字が繋がって読まれる。
@@ -267,8 +271,13 @@ def _row_color_profile(img: np.ndarray) -> np.ndarray:
     """
     w = img.shape[1]
     # 表は中央付近にある。左右の装飾（サイドバー等）を避けて中央帯だけ見る
-    strip = img[:, int(w * 0.25) : int(w * 0.75)].astype(np.int16)
-    return np.median(strip, axis=1)
+    strip = img[:, int(w * 0.25) : int(w * 0.75)].astype(np.float32)
+    # 白い文字は地色ではない。新しい画面は名前欄の明るい地色が帯の 3 割を占めるため、数字の横棒が
+    # そろう高さでは文字だけで中央値が動き、行の途中に境目ができる
+    strip[strip.min(axis=2) > 180] = np.nan
+    with warnings.catch_warnings():  # 帯の幅いっぱいが白い高さは全部 NaN になる（0 として扱う）
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return np.nan_to_num(np.nanmedian(strip, axis=1))
 
 
 def _row_edges(img: np.ndarray) -> list[int]:
@@ -446,6 +455,11 @@ def _team_hint(img: np.ndarray, band: tuple[int, int]) -> Optional[str]:
         float(np.median(strip[:, :, 1])),
         float(np.median(strip[:, :, 2])),
     )
+    # 撮影した人の行は黄色（赤と緑がそろって青より強い）。自分のチームなので緑として扱う。
+    # 金色寄りだと赤が緑を上回るため、赤の判定より先に見る
+    excess = min(red, green) - blue
+    if excess > 20 and abs(red - green) < excess:
+        return "green"
     if red - green > 8:
         return "red"
     if green - red > 8:
@@ -495,6 +509,22 @@ def _name_text_left(
     # 細い罫線や、セルの大半を占めるほど広い範囲は画像ではない
     if end - start < 8 or end > span * 0.6:
         return left
+    # 2026-12 以降の画面は、画像のすぐ右にランクのバッジが並ぶ。続けて詰まった塊があれば飛ばす
+    later = indices[indices > end + 1]
+    while later.size and later[0] - end <= 30:
+        s = e = int(later[0])
+        while e + 1 < span and dense[e + 1]:
+            e += 1
+        if e - s < 8 or e > span * 0.6:
+            break
+        end = e
+        later = indices[indices > end + 1]
+    # 丸いバッジの縁のように塊からはみ出した部分は、地色に戻る列まで飛ばす（20px 以内に戻らなければ飛ばさない）
+    edge = end
+    while edge + 1 < span and edge - end < 20 and profile[edge + 1] >= 0.05:
+        edge += 1
+    if edge - end < 20:
+        end = edge
     return left + end + 5
 
 
@@ -543,7 +573,12 @@ def _find_header_columns(
         words.append((left, right, text))
 
     columns: dict[str, float] = {}
-    for label, cx in _cluster_header_words(words):
+    clusters = _cluster_header_words(words)
+    # 「個人成績順」は表のいちばん左の列。それより左（画面左のメニューの「パフォーマンス」など）は列ではない
+    table_left = next((cx for label, cx in clusters if _label_matches(label, _HEADER_ALIASES["name"])), None)
+    for label, cx in clusters:
+        if table_left is not None and cx < table_left:
+            continue
         for key, aliases in _HEADER_ALIASES.items():
             if key in columns:
                 continue
@@ -655,6 +690,23 @@ def _column_bounds(
         else min(float(width), center + 120)
     )
     return int(left), int(right)
+
+
+def _widen_to_gap(
+    img: np.ndarray, band: tuple[int, int], bounds: tuple[int, int], limit: int = 40
+) -> tuple[int, int]:
+    """文字が右の境界をまたいでいれば、文字の切れ目まで右へ広げる。
+
+    2026-12 以降の画面は KDA のすぐ右にトレード列があり、「24 / 20 / 15」のように
+    幅のある KDA は中間の境界を越えて末尾の桁が切れる。
+    """
+    left, right = bounds
+    strip = cv2.cvtColor(img[band[0] : band[1], left : min(img.shape[1], right + limit)], cv2.COLOR_BGR2GRAY)
+    ink = (strip > float(np.median(strip)) + _TEXT_BRIGHTNESS_MARGIN).any(axis=0)
+    x = right - left
+    while x < ink.size and ink[x]:
+        x += 1
+    return (left, left + x) if x < ink.size else bounds
 
 
 def _parse_kda(text: str) -> tuple[Optional[int], Optional[int], Optional[int]]:
@@ -783,6 +835,16 @@ def _split_name_cell(crop: np.ndarray, lang: str) -> tuple[str, Optional[str]]:
 
     # 上下の分割位置。エージェント名は選手名よりやや小さく下段に置かれる
     split = int(h * 0.52)
+
+    # 2026-12 以降の画面はエージェント名が無く、選手名だけが縦の中央に 1 行で並ぶ。
+    # 文字が分割位置をまたぎ、高さの半分に収まっていれば 1 行とみなして丸ごと読む
+    # （2 行の画面では、選手名の上端からエージェント名の下端までが半分を超える）
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    ink = gray > float(np.median(gray)) + _TEXT_BRIGHTNESS_MARGIN
+    text_rows = np.flatnonzero(ink.sum(axis=1) >= 6)  # 数画素だけの行はバッジの縁などとみなす
+    if text_rows.size and text_rows[0] < split < text_rows[-1] and text_rows[-1] - text_rows[0] < h * 0.5:
+        return _ocr_text(crop, "--psm 7", lang).strip(), None
+
     name = _ocr_text(crop[:split, :], "--psm 7", lang)
     agent_text = _ocr_text(crop[split:, :], "--psm 7", lang)
 
@@ -793,53 +855,70 @@ def _split_name_cell(crop: np.ndarray, lang: str) -> tuple[str, Optional[str]]:
 
 def _detect_score(img: np.ndarray, first_band_top: int) -> Optional[tuple[int, int]]:
     """
-    上部の「12 DEFEAT 13」からラウンドスコアを読む。
+    上部の「12 DEFEAT 13」からラウンドスコアを読む。戻り値は画面の (左, 右)。
 
     大きな装飾文字は誤読しやすいため、あくまで初期値の提案として扱う。
     """
-    # スコアは画面中央にある。上部HUD（時刻・所持金・クレジット等）の数字を
-    # 拾ってしまわないよう、横も中央だけに絞る
+    # 上部HUD（時刻・所持金・クレジット等）の数字を拾ってしまわないよう、横を絞って探す。
+    # 以前の画面は中央、2026-12 以降の画面は左上にある。中央で見つからなければ左を見る
     w = img.shape[1]
-    region = img[: max(1, first_band_top - 120), int(w * 0.35) : int(w * 0.65)]
+    top = img[: max(1, first_band_top - 120)]
+    for x0, x1 in ((0.35, 0.65), (0.0, 0.35)):
+        score = _read_score(top[:, int(w * x0) : int(w * x1)])
+        if score is not None:
+            return score
+    return None
+
+
+def _read_score(region: np.ndarray) -> Optional[tuple[int, int]]:
+    """領域内の大きな数字のうち、左端と右端の 2 つを返す。"""
     if region.size == 0:
         return None
+    enhanced = _enhance_region_for_ocr(region)
 
-    try:
-        data = pytesseract.image_to_data(
-            _enhance_region_for_ocr(region),
-            # 左右のスコアは大きく離れている。--psm 6（段落）だと間の
-            # 「VICTORY」を飛ばして "13" と "9" を "139" に繋げてしまうため、
-            # 散在する文字をそのまま拾う --psm 11 を使う
-            config="--psm 11 -c tessedit_char_whitelist=0123456789",
-            output_type=pytesseract.Output.DICT,
-        )
-    except pytesseract.TesseractError:
-        return None
+    # 左右のスコアは大きく離れている。--psm 6（段落）だと間の
+    # 「VICTORY」を飛ばして "13" と "9" を "139" に繋げてしまうため、
+    # 散在する文字をそのまま拾う --psm 11 を使う。数字だけに絞ると、新しい画面の
+    # 「13 VICTORY 10」は文字が消えて "1310" と 1 語に繋がるため、そのときは絞らずに語の
+    # 位置を求め、語ごとに数字として読み直す（絞らないと "8" が "&" と読まれる）
+    for whitelist in (True, False):
+        config = "--psm 11 -c tessedit_char_whitelist=0123456789" if whitelist else "--psm 11"
+        try:
+            data = pytesseract.image_to_data(enhanced, config=config, output_type=pytesseract.Output.DICT)
+        except pytesseract.TesseractError:
+            return None
 
-    candidates: list[tuple[float, int, float]] = []  # (x, 値, 文字の高さ)
-    for i, raw_text in enumerate(data["text"]):
-        digits = re.sub(r"\D", "", (raw_text or "").strip())
-        if not digits:
+        candidates: list[tuple[float, int, float]] = []  # (x, 値, 文字の高さ)
+        for i, raw_text in enumerate(data["text"]):
+            text = (raw_text or "").strip()
+            if text and not whitelist:
+                x, y, bw, bh = (int(data[k][i]) for k in ("left", "top", "width", "height"))
+                box = cv2.copyMakeBorder(enhanced[y : y + bh, x : x + bw], 12, 12, 12, 12,
+                                         cv2.BORDER_CONSTANT, value=255)
+                try:
+                    text = pytesseract.image_to_string(box, config=_DIGITS_CONFIG)
+                except pytesseract.TesseractError:
+                    continue
+            digits = re.sub(r"\D", "", text)
+            if not digits:
+                continue
+            value = int(digits)
+            if not 0 <= value <= 30:
+                continue
+            candidates.append(
+                (float(data["left"][i]), value, float(data["height"][i]))
+            )
+        if not candidates:
             continue
-        value = int(digits)
-        if not 0 <= value <= 30:
-            continue
-        candidates.append(
-            (float(data["left"][i]), value, float(data["height"][i]))
-        )
 
-    if len(candidates) < 2:
-        return None
-
-    # スコアは大きな装飾文字。上部HUDの小さい数字が混ざるため、
-    # いちばん大きい文字と同程度の高さのものだけを残す
-    tallest = max(c[2] for c in candidates)
-    candidates = [c for c in candidates if c[2] >= tallest * 0.6]
-    if len(candidates) < 2:
-        return None
-
-    candidates.sort(key=lambda c: c[0])
-    return candidates[0][1], candidates[-1][1]
+        # スコアは大きな装飾文字。上部HUDの小さい数字が混ざるため、
+        # いちばん大きい文字と同程度の高さのものだけを残す
+        tallest = max(c[2] for c in candidates)
+        candidates = [c for c in candidates if c[2] >= tallest * 0.6]
+        if len(candidates) >= 2:
+            candidates.sort(key=lambda c: c[0])
+            return candidates[0][1], candidates[-1][1]
+    return None
 
 
 def parse_scoreboard(raw: bytes) -> tuple[ScoreboardParseResult, np.ndarray]:
@@ -869,7 +948,7 @@ def parse_scoreboard(raw: bytes) -> tuple[ScoreboardParseResult, np.ndarray]:
     columns = _find_header_columns(img, bands[0][0], lang)
     if "acs" not in columns or ("kda" not in columns and "kills" not in columns):
         raise ValidationError(
-            "見出し行（平均バトルスコア / KDA）を読み取れませんでした。"
+            "見出し行（平均バトルスコア または パフォーマンス スコア / KDA）を読み取れませんでした。"
             "見出しが写っているか、写っていれば画質が足りているかを"
             "確認してください。動画からの切り出しや縮小された画像では"
             "文字が潰れて読めないことがあります"
@@ -898,7 +977,7 @@ def parse_scoreboard(raw: bytes) -> tuple[ScoreboardParseResult, np.ndarray]:
 
     if fb_bounds is None:
         result.warnings.append(
-            "ファーストブラッド列を検出できませんでした。手動で入力してください"
+            "ファーストブラッド（ファーストキル）列を検出できませんでした。手動で入力してください"
         )
 
     def cell(band: tuple[int, int], bounds: Optional[tuple[int, int]]):
@@ -919,7 +998,7 @@ def parse_scoreboard(raw: bytes) -> tuple[ScoreboardParseResult, np.ndarray]:
 
         row.acs = _ocr_int(cell(band, acs_bounds))
         if kda_bounds is not None:
-            row.kills, row.deaths, row.assists = _ocr_kda(cell(band, kda_bounds))
+            row.kills, row.deaths, row.assists = _ocr_kda(cell(band, _widen_to_gap(img, band, kda_bounds)))
         else:
             row.kills = _ocr_int(cell(band, _column_bounds(columns, "kills", width)))
             row.deaths = _ocr_int(cell(band, _column_bounds(columns, "deaths", width)))
@@ -945,11 +1024,11 @@ def parse_scoreboard(raw: bytes) -> tuple[ScoreboardParseResult, np.ndarray]:
             "不足分は手動で追加してください"
         )
 
-    result.detected_score = _detect_score(img, bands[0][0])
-    if result.detected_score is not None:
+    if japanese and all(row.agent is None for row in result.rows):
         result.warnings.append(
-            f"ラウンドスコアを {result.detected_score[0]} - {result.detected_score[1]} と読み取りました。"
-            "大きな装飾文字は誤読しやすいため必ず確認してください"
+            "エージェントを読み取れませんでした（アップデート後のスコアボードには表示されません）。手動で選んでください"
         )
 
+    # 画面の (左, 右) のまま返す。どちらが team1 かは選手名から決まるため、取り込み側で並べ替える
+    result.detected_score = _detect_score(img, bands[0][0])
     return result, img
