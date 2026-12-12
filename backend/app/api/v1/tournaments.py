@@ -37,7 +37,7 @@ def _public_rules(rules):
     大会詳細は未認証でも取得できるため、rules から秘密情報を落とす。
 
     Discord Webhook URL は、知られると誰でもそのチャンネルへ投稿できてしまう
-    実質的な認証情報。設定済みかどうかだけを別フィールドで伝える。
+    実質的な認証情報。Discord への通知はやめたが、前に保存された値が残っていることがあるので返さない。
     """
     if not isinstance(rules, dict):
         return rules
@@ -90,12 +90,6 @@ def _build_detail(tournament, count: int) -> TournamentDetail:
         age_restriction=tournament.age_restriction,
         region_restriction=tournament.region_restriction,
         rank_restriction=tournament.rank_restriction,
-        # Webhook URL自体は返さない（実質的な認証情報のため）
-        discord_webhook_url=None,
-        discord_webhook_configured=bool(
-            (tournament.discord_webhook_url or "").strip()
-            or ((tournament.rules or {}).get("discord") or {}).get("webhook_url")
-        ),
         analytics_enabled=tournament.analytics_enabled,
         player_stats_enabled=tournament.player_stats_enabled,
         ranking_enabled=tournament.ranking_enabled,

@@ -59,7 +59,7 @@ async def run_registration_lottery(
     for reg in losers:
         reg.status = RegistrationStatus.WAITLISTED
 
-    # 当選チームには手動承認時と同じイベントを発火し、通知経路を共通化する
+    # 当選チームには手動承認時と同じイベントを残す（監査と活動のため。通知は下で送る）
     events = EventService(db)
     for reg in winners:
         await events.emit(EventEnvelope.build(

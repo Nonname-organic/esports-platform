@@ -172,11 +172,6 @@ export interface TournamentCreateForm {
 
   // Section 8: Discord
   discord_invite_url?: string;
-  discord_webhook_url?: string;
-  notify_entry: boolean;
-  notify_checkin: boolean;
-  notify_match_start: boolean;
-  notify_match_end: boolean;
 
   // Section 9: スポンサー
   sponsors: SponsorEntry[];
@@ -219,10 +214,6 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
   is_streamed: false,
   commentators: [],
   casters: [],
-  notify_entry: true,
-  notify_checkin: true,
-  notify_match_start: true,
-  notify_match_end: true,
   sponsors: [],
   visibility: "public",
   is_public: true,

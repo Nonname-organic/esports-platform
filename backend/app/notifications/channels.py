@@ -1,6 +1,6 @@
 """Channel Provider — 通知チャネルの実装（ADR-0005 / Matrix の channels）。
 
-現在: BrowserChannel(in-app + WSプッシュ) / DiscordChannel(連携ユーザーへDM) / EmailChannel(将来stub)。
+現在: BrowserChannel(in-app + WSプッシュ) / EmailChannel(将来stub)。Discord へは送らない（連絡はアプリ内で行う）。
 新チャネル追加 = ChannelProvider を実装し ChannelRegistry に register するだけ。
 """
 
@@ -13,7 +13,6 @@ from datetime import datetime, timezone
 from typing import Optional, Protocol
 
 import structlog
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.redis import RedisCache
@@ -74,26 +73,6 @@ class BrowserChannel:
                 }))
         except Exception:
             logger.warning("browser_ws_push_failed", user_id=str(user_id))
-        return True
-
-
-class DiscordChannel:
-    """Discord 連携済みユーザーへ Bot 経由で DM。"""
-    name = "discord"
-
-    def __init__(self, cache: RedisCache):
-        self._cache = cache
-
-    async def send(self, db: AsyncSession, user_id: uuid.UUID, msg: Message) -> bool:
-        from app.models.discord import DiscordLink
-        link = await db.scalar(select(DiscordLink).where(DiscordLink.user_id == user_id))
-        if not link:
-            return False  # 未連携 = このチャネルは対象外（skip）
-        from app.services.discord_service import DiscordEventPublisher
-        await DiscordEventPublisher(self._cache).publish("notify_user", {
-            "discord_user_id": link.discord_user_id,
-            "title": msg.title, "body": msg.body, "action_url": msg.action_url,
-        })
         return True
 
 

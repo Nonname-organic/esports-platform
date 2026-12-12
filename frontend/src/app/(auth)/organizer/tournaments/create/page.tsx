@@ -71,11 +71,6 @@ const schema = z.object({
   commentators: z.array(z.string()),
   casters: z.array(z.string()),
   discord_invite_url: z.string().optional(),
-  discord_webhook_url: z.string().optional(),
-  notify_entry: z.boolean(),
-  notify_checkin: z.boolean(),
-  notify_match_start: z.boolean(),
-  notify_match_end: z.boolean(),
   sponsors: z.array(z.object({
     name: z.string().min(1),
     logo_url: z.string().optional(),
@@ -696,35 +691,13 @@ function Step7Stream({ register, watch }: any) {
   );
 }
 
-function Step8Discord({ register, watch }: any) {
+function Step8Discord({ register }: any) {
   return (
     <div className="space-y-5">
-      <SectionCard title="Discord連携">
+      <SectionCard title="Discord">
         <div>
           <Label>Discord招待URL</Label>
           <input {...register("discord_invite_url")} className={inputCls()} placeholder="https://discord.gg/..." />
-        </div>
-        <div>
-          <Label>Discord Webhook URL</Label>
-          <input {...register("discord_webhook_url")} className={inputCls()} placeholder="https://discord.com/api/webhooks/..." />
-        </div>
-      </SectionCard>
-      <SectionCard title="通知設定">
-        <div className="space-y-3">
-          {[
-            { field: "notify_entry", label: "エントリー通知", desc: "チームがエントリーした際に通知" },
-            { field: "notify_checkin", label: "チェックイン通知", desc: "チェックイン完了時に通知" },
-            { field: "notify_match_start", label: "試合開始通知", desc: "試合が開始された際に通知" },
-            { field: "notify_match_end", label: "試合終了通知", desc: "試合結果が確定した際に通知" },
-          ].map(({ field, label, desc }) => (
-            <label key={field} className="flex cursor-pointer items-center gap-3">
-              <input type="checkbox" {...register(field)} className="h-4 w-4 rounded accent-brand-500" />
-              <div>
-                <p className="text-sm font-medium text-white">{label}</p>
-                <p className="text-xs text-slate-500">{desc}</p>
-              </div>
-            </label>
-          ))}
         </div>
       </SectionCard>
     </div>
@@ -949,11 +922,6 @@ export default function TournamentCreatePage() {
           },
           discord: {
             invite_url: values.discord_invite_url,
-            webhook_url: values.discord_webhook_url,
-            notify_entry: values.notify_entry,
-            notify_checkin: values.notify_checkin,
-            notify_match_start: values.notify_match_start,
-            notify_match_end: values.notify_match_end,
           },
           contact: {
             email: values.contact_email,

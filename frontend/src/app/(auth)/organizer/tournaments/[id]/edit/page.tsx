@@ -102,11 +102,6 @@ interface FormValues {
   youtube_url: string;
   // Discord
   discord_invite_url: string;
-  discord_webhook_url: string;
-  notify_entry: boolean;
-  notify_checkin: boolean;
-  notify_match_start: boolean;
-  notify_match_end: boolean;
   // スポンサー
   sponsors: SponsorRow[];
   // 問い合わせ
@@ -202,12 +197,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       twitch_url: orEmpty(stream.twitch_url),
       youtube_url: orEmpty(stream.youtube_url),
       discord_invite_url: orEmpty(discord.invite_url),
-      // Webhookは読み戻さない（APIが返さない）。空欄のまま保存すれば維持される
-      discord_webhook_url: "",
-      notify_entry: discord.notify_entry ?? true,
-      notify_checkin: discord.notify_checkin ?? true,
-      notify_match_start: discord.notify_match_start ?? true,
-      notify_match_end: discord.notify_match_end ?? true,
       sponsors: Array.isArray(r.sponsors) ? r.sponsors : [],
       contact_email: orEmpty(contact.email),
       contact_discord: orEmpty(contact.discord),
@@ -262,7 +251,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       seeding_type: v.seeding_type,
       prize_pool: num(v.prize_pool),
       prize_currency: v.prize_currency,
-      discord_webhook_url: v.discord_webhook_url,
       visibility: v.visibility,
       is_public: v.is_public,
       analytics_enabled: v.analytics_enabled,
@@ -301,11 +289,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         },
         discord: {
           invite_url: v.discord_invite_url,
-          webhook_url: v.discord_webhook_url,
-          notify_entry: v.notify_entry,
-          notify_checkin: v.notify_checkin,
-          notify_match_start: v.notify_match_start,
-          notify_match_end: v.notify_match_end,
         },
         contact: {
           email: v.contact_email,
@@ -635,30 +618,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           <Field label="招待URL">
             <input {...register("discord_invite_url")} className={inputCls} placeholder="https://discord.gg/..." />
           </Field>
-          <Field label="Webhook URL（通知送信先）">
-            {/* Webhookは秘密情報のためAPIから返さない。設定済みかどうかだけ表示し、
-                変更したいときだけ新しい値を入力してもらう */}
-            <input
-              {...register("discord_webhook_url")}
-              className={inputCls}
-              placeholder={
-                t?.discord_webhook_configured
-                  ? "設定済み（変更する場合のみ入力）"
-                  : "https://discord.com/api/webhooks/..."
-              }
-            />
-            {t?.discord_webhook_configured && (
-              <p className="mt-1 text-[11px] text-slate-500">
-                空欄のまま保存すると現在の設定が維持されます
-              </p>
-            )}
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Check {...register("notify_entry")} label="エントリー通知" />
-            <Check {...register("notify_checkin")} label="チェックイン通知" />
-            <Check {...register("notify_match_start")} label="試合開始通知" />
-            <Check {...register("notify_match_end")} label="試合終了通知" />
-          </div>
         </Section>
 
         {/* スポンサー */}

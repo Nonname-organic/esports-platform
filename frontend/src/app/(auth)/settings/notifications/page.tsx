@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 
 const CHANNELS: { key: string; label: string; desc: string }[] = [
   { key: "browser", label: "ブラウザ通知", desc: "アプリ内通知とリアルタイム表示" },
-  { key: "discord", label: "Discord通知", desc: "連携済みアカウントへDM" },
   { key: "email", label: "メール通知", desc: "（準備中）" },
 ];
 

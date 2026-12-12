@@ -127,7 +127,6 @@ export const tournamentApi = {
       tier: string;
       visibility: string;
       seeding_type: string;
-      discord_webhook_url: string;
       age_restriction: Record<string, unknown>;
       region_restriction: Record<string, unknown>;
       rank_restriction: Record<string, unknown>;

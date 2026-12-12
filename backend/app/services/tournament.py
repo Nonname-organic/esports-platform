@@ -221,33 +221,6 @@ class TournamentService:
             raise ForbiddenError("大会の状態を変える権限がありません")
         return update_data
 
-    @staticmethod
-    def _preserve_discord_webhook(tournament, update_data: dict) -> dict:
-        """
-        Webhook URL が空で送られてきた場合は既存の値を残す。
-
-        詳細APIはWebhookを返さない（秘密情報のため）ので、編集画面は空欄のまま
-        送信してくる。そのまま保存すると、他の項目を編集しただけで通知設定が
-        消えてしまう。明示的に新しい値が入っているときだけ差し替える。
-        """
-        incoming = (update_data.get("discord_webhook_url") or "").strip()
-        if not incoming:
-            update_data.pop("discord_webhook_url", None)
-
-        rules = update_data.get("rules")
-        if isinstance(rules, dict) and isinstance(rules.get("discord"), dict):
-            discord = dict(rules["discord"])
-            if not (discord.get("webhook_url") or "").strip():
-                previous = ((tournament.rules or {}).get("discord") or {}).get("webhook_url")
-                if previous:
-                    discord["webhook_url"] = previous
-                else:
-                    discord.pop("webhook_url", None)
-            rules = dict(rules)
-            rules["discord"] = discord
-            update_data["rules"] = rules
-        return update_data
-
     async def update(
         self, tournament_id: uuid.UUID, data: TournamentUpdate, current_user: User
     ) -> Tournament:
@@ -261,7 +234,6 @@ class TournamentService:
 
         update_data = data.model_dump(exclude_none=True)
         update_data = self._limit_to_permissions(tournament, update_data, perms)
-        update_data = self._preserve_discord_webhook(tournament, update_data)
         if "status" in update_data:
             guard_status_change(tournament, TournamentStatus(update_data["status"]), current_user)
         # 変更対象フィールドのスカラー値のみ before に記録（差分・PII非対象 / ADR-0008）
@@ -361,11 +333,13 @@ class TournamentService:
         reg = await self._repo.create_registration(tournament_id, team_id, notes, status=status)
 
         if status == RegistrationStatus.APPROVED:
-            # 手動承認時と同じイベントを発火し、通知経路を共通化する
             await self._emit(
                 Ev.TOURNAMENT_REGISTRATION_APPROVED, tournament_id,
                 after={"registration_id": str(reg.id), "team_id": str(team_id), "auto_approved": True},
             )
+            # 主催者の承認・抽選の当選と同じ「参加確定のお知らせ」をチームの全員へ送る
+            from app.services.registration_notifier import notify_registration_approved
+            await notify_registration_approved(self._db, self._cache, tournament, team_id)
         return status
 
     async def withdraw(self, tournament_id: uuid.UUID, current_user: User) -> RegistrationStatus:
