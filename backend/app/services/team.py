@@ -93,6 +93,7 @@ class TeamService:
             owner_id=owner.id,
             name=data.name,
             tag=data.tag.upper(),
+            name_reading=(data.name_reading or "").strip() or None,
             game=data.game,
             description=data.description,
             country=data.country,
@@ -129,12 +130,20 @@ class TeamService:
                 raise AlreadyExistsError("このチーム名は既に使用されています")
         if "tag" in updates:
             updates["tag"] = updates["tag"].upper()
+        updates_reading = {}
+        if "name_reading" in updates:  # 空文字は消す（repo.update は None を飛ばすので直接入れる）
+            reading = updates.pop("name_reading").strip() or None
+            if reading != team.name_reading:
+                updates_reading["name_reading"] = (team.name_reading, reading)
+                team.name_reading = reading
 
         before = {k: getattr(team, k, None) for k in updates if isinstance(getattr(team, k, None), (str, int, float, bool, type(None)))}
         team = await self._repo.update(team, **updates)
         after = {k: getattr(team, k, None) for k in before}
+        for k, (old, new) in updates_reading.items():
+            before[k], after[k] = old, new
         await self._emit(Ev.TEAM_UPDATED, team.id, before=before, after=after,
-                         metadata={"fields": list(updates.keys())})
+                         metadata={"fields": list(updates.keys()) + list(updates_reading)})
         return team
 
     async def delete_team(self, team_id: uuid.UUID, current_user: User) -> None:

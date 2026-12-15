@@ -50,8 +50,9 @@ export function useMyRosterInvitations(enabled = true) {
 export function useRespondRoster() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ entryId, action }: { entryId: string; action: "accept" | "decline" | "withdraw" }) =>
-      rosterApi.respond(entryId, action),
+    mutationFn: ({ entryId, action, answers, nameReading }: {
+      entryId: string; action: "accept" | "decline" | "withdraw"; answers?: Record<string, unknown>; nameReading?: string;
+    }) => rosterApi.respond(entryId, action, action === "accept" ? { answers, name_reading: nameReading } : undefined),
     onSuccess: () => qc.invalidateQueries({ queryKey: rosterKeys.all }),
   });
 }

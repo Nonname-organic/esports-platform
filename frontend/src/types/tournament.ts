@@ -78,6 +78,8 @@ export interface TournamentDetail extends TournamentSummary {
   roster_mode?: "roster" | "legacy";
   /** 名簿を固定した時刻（大会の開始） */
   roster_locked_at?: string | null;
+  /** 034: 大会の種類（質問のひな形と一覧の列の並びを決める） */
+  style?: "competitive" | "streamer" | null;
   /** 出場人数・名簿の上限（未設定なら VALORANT は 5・7） */
   lineup_size?: number | null;
   roster_max?: number | null;

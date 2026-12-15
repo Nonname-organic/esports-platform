@@ -68,10 +68,12 @@ export default function PlayerPage() {
   // 登録済みビューのインライン編集（Riot ID / Discord）
   const [editRiotId, setEditRiotId] = useState("");
   const [editDiscord, setEditDiscord] = useState("");
+  const [editReading, setEditReading] = useState("");
   useEffect(() => {
     if (myPlayer) {
       setEditRiotId(myPlayer.riot_id ?? "");
       setEditDiscord(myPlayer.discord_id ?? "");
+      setEditReading(myPlayer.name_reading ?? "");
     }
   }, [myPlayer?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,6 +82,7 @@ export default function PlayerPage() {
       apiClient.patch(`/api/v1/players/${myPlayer.id}`, {
         riot_id: editRiotId.trim(),
         discord_id: editDiscord.trim(),
+        name_reading: editReading.trim(),  // 空は消す
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["players", "me"] });
@@ -159,6 +162,16 @@ export default function PlayerPage() {
                   </a>
                 )}
               </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-slate-500">選手名の読み方</label>
+              <input
+                value={editReading}
+                onChange={(e) => setEditReading(e.target.value)}
+                className={inputCls()}
+                placeholder="例: えーす（実況が読み上げます。公開されます）"
+                maxLength={100}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500">Discord</label>

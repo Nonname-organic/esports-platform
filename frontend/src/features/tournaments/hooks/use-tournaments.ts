@@ -83,8 +83,9 @@ export function useMyRegistration(tournamentId: string, enabled = true) {
 export function useRegisterTeam(tournamentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ teamId, notes }: { teamId: string; notes?: string }) =>
-      tournamentApi.register(tournamentId, teamId, notes),
+    mutationFn: ({ teamId, notes, answers, teamNameReading }: {
+      teamId: string; notes?: string; answers?: Record<string, unknown>; teamNameReading?: string;
+    }) => tournamentApi.register(tournamentId, teamId, notes, { answers, team_name_reading: teamNameReading }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: tournamentKeys.detail(tournamentId) });
       qc.invalidateQueries({ queryKey: tournamentKeys.myRegistration(tournamentId) });

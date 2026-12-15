@@ -35,6 +35,10 @@ export interface MyRegistration {
   team_name?: string | null;
   /** 辞退できるか（申請が生きていて、組み合わせ生成前で、本人がオーナー・キャプテン）。サーバーが判定する */
   can_withdraw?: boolean;
+  /** 034: チームへの質問の回答（運営の欄は公開のものだけ）・未回答の必須の質問・回答を直せるか */
+  answers?: Record<string, string | number | boolean | string[]>;
+  missing?: string[];
+  can_edit_answers?: boolean;
 }
 
 export interface RegistrationInfo {
@@ -85,6 +89,9 @@ export const tournamentApi = {
     is_public?: boolean;
     /** manual=主催者が個別承認 / auto=先着順で自動承認 */
     approval_mode?: string;
+    /** 034: 大会の種類。指定すると、その種類の参加の質問のひな形が入る */
+    style?: "competitive" | "streamer";
+    rank_restriction?: Record<string, unknown>;
     rules?: Record<string, unknown>;
     attachments?: TournamentAttachment[];
   }): Promise<ApiResponse<TournamentDetail>> =>
@@ -149,8 +156,10 @@ export const tournamentApi = {
   withdraw: (id: string): Promise<ApiResponse<{ status: string }>> =>
     apiClient.post(`/api/v1/tournaments/${id}/withdraw`),
 
-  register: (id: string, teamId: string, notes?: string): Promise<ApiResponse<{ status: string }>> =>
-    apiClient.post(`/api/v1/tournaments/${id}/register`, { team_id: teamId, notes }),
+  register: (id: string, teamId: string, notes?: string, extra?: {
+    answers?: Record<string, unknown>; team_name_reading?: string;
+  }): Promise<ApiResponse<{ status: string }>> =>
+    apiClient.post(`/api/v1/tournaments/${id}/register`, { team_id: teamId, notes, ...extra }),
 
   /** 自分のチームの申請状況（未申請なら registered: false）。 */
   myRegistration: (id: string): Promise<ApiResponse<MyRegistration>> =>

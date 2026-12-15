@@ -6,6 +6,8 @@ export interface Team {
   id: string;
   owner_id: string;
   name: string;
+  /** チーム名の読み方（公開。034） */
+  name_reading?: string | null;
   tag: string;
   logo_url: string | null;
   banner_url: string | null;

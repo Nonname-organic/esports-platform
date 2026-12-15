@@ -27,7 +27,7 @@ from sqlalchemy import text  # noqa: E402
 
 # マイグレーションを足したら、ここも上げる（上げ忘れると tests/test_rc4_release_check.py が落ちる。
 # 上げないまま反映すると、Deploy の最後のこの確認が失敗する）
-EXPECTED_REVISION = "033"
+EXPECTED_REVISION = "034"
 
 # (名前, SQL, 止める条件か)
 CHECKS = (

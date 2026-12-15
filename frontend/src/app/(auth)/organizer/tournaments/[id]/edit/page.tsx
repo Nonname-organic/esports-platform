@@ -81,6 +81,8 @@ interface FormValues {
   approval_mode: string;
   min_age: number | string;
   max_age: number | string;
+  min_rank: string;
+  max_rank: string;
   // 大会形式
   format: string;
   bo_format: string;
@@ -158,6 +160,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     const contact = (r.contact ?? {}) as Record<string, any>;
     const analytics = (r.analytics ?? {}) as Record<string, any>;
     const age = (t.age_restriction ?? {}) as Record<string, any>;
+    const rank = (t.rank_restriction ?? {}) as Record<string, any>;
 
     reset({
       name: t.name,
@@ -182,6 +185,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       approval_mode: t.approval_mode ?? "manual",
       min_age: age.min_age ?? "",
       max_age: age.max_age ?? "",
+      min_rank: rank.min_rank ?? "",
+      max_rank: rank.max_rank ?? "",
       format: t.format ?? "single_elimination",
       bo_format: r.bo_format ?? "BO3",
       bo_overrides: (r.bo_overrides as Record<string, string>) ?? {},
@@ -260,6 +265,12 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         ...(num(v.min_age) != null ? { min_age: num(v.min_age) } : {}),
         ...(num(v.max_age) != null ? { max_age: num(v.max_age) } : {}),
       },
+      // rank_type など他の項目は残し、「制限なし」の端は消す（ランクのポイントの表はこの範囲を使う）
+      rank_restriction: {
+        ...((t?.rank_restriction ?? {}) as Record<string, unknown>),
+        min_rank: v.min_rank || undefined,
+        max_rank: v.max_rank || undefined,
+      },
       // 作成時と同じ構造で rules を差し替える
       rules: {
         ...((t?.rules ?? {}) as Record<string, unknown>),
@@ -321,6 +332,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
   }
 
   const gameMaps = (SUPPORTED_GAMES as Record<string, { maps?: readonly string[]; servers?: readonly string[] }>)[t.game];
+  const gameRanks = [...((SUPPORTED_GAMES as Record<string, { ranks?: readonly string[] }>)[t.game]?.ranks ?? [])];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -467,6 +479,14 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
             <Field label="最高年齢">
               <input type="number" min={0} {...register("max_age")} className={inputCls} placeholder="制限なし" />
             </Field>
+            {(["min_rank", "max_rank"] as const).map((name) => (
+              <Field key={name} label={name === "min_rank" ? "最低ランク" : "最高ランク"}>
+                <select {...register(name)} className={selectCls}>
+                  <option value="">制限なし</option>
+                  {gameRanks.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </Field>
+            ))}
           </div>
           <Check {...register("require_team_membership")} label="チーム所属を必須にする" />
           <Check {...register("require_check_in")} label="チェックインを必須にする" />

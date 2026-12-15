@@ -25,6 +25,8 @@ from app.schemas.tournament import (
     TournamentSummary,
     TournamentUpdate,
 )
+from app.services import entry_form as ef
+from app.services.roster import CLOSED as ROSTER_CLOSED
 from app.services.tournament import LIVE_REGISTRATION, WITHDRAWABLE_STAGES, TournamentService
 
 router = APIRouter(prefix="/tournaments", tags=["大会管理"])
@@ -98,6 +100,7 @@ def _build_detail(tournament, count: int) -> TournamentDetail:
         roster_max=tournament.roster_max,
         roster_mode=tournament.roster_mode,
         roster_locked_at=tournament.roster_locked_at,
+        style=tournament.style,
     )
 
 
@@ -372,6 +375,7 @@ async def register_team(
     service = TournamentService(db, cache)
     status = await service.register_team(
         tournament_id, uuid.UUID(data.team_id), data.notes, current_user,
+        answers=data.answers, team_name_reading=data.team_name_reading,
     )
     return Response(data={"status": status.value}, meta=None)
 
@@ -454,6 +458,11 @@ async def my_registration(
         "can_withdraw": can_withdraw,
         # RC4: 名簿の欄を出すか（チームのオーナー・正式な所属のキャプテン）
         "can_manage_roster": manager,
+        # 034: チームへの質問の回答（運営の欄は公開のものだけ）と、未回答の必須の質問
+        "answers": ef.visible_answers(tournament.entry_form, "team", reg.answers, staff=False),
+        "missing": ef.missing(tournament.entry_form, "team", reg.answers),
+        "can_edit_answers": manager and reg.status in LIVE_REGISTRATION
+        and tournament.roster_locked_at is None and tournament.status not in ROSTER_CLOSED,
     }}
 
 

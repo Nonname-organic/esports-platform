@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -81,6 +82,11 @@ class TournamentCreate(BaseModel):
     # RC4: 名簿の大会の出場人数と名簿の上限（VALORANT は空なら 5・7）
     lineup_size: int | None = Field(default=None, ge=1, le=20)
     roster_max: int | None = Field(default=None, ge=1, le=40)
+    # 034: 大会の種類。指定したときだけ、その種類の質問のひな形を入れる（作成画面は必ず送る）。
+    # 指定の無い API の呼び出しは今までどおり質問の無い大会になる（style は competitive）
+    style: str | None = Field(default=None, pattern="^(competitive|streamer)$")
+    # {min_rank, max_rank, rank_type}。ランクのポイントの表はこの範囲のランクを持つ
+    rank_restriction: dict | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> "TournamentCreate":
@@ -212,6 +218,7 @@ class TournamentDetail(TournamentSummary):
     # RC4: 大会の方式（読み取り専用）と名簿の固定の時刻
     roster_mode: str | None = None
     roster_locked_at: datetime | None = None
+    style: str | None = None  # 034: competitive / streamer（質問そのものは GET /entry-form）
 
     model_config = {"from_attributes": True}
 
@@ -219,6 +226,9 @@ class TournamentDetail(TournamentSummary):
 class RegistrationRequest(BaseModel):
     team_id: str
     notes: str | None = None
+    # 034: チームへの質問の回答（キーは質問の ID）と、チーム名の読み方（チームに保存する）
+    answers: dict[str, Any] = Field(default_factory=dict)
+    team_name_reading: str | None = Field(default=None, max_length=100)
 
 
 class RegistrationInfo(BaseModel):

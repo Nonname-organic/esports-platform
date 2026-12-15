@@ -40,6 +40,13 @@ const schema = z.object({
   season: z.string().max(50).optional(),
   split: z.string().max(50).optional(),
   tier: z.enum(["community", "amateur", "semi_pro", "professional"]),
+  style: z.enum(["competitive", "streamer"]).default("competitive"),
+  // 入力欄はあったが schema に無く、zod が落としていたため送られていなかった
+  rank_restriction: z.object({
+    min_rank: z.string().optional(),
+    max_rank: z.string().optional(),
+    rank_type: z.enum(["current", "peak"]).optional(),
+  }).optional(),
   registration_start_at: z.string().min(1, "募集開始日時を入力してください"),
   registration_end_at: z.string().min(1, "募集締切日時を入力してください"),
   check_in_start_at: z.string().optional(),
@@ -146,6 +153,12 @@ const inputCls = (err?: boolean) => cn(
 
 const selectCls = (err?: boolean) => cn(inputCls(err), "bg-slate-800");
 
+// 034: 大会の種類。選んだ種類の参加の質問が最初から入る（作成後に管理画面の設定で変えられる）
+const STYLE_OPTIONS = [
+  { value: "competitive", label: "競技向け", desc: "チームの同意と代表の Discord を聞きます" },
+  { value: "streamer", label: "ストリーマー向け", desc: "選手ごとに最高ランク・区分・配信先を聞き、ランクのポイントで上限を決められます" },
+];
+
 const TIER_OPTIONS = [
   { value: "community", label: "Community", desc: "誰でも参加できる草の根大会" },
   { value: "amateur", label: "Amateur", desc: "アマチュア向け競技大会" },
@@ -238,6 +251,24 @@ function Step1Basic({ control, register, errors, watch }: any) {
             <Label>スプリット</Label>
             <input {...register("split")} className={inputCls()} placeholder="例: Spring" />
           </div>
+        </div>
+        <div>
+          <Label required>大会の種類</Label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {STYLE_OPTIONS.map((s) => (
+              <label key={s.value} className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
+                watch("style") === s.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
+              )}>
+                <input type="radio" {...register("style")} value={s.value} className="mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-white">{s.label}</p>
+                  <p className="text-xs text-slate-500">{s.desc}</p>
+                </div>
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">参加の質問のひな形が入ります。質問は作成後に「設定」で変えられます</p>
         </div>
         <div>
           <Label required>大会Tier</Label>
@@ -899,6 +930,9 @@ export default function TournamentCreatePage() {
         require_check_in: values.require_check_in,
         approval_mode: values.approval_mode,
         is_public: values.is_public,
+        style: values.style ?? "competitive",
+        rank_restriction: values.rank_restriction?.min_rank || values.rank_restriction?.max_rank
+          ? values.rank_restriction : undefined,
         rules: {
           bo_format: values.bo_format,
           // 空文字（既定のまま）は送らない

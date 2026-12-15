@@ -126,6 +126,8 @@ export interface TournamentCreateForm {
   season?: string;
   split?: string;
   tier: TournamentTier;
+  /** 034: 大会の種類（質問のひな形を決める） */
+  style: "competitive" | "streamer";
 
   // Section 2: 募集情報
   registration_start_at?: string;
@@ -199,6 +201,7 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
   name: "",
   game: "VALORANT",
   tier: "community",
+  style: "competitive",
   max_teams: 16,
   min_teams: 2,
   require_team_membership: false,

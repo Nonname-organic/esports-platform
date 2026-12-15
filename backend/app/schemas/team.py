@@ -10,6 +10,7 @@ from app.models.enums import GameType, MemberRole
 class TeamCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     tag: str = Field(..., min_length=2, max_length=10, pattern=r"^[A-Za-z0-9]+$")
+    name_reading: Optional[str] = Field(None, max_length=100)
     game: GameType
     description: Optional[str] = Field(None, max_length=1000)
     country: Optional[str] = Field(None, max_length=100)
@@ -21,6 +22,8 @@ class TeamCreate(BaseModel):
 class TeamUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=100)
     tag: Optional[str] = Field(None, min_length=2, max_length=10, pattern=r"^[A-Za-z0-9]+$")
+    # 空文字は「消す」（exclude_none で落ちないように None にしない）
+    name_reading: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = Field(None, max_length=1000)
     country: Optional[str] = Field(None, max_length=100)
     logo_url: Optional[str] = Field(None, max_length=2048)
@@ -34,6 +37,7 @@ class TeamSummarySchema(BaseModel):
     id: uuid.UUID
     name: str
     tag: str
+    name_reading: Optional[str] = None
     game: str
     logo_url: Optional[str]
     owner_id: uuid.UUID

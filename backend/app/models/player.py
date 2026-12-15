@@ -25,6 +25,7 @@ class Player(UUIDMixin, TimestampMixin, Base):
         unique=True,
     )
     in_game_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    name_reading: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # 選手名の読み方（公開）
     real_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     game: Mapped[GameType] = mapped_column(pg_enum(GameType, name="game_type"), nullable=False)
     rank: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

@@ -5,6 +5,7 @@
 - 032: 既存の大会は legacy・新しい大会の既定は roster・トリガー（Q02）
 - 030 への戻し: 退避した重複の行が現役に戻り、追加の列が消える。もう一度上げられる
 - 033: 大会スタッフの表を足すだけ。戻すと表だけが消え、大会は残る
+- 034: 読み方・大会の種類・参加の質問・回答の列を足すだけ。既存の行には既定値が入り、戻すと列だけが消える
 """
 import asyncio
 import uuid
@@ -233,7 +234,7 @@ def test_033_大会スタッフの表は足すだけで_戻すと表だけが消
     _sql(url, "INSERT INTO tournaments (id, name, slug, game, format, organizer_id) "
               "VALUES (:id, 'cup', :slug, 'VALORANT', 'single_elimination', :org)", id=t, slug=t.hex, org=org)
 
-    _alembic(name, "upgrade", "head")
+    _alembic(name, "upgrade", "033")
     assert _version(url) == "033"
     insert = ("INSERT INTO tournament_staff (id, tournament_id, user_id, status, permissions) "
               "VALUES (gen_random_uuid(), :t, :u, :status, CAST(:perms AS varchar[]))")
@@ -253,5 +254,39 @@ def test_033_大会スタッフの表は足すだけで_戻すと表だけが消
     assert _version(url) == "032"
     assert not _sql(url, "SELECT 1 FROM information_schema.tables WHERE table_name = 'tournament_staff'")
     assert _sql(url, "SELECT name FROM tournaments WHERE id = :id", id=t) == [("cup",)]
-    _alembic(name, "upgrade", "head")
+    _alembic(name, "upgrade", "033")
     assert _version(url) == "033"
+
+
+def test_034_参加者の情報の列は足すだけで_既存の行は既定値_戻すと列だけが消える(mig_db):
+    name, url = mig_db
+    _alembic(name, "upgrade", "033")
+    org, team, t, reg = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    _sql(url, "INSERT INTO users (id, email, username, hashed_password, role) "
+              "VALUES (:id, :email, :name, 'x', 'organizer')", id=org, email=f"{org.hex}@test.com", name=org.hex[:12])
+    _sql(url, "INSERT INTO teams (id, name, tag, game, owner_id) VALUES (:id, 'Old Team', 'OLD', 'VALORANT', :o)",
+         id=team, o=org)
+    _sql(url, "INSERT INTO tournaments (id, name, slug, game, format, organizer_id) "
+              "VALUES (:id, 'cup', :slug, 'VALORANT', 'single_elimination', :org)", id=t, slug=t.hex, org=org)
+    _sql(url, "INSERT INTO tournament_registrations (id, tournament_id, team_id, registered_at, updated_at) "
+              "VALUES (:id, :t, :team, now(), now())", id=reg, t=t, team=team)
+
+    _alembic(name, "upgrade", "034")
+    assert _version(url) == "034"
+    assert _sql(url, "SELECT style, entry_form FROM tournaments") == [("competitive", None)]
+    assert _sql(url, "SELECT answers FROM tournament_registrations") == [({},)]
+    assert _sql(url, "SELECT name_reading FROM teams") == [(None,)]
+    for table in ("players", "tournament_roster_entries"):
+        assert _has_column(url, table, "name_reading" if table == "players" else "answers")
+    with pytest.raises(Exception, match="ck_tournaments_style"):
+        _sql(url, "UPDATE tournaments SET style = 'casual'")
+
+    _alembic(name, "downgrade", "033")
+    assert _version(url) == "033"
+    for table, column in (("teams", "name_reading"), ("players", "name_reading"), ("tournaments", "style"),
+                          ("tournaments", "entry_form"), ("tournament_registrations", "answers"),
+                          ("tournament_roster_entries", "answers")):
+        assert not _has_column(url, table, column), (table, column)
+    assert _sql(url, "SELECT count(*) FROM tournament_registrations") == [(1,)]
+    _alembic(name, "upgrade", "head")
+    assert _version(url) == "034"

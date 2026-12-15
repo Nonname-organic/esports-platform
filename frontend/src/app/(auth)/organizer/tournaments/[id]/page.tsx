@@ -7,10 +7,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, ChevronRight, ChevronDown, CheckCircle2, XCircle, Clock, Users,
   Settings, Trash2, Zap, BarChart2, AlertCircle, Shield, History,
-  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette, UserCog,
+  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette, UserCog, Table2,
 } from "lucide-react";
 import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { StaffPanel } from "@/features/tournament-staff/components/staff-panel";
+import { EntryFormEditor } from "@/features/participants/components/entry-form-editor";
 import { tournamentApi, type RegistrationInfo } from "@/features/tournaments/api/tournament-api";
 import { rosterApi } from "@/features/rosters/api/roster-api";
 import { useTeamMembers } from "@/features/teams/hooks/use-teams";
@@ -467,6 +468,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
             {label}
           </button>
         ))}
+        {/* 034: 運営用の参加者一覧（横に長い表なので別のページ） */}
+        {(perms.can("registrations") || perms.can("lineups")) && (
+          <Link
+            href={`/organizer/tournaments/${id}/participants`}
+            className="ml-auto flex items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 transition-colors hover:text-white"
+          >
+            <Table2 className="h-4 w-4" />
+            参加者一覧
+          </Link>
+        )}
       </nav>
 
       {/* 概要タブ */}
@@ -518,6 +529,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       {/* 参加申請タブ */}
       {activeTab === "registrations" && (
         <div className="space-y-3">
+          <Link
+            href={`/organizer/tournaments/${id}/participants`}
+            className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300 transition-colors hover:border-white/20 hover:text-white"
+          >
+            <span className="flex items-center gap-2">
+              <Table2 className="h-4 w-4 text-brand-400" />
+              参加者一覧（表）を開く: 読み方・Riot ID・質問の回答・ポイントを並べて見る、直す、CSV に書き出す
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
           {registrations.length === 0 ? (
             <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-white/10 bg-slate-900">
               <Users className="mb-2 h-8 w-8 text-slate-700" />
@@ -635,6 +656,8 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
             </Link>
           </div>
           )}
+
+          {perms.can("info") && <EntryFormEditor tournament={tournament} />}
 
           {perms.isOwner && (
           <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">

@@ -175,6 +175,10 @@ class TournamentService:
         # 「非公開」を選んでも一覧・検索に出てしまう
         requested = fields.pop("visibility", None) or (data.rules or {}).get("visibility")
         fields["visibility"] = requested if requested in ("public", "limited", "private") else "public"
+        # 034: 種類を指定されたら、そのひな形の質問を最初から入れる（主催者が後から変えられる）
+        if data.style:
+            from app.services.entry_form import preset
+            fields["entry_form"] = preset(data.style, game=data.game.value)
 
         tournament = await self._repo.create(
             **fields,
@@ -293,7 +297,7 @@ class TournamentService:
 
     async def register_team(
         self, tournament_id: uuid.UUID, team_id: uuid.UUID, notes: str | None,
-        current_user: User,
+        current_user: User, *, answers: dict | None = None, team_name_reading: str | None = None,
     ) -> RegistrationStatus:
         """チームの参加申請。確定した申請ステータスを返す。
 
@@ -330,7 +334,21 @@ class TournamentService:
                 raise BusinessRuleError("参加チームが上限に達しています")
             status = RegistrationStatus.PENDING
 
+        # 034: チームへの質問の回答と、チーム名の読み方（チームに保存し、次の大会でも使う）
+        from app.models.team import Team
+        from app.services import entry_form as ef
+        from app.services.participants import reading_or_none, require_answers
+        form = tournament.entry_form
+        team_answers = ef.merge_answers(form, "team", {}, answers, staff=False)
+        require_answers(form, "team", team_answers)
+        team = await self._db.get(Team, team_id)
+        if reading_or_none(team_name_reading):
+            team.name_reading = reading_or_none(team_name_reading)
+        if (form or {}).get("require_reading") and not team.name_reading:
+            raise BusinessRuleError("チーム名の読み方を入れてください")
+
         reg = await self._repo.create_registration(tournament_id, team_id, notes, status=status)
+        reg.answers = team_answers
 
         if status == RegistrationStatus.APPROVED:
             await self._emit(

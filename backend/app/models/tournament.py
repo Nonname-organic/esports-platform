@@ -125,6 +125,11 @@ class Tournament(UUIDMixin, TimestampMixin, Base):
     roster_locked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     lineup_size: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     roster_max: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # 034: 大会の種類（competitive / streamer）。決めるのは質問のひな形と一覧の列の初期値だけ
+    style: Mapped[str] = mapped_column(String(16), nullable=False, default="competitive",
+                                       server_default="competitive")
+    # 034: 大会ごとの質問・読み方の必須・ランクのポイント（形は services/entry_form.py）
+    entry_form: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
 
     # Relationships
     organizer: Mapped["User"] = relationship("User", back_populates="organized_tournaments")
@@ -182,6 +187,8 @@ class TournamentRegistration(UUIDMixin, Base):
         DateTime(timezone=True), nullable=True
     )
     checked_in_via: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # 034: チームへの質問の回答（キーは質問の ID）
+    answers: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
 
     # Relationships
     tournament: Mapped["Tournament"] = relationship(

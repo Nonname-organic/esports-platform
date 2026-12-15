@@ -196,7 +196,25 @@ async function uploadRequest<T>(
   return res.json() as Promise<T>;
 }
 
+/** 認証付きでファイルを取る（CSV の書き出しなど）。JSON ではなく Blob を返す */
+async function downloadRequest(path: string, retry = true): Promise<Blob> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (res.status === 401 && retry) {
+    const newToken = await tryRefreshToken();
+    if (newToken) return downloadRequest(path, false);
+    redirectToLogin();
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ title: "ダウンロードに失敗しました", type: "unknown" }));
+    throw new ApiError(res.status, err.type ?? "unknown", err.title ?? err.detail ?? "ダウンロードに失敗しました");
+  }
+  return res.blob();
+}
+
 export const apiClient = {
+  download: (path: string) => downloadRequest(path),
+
   get: <T>(path: string, init?: RequestInit) =>
     request<T>(path, { method: "GET", ...init }),
 

@@ -4,6 +4,8 @@ import type { GameType } from "./tournament";
 export interface Player {
   id: string;
   in_game_name: string;
+  /** 選手名の読み方（公開。034） */
+  name_reading?: string | null;
   riot_id: string | null;
   riot_gamename: string | null;
   riot_tagline: string | null;

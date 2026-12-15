@@ -350,8 +350,15 @@ class RosterService:
                    TournamentRosterEntry.status.in_(ACTIVE_ROSTER))
             .order_by(TournamentRosterEntry.invited_at.desc()))).all())
 
-    async def respond(self, entry_id: uuid.UUID, action: str, user: User) -> TournamentRosterEntry:
-        """本人だけ: accept・decline・withdraw（取り下げは固定の前だけ）。"""
+    async def respond(self, entry_id: uuid.UUID, action: str, user: User, *, answers: dict | None = None,
+                      name_reading: str | None = None) -> TournamentRosterEntry:
+        """本人だけ: accept・decline・withdraw（取り下げは固定の前だけ）。承諾では質問の回答と読み方も受け取る。"""
+        from app.services.participants import apply_accept, lock_registration
+        # 名簿の変更（_context）と同じ順に、申請の行 → 名簿の行の順で固定する。ポイントの上限の数え方もこの固定に頼る
+        reg_id = await self._db.scalar(select(TournamentRosterEntry.registration_id).where(
+            TournamentRosterEntry.id == entry_id))
+        if reg_id is not None:
+            await lock_registration(self._db, reg_id)
         entry = (await self._db.execute(select(TournamentRosterEntry).where(
             TournamentRosterEntry.id == entry_id).with_for_update())).scalar_one_or_none()
         player = await self._db.scalar(select(Player).where(Player.user_id == user.id))
@@ -372,6 +379,7 @@ class RosterService:
                     raise ConflictError("この参加登録は辞退・却下されています")
                 if member is None or member.left_at is not None or member.consent not in CONSENTED:
                     raise ConflictError("チームへの所属を承諾してから名簿への参加を承認してください")
+                await apply_accept(self._db, t, entry, player, answers, name_reading)
             entry.status = "accepted" if action == "accept" else "declined"
         elif action == "withdraw":
             if entry.status != "accepted":

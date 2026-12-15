@@ -17,6 +17,7 @@ import { useAuthStore } from "@/store/auth-store";
 const schema = z.object({
   name: z.string().min(2).max(100),
   tag: z.string().min(2).max(10).regex(/^[A-Za-z0-9]+$/),
+  name_reading: z.string().max(100).optional(),
   description: z.string().max(1000).optional(),
   country: z.string().max(100).optional(),
   // 絶対URL または アップロードで得た相対パス（/api/v1/upload/local/…）の両方を許可
@@ -48,6 +49,7 @@ export default function TeamEditPage({ params }: { params: Promise<{ id: string 
     if (team) reset({
       name: team.name,
       tag: team.tag,
+      name_reading: team.name_reading ?? "",
       description: team.description ?? "",
       country: team.country ?? "",
       logo_url: team.logo_url ?? "",
@@ -127,6 +129,11 @@ export default function TeamEditPage({ params }: { params: Promise<{ id: string 
             <label className="mb-1.5 block text-xs font-medium text-slate-500">チーム名</label>
             <input {...register("name")} className={inputClass(!!errors.name)} />
             {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name.message}</p>}
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">チーム名の読み方</label>
+            <input {...register("name_reading")} className={inputClass(!!errors.name_reading)} placeholder="例: あくせりあ" />
+            <p className="mt-1 text-xs text-slate-600">実況や配信で読み上げるときに使います（公開）。空にすると消えます</p>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-500">タグ</label>
