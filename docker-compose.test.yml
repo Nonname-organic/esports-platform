@@ -1,0 +1,11 @@
+# このPCに置くテスト環境の上書き設定（docs/test-environment.md）。本番では使わない。
+#
+# テスト環境のフォルダの .env に次のように書き、そのフォルダで docker compose を使う:
+#   COMPOSE_PROJECT_NAME=axelia-test
+#   COMPOSE_FILE=docker-compose.yml;docker-compose.conoha.yml;docker-compose.test.yml
+services:
+  # このPCの中（127.0.0.1）にだけ開き、LAN や外からは届かないようにする。
+  # 13090 は Discord の開発用アプリに登録したリダイレクト先（http://localhost:13090/discord/callback）に合わせた番号
+  nginx:
+    ports: !override
+      - "127.0.0.1:13090:80"
