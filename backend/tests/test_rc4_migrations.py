@@ -5,7 +5,8 @@
 - 032: 既存の大会は legacy・新しい大会の既定は roster・トリガー（Q02）
 - 030 への戻し: 退避した重複の行が現役に戻り、追加の列が消える。もう一度上げられる
 - 033: 大会スタッフの表を足すだけ。戻すと表だけが消え、大会は残る
-- 034: 読み方・大会の種類・参加の質問・回答の列を足すだけ。既存の行には既定値が入り、戻すと列だけが消える
+- 034: 読み方・大会の種類・参加の質問・回答の列を足す。既存の行には既定値が入り、戻すと列だけが消える。
+  終わっていない大会の返事待ちの名簿の行は参加になる（名簿に本人の承認は無い）
 """
 import asyncio
 import uuid
@@ -258,7 +259,7 @@ def test_033_大会スタッフの表は足すだけで_戻すと表だけが消
     assert _version(url) == "033"
 
 
-def test_034_参加者の情報の列は足すだけで_既存の行は既定値_戻すと列だけが消える(mig_db):
+def test_034_参加者の情報の列を足し_返事待ちの名簿は参加になり_戻すと列だけが消える(mig_db):
     name, url = mig_db
     _alembic(name, "upgrade", "033")
     org, team, t, reg = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
@@ -270,11 +271,28 @@ def test_034_参加者の情報の列は足すだけで_既存の行は既定値
               "VALUES (:id, 'cup', :slug, 'VALORANT', 'single_elimination', :org)", id=t, slug=t.hex, org=org)
     _sql(url, "INSERT INTO tournament_registrations (id, tournament_id, team_id, registered_at, updated_at) "
               "VALUES (:id, :t, :team, now(), now())", id=reg, t=t, team=team)
+    # 返事待ちの名簿の行: 受付中の大会と、終わった大会に 1 つずつ
+    done, done_reg, player, member = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    _sql(url, "INSERT INTO tournaments (id, name, slug, game, format, organizer_id, status) "
+              "VALUES (:id, 'done', :slug, 'VALORANT', 'single_elimination', :org, 'completed')",
+         id=done, slug=done.hex, org=org)
+    _sql(url, "INSERT INTO tournament_registrations (id, tournament_id, team_id, registered_at, updated_at) "
+              "VALUES (:id, :t, :team, now(), now())", id=done_reg, t=done, team=team)
+    _sql(url, "INSERT INTO players (id, user_id, in_game_name, game) VALUES (:id, :uid, 'Mig', 'VALORANT')",
+         id=player, uid=org)
+    _sql(url, "INSERT INTO team_members (id, team_id, player_id, role, joined_at) "
+              "VALUES (:id, :team, :p, 'player', now())", id=member, team=team, p=player)
+    for tour, r in ((t, reg), (done, done_reg)):
+        _sql(url, "INSERT INTO tournament_roster_entries (id, tournament_id, registration_id, team_id, player_id, "
+                  "membership_id, status) VALUES (:id, :t, :r, :team, :p, :m, 'invited')",
+             id=uuid.uuid4(), t=tour, r=r, team=team, p=player, m=member)
 
     _alembic(name, "upgrade", "034")
     assert _version(url) == "034"
-    assert _sql(url, "SELECT style, entry_form FROM tournaments") == [("competitive", None)]
-    assert _sql(url, "SELECT answers FROM tournament_registrations") == [({},)]
+    assert sorted(_sql(url, "SELECT t.name, e.status FROM tournament_roster_entries e "
+                            "JOIN tournaments t ON t.id = e.tournament_id")) == [("cup", "accepted"), ("done", "invited")]
+    assert _sql(url, "SELECT DISTINCT style, entry_form FROM tournaments") == [("competitive", None)]
+    assert _sql(url, "SELECT DISTINCT answers FROM tournament_registrations") == [({},)]
     assert _sql(url, "SELECT name_reading FROM teams") == [(None,)]
     for table in ("players", "tournament_roster_entries"):
         assert _has_column(url, table, "name_reading" if table == "players" else "answers")
@@ -287,6 +305,6 @@ def test_034_参加者の情報の列は足すだけで_既存の行は既定値
                           ("tournaments", "entry_form"), ("tournament_registrations", "answers"),
                           ("tournament_roster_entries", "answers")):
         assert not _has_column(url, table, column), (table, column)
-    assert _sql(url, "SELECT count(*) FROM tournament_registrations") == [(1,)]
+    assert _sql(url, "SELECT count(*) FROM tournament_registrations") == [(2,)]
     _alembic(name, "upgrade", "head")
     assert _version(url) == "034"

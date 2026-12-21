@@ -12,6 +12,7 @@ import { TagEditor } from "@/components/tag-editor";
 import { SponsorEditor } from "@/components/sponsor-editor";
 import { ImageUpload } from "@/components/image-upload";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 import { useAuthStore } from "@/store/auth-store";
 
 const schema = z.object({
@@ -92,6 +93,7 @@ export default function TeamEditPage({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      <BackLink fallback="/teams" />
       {/* 管理サブナビ */}
       <div className="mb-6 flex gap-1 border-b border-white/10">
         <Link href={`/teams/${id}/members`} className="border-b-2 border-transparent px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">

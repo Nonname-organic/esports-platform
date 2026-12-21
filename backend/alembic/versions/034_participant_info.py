@@ -1,7 +1,11 @@
 """参加者情報: 読み方、大会の種類、大会ごとの質問と回答
 
-列を足すだけで、既存の表・列・データは変えない。前のイメージに戻しても、古いコードはこれらの列を
+列を足すだけで、既存の表・列は変えない。前のイメージに戻しても、古いコードはこれらの列を
 使わずに動く。downgrade は回答と読み方を消すので、戻すときは使わずに列を残す。
+
+データで変えるのは 1 つだけ: 名簿は載せた時点で参加にした（本人の承認を無くした。2026-12-21）ので、
+終わっていない大会で返事待ち（invited）のまま残る名簿の行を参加（accepted）にする。古いコードも参加の行を
+そのまま扱える。downgrade では戻さない。
 
 Revision ID: 034
 Revises: 033
@@ -29,6 +33,9 @@ def upgrade() -> None:
                   sa.Column("answers", postgresql.JSONB(), nullable=False, server_default=EMPTY))
     op.add_column("tournament_roster_entries",
                   sa.Column("answers", postgresql.JSONB(), nullable=False, server_default=EMPTY))
+    op.execute("UPDATE tournament_roster_entries e SET status = 'accepted' FROM tournaments t "
+               "WHERE t.id = e.tournament_id AND e.status = 'invited' "
+               "AND t.status NOT IN ('completed', 'cancelled')")
 
 
 def downgrade() -> None:

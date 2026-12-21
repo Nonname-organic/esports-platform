@@ -7,6 +7,7 @@ import { z } from "zod";
 import Link from "next/link";
 import { ChevronRight, AlertCircle, Loader2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 import type { LFPCreateInput, LFPPost } from "@/features/lfp/api/lfp-api";
 import type { Team } from "@/types/team";
 
@@ -121,6 +122,7 @@ export function LFPForm({ teams, defaultValues, onSubmit, isSubmitting, error }:
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      <BackLink />
       {/* パンくず */}
       <div className="mb-6 flex items-center gap-2 text-sm text-slate-400">
         <Link href="/scout" className="hover:text-white">Scout</Link>

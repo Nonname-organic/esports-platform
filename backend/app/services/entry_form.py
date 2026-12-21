@@ -296,7 +296,7 @@ def team_cap(form: dict | None) -> int | None:
 
 
 def check_rank(form: dict | None, rank_restriction: dict | None, answers: dict, *, others: int) -> None:
-    """参加者の承諾・回答の変更のときだけ呼ぶ。範囲の外と、上限を超える合計を断る（運営の修正では呼ばない）。"""
+    """参加者が回答を変えるときだけ呼ぶ。範囲の外と、上限を超える合計を断る（運営の修正では呼ばない）。"""
     qid = rank_question_id(form)
     if qid is None:
         return

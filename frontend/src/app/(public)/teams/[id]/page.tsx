@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
+import { BackLink } from "@/components/back-link";
 import type { Team, TeamStats } from "@/types/team";
 import type { ApiResponse } from "@/types/tournament";
 import { TeamHeader } from "./_components/team-header";
@@ -89,6 +90,7 @@ export default async function TeamDetailPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
+      <BackLink />
       {/* パンくずリスト（チームの階層: チーム名 > 公開ページ） */}
       <nav
         aria-label="パンくずリスト"

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck, Loader2, ChevronLeft } from "lucide-react";
+import { ShieldCheck, Loader2 } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyMemberships, useDecideMembership } from "@/features/teams/hooks/use-teams";
 import { cn } from "@/lib/utils";
@@ -30,9 +31,7 @@ export default function MembershipsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <Link href="/settings" className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-white">
-        <ChevronLeft className="h-3.5 w-3.5" /> ユーザー設定に戻る
-      </Link>
+      <BackLink fallback="/settings" />
       <div className="mb-6 flex items-center gap-3">
         <div className="rounded-xl bg-brand-500/10 p-2.5">
           <ShieldCheck className="h-6 w-6 text-brand-400" />

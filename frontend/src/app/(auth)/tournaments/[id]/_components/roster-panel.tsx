@@ -9,7 +9,7 @@ import type { TournamentDetail } from "@/types/tournament";
 
 const STATUS_LABEL: Record<RosterEntry["status"], { label: string; tone: string }> = {
   invited: { label: "本人の返事待ち", tone: "text-yellow-400" },
-  accepted: { label: "参加を承認", tone: "text-green-400" },
+  accepted: { label: "参加", tone: "text-green-400" },
   declined: { label: "辞退", tone: "text-slate-500" },
   withdrawn: { label: "取り下げ", tone: "text-slate-500" },
   removed: { label: "外した", tone: "text-slate-500" },
@@ -25,8 +25,8 @@ function limits(t: TournamentDetail): [number, number] | null {
 }
 
 /**
- * 大会の名簿（RC4）。チームのオーナー・キャプテンが、本人が承諾したメンバーを載せ、
- * 本人が「大会の名簿への参加」で承認する。試合の出場登録は、承認した選手から作られる。
+ * 大会の名簿（RC4）。チームのオーナー・キャプテンが、本人が承諾したメンバーを載せる。
+ * 載せた時点で参加になり（本人の承認は無い）、試合の出場登録は名簿の選手から作られる。
  */
 export function RosterPanel({ tournament, registrationId, teamId }: {
   tournament: TournamentDetail; registrationId: string; teamId: string;
@@ -56,7 +56,7 @@ export function RosterPanel({ tournament, registrationId, teamId }: {
       </h4>
       <p className="mb-3 text-[11px] leading-relaxed text-slate-500">
         {lim ? `出場 ${lim[0]} 人・名簿は ${lim[1]} 人まで。` : "出場人数が未設定です（主催者に確認してください）。"}
-        載せた選手が参加を承認すると、試合の出場登録に入ります。
+        載せた選手は、そのまま試合の出場登録に選べます。
         {locked ? " 名簿は固定されています。変更は主催者に依頼してください" : " 名簿は大会の開始で固定されます"}
       </p>
 

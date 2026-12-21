@@ -1,8 +1,8 @@
 """034 参加者の情報: 読み方、大会ごとの質問と回答、ランクの範囲とポイント、運営用の一覧と CSV。
 
 - 質問の設定は主催者と info のスタッフだけ。回答がある質問は形式・対象・答える人を変えられない
-- 申請と承諾では、必須の質問と読み方（必須のとき）を確かめる
-- 参加者の操作ではランクの範囲とチームの上限を超えられない。招待中の選手は数えない。運営の修正は通す
+- 申請と本人の回答では、必須の質問と読み方（必須のとき）を確かめる（名簿は載せた時点で参加。承認は無い）
+- 参加者の操作ではランクの範囲とチームの上限を超えられない。外した選手は数えない。運営の修正は通す
 - 一覧は registrations と lineups のスタッフまで。運営の欄は参加者に見えない。クエリの回数はチーム数で増えない
 - CSV は BOM 付き、式になる値の無効化、絞り込み、監査の記録
 """
@@ -69,8 +69,8 @@ async def _team(db, t, *, status=RegistrationStatus.PENDING, answers=None, name=
     return owner, team, reg
 
 
-async def _invited(db, t, team, *, answers=None, status="invited", name=None):
-    """名簿に招待された選手（ログインできるユーザー付き）。"""
+async def _rostered(db, t, team, *, answers=None, status="accepted", name=None):
+    """名簿に載った選手（ログインできるユーザー付き）。"""
     user = await f.make_user(db)
     player = await f.make_player(db, user=user, in_game_name=name or f"P-{user.username[-5:]}",
                                  riot_gamename="Ace", riot_tagline="JP1")
@@ -82,8 +82,8 @@ async def _invited(db, t, team, *, answers=None, status="invited", name=None):
     return user, player, entry
 
 
-async def _accept(client, entry, user, **body):
-    return await client.post(f"{API}/roster-entries/{entry.id}/accept", json=body, headers=_h(user))
+async def _answer(client, entry, user, **body):
+    return await client.put(f"{API}/roster-entries/{entry.id}/answers", json=body, headers=_h(user))
 
 
 # ── 質問の設定 ────────────────────────────────────────────────────────────
@@ -238,21 +238,23 @@ async def test_申請では必須の質問と読み方を確かめ_読み方は�
 
 
 @pytest.mark.asyncio
-async def test_承諾では回答と読み方を受け取り_読み方はプロフィールに残る(client: AsyncClient, db):
+async def test_本人の回答では読み方も受け取り_読み方はプロフィールに残る(client: AsyncClient, db):
     _org, t = await _setup(db, entry_form=_form(reading=True))
     _owner, team, _reg = await _team(db, t, answers={AGREE: True})
-    user, player, entry = await _invited(db, t, team)
-    res = await _accept(client, entry, user, answers={RANK: "Gold 1"})
+    user, player, entry = await _rostered(db, t, team)
+    mine = (await client.get(f"{API}/me/roster-invitations", headers=_h(user))).json()["data"][0]
+    assert mine["missing"] == ["最高ランク"]  # 載った時点で未回答が分かる
+    res = await _answer(client, entry, user, answers={RANK: "Gold 1"})
     assert res.status_code == 400 and "読み方" in res.json()["detail"]
-    res = await _accept(client, entry, user, name_reading="えーす", answers={CLIP: "https://twitch.tv/a"})
+    res = await _answer(client, entry, user, name_reading="えーす", answers={CLIP: "https://twitch.tv/a"})
     assert res.status_code == 400 and "最高ランク" in res.json()["detail"]
-    res = await _accept(client, entry, user, name_reading="えーす", answers={RANK: "Gold 1", CHECKED: True})
+    res = await _answer(client, entry, user, name_reading="えーす", answers={RANK: "Gold 1", CHECKED: True})
     assert res.status_code == 403
-    res = await _accept(client, entry, user, name_reading="えーす",
+    res = await _answer(client, entry, user, name_reading="えーす",
                         answers={RANK: "Gold 1", CLIP: "javascript:alert(1)"})
     assert res.status_code == 422
-    res = await _accept(client, entry, user, name_reading="えーす", answers={RANK: "Gold 1", CLIP: "https://twitch.tv/a"})
-    assert res.status_code == 200 and res.json()["data"]["status"] == "accepted"
+    res = await _answer(client, entry, user, name_reading="えーす", answers={RANK: "Gold 1", CLIP: "https://twitch.tv/a"})
+    assert res.status_code == 200 and res.json()["data"]["missing"] == []
     await db.refresh(player)
     await db.refresh(entry)
     assert player.name_reading == "えーす" and entry.answers == {RANK: "Gold 1", CLIP: "https://twitch.tv/a"}
@@ -261,29 +263,21 @@ async def test_承諾では回答と読み方を受け取り_読み方はプロ�
     assert mine["answers"] == {RANK: "Gold 1", CLIP: "https://twitch.tv/a"}
 
 
-@pytest.mark.asyncio
-async def test_質問の無い大会は今までどおり本文なしで承諾できる(client: AsyncClient, db):
-    _org, t = await _setup(db)
-    _owner, team, _reg = await _team(db, t)
-    user, _player, entry = await _invited(db, t, team)
-    assert (await client.post(f"{API}/roster-entries/{entry.id}/accept", headers=_h(user))).status_code == 200
-
-
 # ── ランクの範囲とポイント ────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_ランクの範囲の外と上限を超える承諾を断り_招待中は数えない(client: AsyncClient, db):
+async def test_ランクの範囲の外と上限を超える回答を断る(client: AsyncClient, db):
     _org, t = await _setup(db, entry_form=_form(points=POINTS, cap=20), rank_restriction=RANGE)
     _owner, team, _reg = await _team(db, t, answers={AGREE: True})
-    u1, _p1, e1 = await _invited(db, t, team)
-    res = await _accept(client, e1, u1, answers={RANK: "Gold 3"})
+    u1, _p1, e1 = await _rostered(db, t, team)
+    res = await _answer(client, e1, u1, answers={RANK: "Gold 3"})
     assert res.status_code == 400 and "Diamond 1 〜 Immortal 3" in res.json()["detail"]
-    assert (await _accept(client, e1, u1, answers={RANK: "Immortal 1"})).status_code == 200  # 10 点
-    await _invited(db, t, team, answers={RANK: "Immortal 3"})  # 招待中（11 点）は数えない
-    u2, _p2, e2 = await _invited(db, t, team)
-    res = await _accept(client, e2, u2, answers={RANK: "Immortal 3"})
+    assert (await _answer(client, e1, u1, answers={RANK: "Immortal 1"})).status_code == 200  # 10 点
+    await _rostered(db, t, team, status="removed", answers={RANK: "Immortal 3"})  # 外した選手（11 点）は数えない
+    u2, _p2, e2 = await _rostered(db, t, team)
+    res = await _answer(client, e2, u2, answers={RANK: "Immortal 3"})
     assert res.status_code == 400 and "合計は 10 点" in res.json()["detail"] and "上限の 20 点" in res.json()["detail"]
-    assert (await _accept(client, e2, u2, answers={RANK: "Ascendant 1"})).status_code == 200  # 18 点
+    assert (await _answer(client, e2, u2, answers={RANK: "Ascendant 1"})).status_code == 200  # 18 点
 
     # 回答を変えるときも同じ（上限ちょうどは通る）
     res = await client.put(f"{API}/roster-entries/{e2.id}/answers", json={"answers": {RANK: "Immortal 3"}},
@@ -301,8 +295,8 @@ async def test_ランクの範囲の外と上限を超える承諾を断り_招�
 async def test_運営の修正は上限を超えても通り_一覧で印が付く(client: AsyncClient, db):
     org, t = await _setup(db, entry_form=_form(points=POINTS, cap=12), rank_restriction=RANGE)
     _owner, team, _reg = await _team(db, t, answers={AGREE: True})
-    _u1, _p1, e1 = await _invited(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
-    u2, _p2, e2 = await _invited(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
+    _u1, _p1, e1 = await _rostered(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
+    u2, _p2, e2 = await _rostered(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
     reg_staff = await _staff(db, t, ["registrations"])
     res = await client.put(f"{API}/roster-entries/{e2.id}/answers",
                            json={"answers": {RANK: "Immortal 3", CHECKED: True}}, headers=_h(reg_staff))
@@ -361,8 +355,8 @@ async def test_一覧はregistrationsとlineupsだけが見られる(client: Asy
 
 async def _full_team(db, t, i):
     _owner, team, _reg = await _team(db, t, answers={AGREE: True}, name=f"Team {i} {t.id.hex[:4]}")
-    await _invited(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
-    await _invited(db, t, team)
+    await _rostered(db, t, team, status="accepted", answers={RANK: "Diamond 1"})
+    await _rostered(db, t, team)
     coach = await f.make_player(db, user=await f.make_user(db), in_game_name=f"Coach{i}")
     await f.add_member(db, team=team, player=coach, role=MemberRole.COACH)
 
@@ -390,7 +384,7 @@ async def test_一覧のクエリの回数はチーム数で増えない(client:
     data = res.json()["data"]
     assert len(data["teams"]) == 4
     team = data["teams"][0]
-    assert [p["status"] for p in team["players"]] == ["accepted", "invited"]
+    assert [(p["status"], p["missing"]) for p in team["players"]] == [("accepted", []), ("accepted", ["最高ランク"])]
     assert team["staff_members"][0]["role"] == "coach" and team["representative"]["username"]
     assert team["players"][0]["tracker_url"].startswith("https://tracker.gg/")
     assert counts[0] == counts[1], counts
@@ -401,7 +395,7 @@ async def test_CSVはBOM付きで式を無効にし_絞り込みと監査を残�
     org, t = await _setup(db, entry_form=_form())
     _o1, team1, _r1 = await _team(db, t, status=RegistrationStatus.APPROVED, name="Alpha",
                                   answers={AGREE: True, MEMO: "=HYPERLINK(\"http://x\")"})
-    await _invited(db, t, team1, status="accepted", answers={RANK: "Gold 1", CLIP: "https://twitch.tv/a"},
+    await _rostered(db, t, team1, status="accepted", answers={RANK: "Gold 1", CLIP: "https://twitch.tv/a"},
                    name="@ace")
     await _team(db, t, status=RegistrationStatus.PENDING, name="Bravo", answers={})
     res = await client.get(f"{API}/tournaments/{t.id}/participants.csv?status=approved", headers=_h(org))

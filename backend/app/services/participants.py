@@ -4,7 +4,6 @@
 """
 import csv
 import io
-import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import case, func, select
@@ -46,34 +45,18 @@ def require_answers(form: dict | None, scope: str, answers: dict) -> None:
 
 
 async def lock_registration(db: AsyncSession, registration_id) -> TournamentRegistration | None:
-    """ポイントの合計を数える前に申請の行を固定する。同じチームの承諾が同時に来ても上限を超えないように。"""
+    """ポイントの合計を数える前に申請の行を固定する。同じチームの回答が同時に来ても上限を超えないように。"""
     return (await db.execute(select(TournamentRegistration).where(
         TournamentRegistration.id == registration_id).with_for_update())).scalar_one_or_none()
 
 
 async def team_points(db: AsyncSession, form: dict | None, registration_id, *, exclude_entry_id=None) -> int:
-    """名簿の参加済みの選手（先発と控え）の点数の合計。招待中の選手は数えない。"""
+    """名簿の選手（先発と控え）の点数の合計。"""
     q = select(TournamentRosterEntry.answers).where(
         TournamentRosterEntry.registration_id == registration_id, TournamentRosterEntry.status == "accepted")
     if exclude_entry_id is not None:
         q = q.where(TournamentRosterEntry.id != exclude_entry_id)
     return sum(ef.points_of(form, a) or 0 for a in (await db.execute(q)).scalars())
-
-
-async def apply_accept(db: AsyncSession, t: Tournament, entry: TournamentRosterEntry, player: Player,
-                       answers: dict | None, name_reading: str | None) -> None:
-    """名簿の招待を承諾するときの回答と読み方。申請の行は呼ぶ側で固定しておく。"""
-    form = t.entry_form
-    new = ef.merge_answers(form, "member", entry.answers, answers, staff=False)
-    require_answers(form, "member", new)
-    reading = reading_or_none(name_reading)
-    if reading:
-        player.name_reading = reading
-    if (form or {}).get("require_reading") and not player.name_reading:
-        raise BusinessRuleError("選手名の読み方を入れてください")
-    others = await team_points(db, form, entry.registration_id, exclude_entry_id=entry.id)
-    ef.check_rank(form, t.rank_restriction, new, others=others)
-    entry.answers = new
 
 
 def _when(dt: datetime | None) -> str:
@@ -186,8 +169,8 @@ class ParticipantService:
         return {"answers": ef.visible_answers(t.entry_form, "team", new, staff=is_staff),
                 "missing": ef.missing(t.entry_form, "team", new)}
 
-    async def update_member_answers(self, entry_id, answers: dict, user: User) -> dict:
-        """本人は名簿の固定まで（範囲と上限を確かめる）、`registrations` のスタッフはいつでも（確かめない）。"""
+    async def update_member_answers(self, entry_id, answers: dict, user: User, name_reading: str | None = None) -> dict:
+        """本人は名簿の固定まで（範囲と上限を確かめ、読み方はプロフィールに残す）、`registrations` のスタッフはいつでも（確かめない）。"""
         reg_id = await self._db.scalar(select(TournamentRosterEntry.registration_id).where(
             TournamentRosterEntry.id == entry_id))
         reg = await lock_registration(self._db, reg_id) if reg_id else None
@@ -202,8 +185,13 @@ class ParticipantService:
             if player is None or player.id != entry.player_id:
                 raise ForbiddenError("自分の回答だけを直せます")
             if entry.status != "accepted":
-                raise ConflictError("名簿への参加を承認してから答えてください")
+                raise ConflictError("名簿に載っていない大会の回答は直せません")
             self._require_open(t, reg)
+            reading = reading_or_none(name_reading)
+            if reading:
+                player.name_reading = reading
+            if (t.entry_form or {}).get("require_reading") and not player.name_reading:
+                raise BusinessRuleError("選手名の読み方を入れてください")
         form = t.entry_form
         before = dict(entry.answers or {})
         new = ef.merge_answers(form, "member", before, answers, staff=is_staff)
@@ -273,7 +261,8 @@ class ParticipantService:
                 "rank": p.rank, "twitter": p.twitter_handle, "twitch": p.twitch_handle,
                 "discord": discord(p.user_id, p.discord_id),
                 "answers": ef.visible_answers(form, "member", e.answers, staff=True),
-                "missing": ef.missing(form, "member", e.answers) if e.status == "accepted" else [],
+                "missing": ef.missing(form, "member", e.answers)
+                + (["選手名の読み方"] if (form or {}).get("require_reading") and not p.name_reading else []),
                 "points": ef.points_of(form, e.answers) if e.status == "accepted" else None,
             })
         by_team: dict = {}

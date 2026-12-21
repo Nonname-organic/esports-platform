@@ -13,6 +13,7 @@ import { useTeamAudit } from "@/features/audit/hooks/use-audit";
 import { AuditLogTable } from "@/components/audit-log-table";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 import type { TeamMember } from "@/types/team";
 
 const ROLES = [
@@ -97,6 +98,7 @@ export default function TeamMembersPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <BackLink fallback="/teams" />
       {/* パンくず */}
       <nav className="mb-4 flex items-center gap-2 text-sm text-slate-400">
         <Link href={`/teams/${id}`} className="hover:text-white transition-colors">{team.name}</Link>

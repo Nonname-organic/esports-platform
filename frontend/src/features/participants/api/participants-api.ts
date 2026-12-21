@@ -110,9 +110,10 @@ export const participantsApi = {
     Promise<ApiResponse<{ answers: Answers; missing: string[] }>> =>
     apiClient.put(`${t(tournamentId)}/registrations/${registrationId}/answers`, { answers }),
 
-  updateMemberAnswers: (entryId: string, answers: AnswerPatch):
+  /** 本人は選手名の読み方も送れる（プロフィールに保存される） */
+  updateMemberAnswers: (entryId: string, answers: AnswerPatch, nameReading?: string):
     Promise<ApiResponse<{ answers: Answers; missing: string[]; points: number | null }>> =>
-    apiClient.put(`/api/v1/roster-entries/${entryId}/answers`, { answers }),
+    apiClient.put(`/api/v1/roster-entries/${entryId}/answers`, { answers, name_reading: nameReading }),
 
   list: (tournamentId: string): Promise<ApiResponse<ParticipantList>> =>
     apiClient.get(`${t(tournamentId)}/participants`),

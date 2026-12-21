@@ -167,7 +167,7 @@ test("申請の後: チームの回答と未回答、直せるときは「回答
   expect(html).toContain("回答する");
 });
 
-test("名簿の承諾: 参加済みの行に自分の回答と点数が出る。運営の欄は公開のものだけ", () => {
+test("参加する大会: 名簿の行に自分の回答と点数が出る。運営の欄は公開のものだけ。承認・辞退は無い", () => {
   const row = {
     id: "e1", tournament_id: "t1", registration_id: "r1", team_id: "tm1", player_id: "p1", default_slot: "starter",
     status: "accepted", invited_at: "2026-12-15T00:00:00Z", responded_at: null, removed_at: null, reason: null,
@@ -176,10 +176,11 @@ test("名簿の承諾: 参加済みの行に自分の回答と点数が出る。
     answers: { q_0000000c: "Diamond 1", q_0000000d: "https://twitch.tv/a" }, missing: [], points: 6,
   };
   const html = render(<RosterInvitationsPage />, [[["rosters", "my-invitations"], [row]], [["players", "me"], null]]);
-  expect(html).toContain("参加を承認済み");
+  expect(html).not.toMatch(/参加を承認|辞退|取り下げ/);
+  expect(html).toContain("未回答: 選手名の読み方");  // 読み方が要る大会で、プロフィールに読み方が無い
   expect(html).toContain("Diamond 1");
   expect(html).toContain("https://twitch.tv/a");
-  expect(html).toContain("回答を直す");
+  expect(html).toContain("回答する");
   expect(html).toContain("ポイント");
   expect(html).not.toContain("ランク確認済み");
 });

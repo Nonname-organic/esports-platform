@@ -1,4 +1,4 @@
-"""RC4 第 2 段の API: 大会の名簿、名簿への参加の承認、大会の方式の切り替え、出場の異議。"""
+"""RC4 第 2 段の API: 大会の名簿、大会の方式の切り替え、出場の異議。名簿は載せた時点で参加（本人の承認は無い）。"""
 import uuid
 from typing import Any
 
@@ -69,44 +69,26 @@ async def my_roster_invitations(db: DBSession, cache: Cache, current_user: Curre
 
 
 def _my_answers(t, e) -> dict[str, Any]:
-    """034: 承諾の画面で答える選手への質問と、自分の回答（運営の欄は公開のものだけ）。"""
+    """034: 選手が答える質問と、自分の回答（運営の欄は公開のものだけ）。"""
     form = ef.visible_form(t.entry_form, staff=False)
     return {"form": {"require_reading": form.get("require_reading", False),
                      "questions": ef.questions(form, "member"), "rank_points": form.get("rank_points")},
             "answers": ef.visible_answers(t.entry_form, "member", e.answers, staff=False),
-            "missing": ef.missing(t.entry_form, "member", e.answers) if e.status == "accepted" else [],
+            "missing": ef.missing(t.entry_form, "member", e.answers),
             "points": ef.points_of(t.entry_form, e.answers)}
-
-
-class RosterRespondBody(BaseModel):
-    """承諾のときだけ使う。選手への質問の回答と、選手名の読み方（プロフィールに保存する）。"""
-    answers: dict[str, Any] = Field(default_factory=dict)
-    name_reading: str | None = Field(default=None, max_length=100)
 
 
 class AnswersBody(BaseModel):
     answers: dict[str, Any] = Field(default_factory=dict)
-
-
-@router.post("/roster-entries/{entry_id}/{action}", response_model=Response[dict[str, Any]])
-async def respond_roster_entry(entry_id: uuid.UUID, action: str, db: DBSession, cache: Cache,
-                               current_user: CurrentUser, data: RosterRespondBody | None = None):
-    """本人だけ: accept（参加を承認）・decline（辞退）・withdraw（固定の前の取り下げ）。"""
-    from app.core.exceptions import ValidationError
-    if action not in ("accept", "decline", "withdraw"):
-        raise ValidationError("accept・decline・withdraw のどれかを指定してください")
-    data = data or RosterRespondBody()
-    entry = await RosterService(db, cache).respond(entry_id, action, current_user, answers=data.answers,
-                                                   name_reading=data.name_reading)
-    return Response(data=_entry(entry))
+    name_reading: str | None = Field(default=None, max_length=100)  # 本人だけ。プロフィールに残す
 
 
 @router.put("/roster-entries/{entry_id}/answers", response_model=Response[dict[str, Any]])
 async def put_member_answers(entry_id: uuid.UUID, data: AnswersBody, db: DBSession, cache: Cache,
                              current_user: CurrentUser):
     """選手への質問の回答を直す。本人は名簿の固定まで、`registrations` のスタッフはいつでも。"""
-    return Response(data=await ParticipantService(db, cache).update_member_answers(entry_id, data.answers,
-                                                                                   current_user))
+    return Response(data=await ParticipantService(db, cache).update_member_answers(
+        entry_id, data.answers, current_user, name_reading=data.name_reading))
 
 
 @router.post("/tournaments/{tournament_id}/roster-mode", response_model=Response[dict[str, Any]])

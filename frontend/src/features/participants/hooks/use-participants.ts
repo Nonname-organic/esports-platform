@@ -59,9 +59,13 @@ export function useUpdateTeamAnswers(tournamentId: string) {
 
 export function useUpdateMemberAnswers() {
   const refresh = useRefreshAnswers();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ entryId, answers }: { entryId: string; answers: AnswerPatch }) =>
-      participantsApi.updateMemberAnswers(entryId, answers),
-    onSuccess: refresh,
+    mutationFn: ({ entryId, answers, nameReading }: { entryId: string; answers: AnswerPatch; nameReading?: string }) =>
+      participantsApi.updateMemberAnswers(entryId, answers, nameReading),
+    onSuccess: () => {
+      refresh();
+      qc.invalidateQueries({ queryKey: ["players", "me"] });
+    },
   });
 }
