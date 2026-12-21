@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Loader2 } from "lucide-react";
+import { ClipboardList, Loader2, ChevronLeft } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyRosterInvitations, useRespondRoster } from "@/features/rosters/hooks/use-rosters";
@@ -35,6 +35,9 @@ export default function RosterInvitationsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      <Link href="/settings" className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-white">
+        <ChevronLeft className="h-3.5 w-3.5" /> ユーザー設定に戻る
+      </Link>
       <div className="mb-6 flex items-center gap-3">
         <div className="rounded-xl bg-brand-500/10 p-2.5">
           <ClipboardList className="h-6 w-6 text-brand-400" />

@@ -198,7 +198,7 @@ export default function SettingsPage() {
       {/* RC4: 所属と大会の名簿は、本人の承諾で決まる */}
       {[
         { href: "/settings/memberships", icon: ShieldCheck, title: "所属の確認", note: "本人未確認の所属の確認・否認" },
-        { href: "/teams/invitations", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
+        { href: "/teams/invitations?from=settings", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
         { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "大会の名簿への参加", note: "名簿に載せられた大会への返事" },
       ].map(({ href, icon: Icon, title, note }) => (
         <Link key={href} href={href}
