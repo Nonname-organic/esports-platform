@@ -1,7 +1,8 @@
 "use client";
 
-import { use } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Mail, Loader2, Check, X, ChevronLeft } from "lucide-react";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyTeamInvitations, useRespondInvitation } from "@/features/teams/hooks/use-teams";
@@ -10,10 +11,18 @@ const ROLE_LABEL: Record<string, string> = {
   captain: "キャプテン", player: "プレイヤー", substitute: "補欠", coach: "コーチ", analyst: "アナリスト",
 };
 
+/** ユーザー設定からもマイチームからも開くので、来たほうへ戻す */
+function BackLink() {
+  const fromSettings = useSearchParams().get("from") === "settings";
+  return (
+    <Link href={fromSettings ? "/settings" : "/teams"} className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-white">
+      <ChevronLeft className="h-3.5 w-3.5" /> {fromSettings ? "ユーザー設定に戻る" : "マイチームに戻る"}
+    </Link>
+  );
+}
+
 /** 届いたチームへの招待。承認したときだけチームのメンバーになる（RC4） */
-export default function TeamInvitationsPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  // ユーザー設定からもマイチームからも開くので、来たほうへ戻す
-  const fromSettings = use(searchParams).from === "settings";
+export default function TeamInvitationsPage() {
   const { ready, authed } = useRequireAuth();
   const { data: invitations, isLoading } = useMyTeamInvitations(ready && authed);
   const respond = useRespondInvitation();
@@ -22,9 +31,7 @@ export default function TeamInvitationsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <Link href={fromSettings ? "/settings" : "/teams"} className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-white">
-        <ChevronLeft className="h-3.5 w-3.5" /> {fromSettings ? "ユーザー設定に戻る" : "マイチームに戻る"}
-      </Link>
+      <Suspense><BackLink /></Suspense>
       <div className="mb-6 flex items-center gap-3">
         <div className="rounded-xl bg-brand-500/10 p-2.5">
           <Mail className="h-6 w-6 text-brand-400" />
