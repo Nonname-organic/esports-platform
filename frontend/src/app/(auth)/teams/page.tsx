@@ -4,11 +4,15 @@ import Link from "next/link";
 import { Plus, Shield, Users, UserPlus } from "lucide-react";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyTeams } from "@/features/teams/hooks/use-teams";
+import { useAuthStore } from "@/store/auth-store";
 import { cn, getGameColor } from "@/lib/utils";
 
 export default function MyTeamsPage() {
   const { ready, authed } = useRequireAuth();
   const { data: teams, isLoading } = useMyTeams();
+  const user = useAuthStore((s) => s.user);
+  // メンバー管理の画面と同じく、操作できるのはオーナーと管理者だけ
+  const owns = (ownerId: string) => String(ownerId) === String(user?.id);
 
   if (!ready || !authed) return null;
 
@@ -84,7 +88,7 @@ export default function MyTeamsPage() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {team.owner_id ? "オーナー" : "メンバー"}
+                  {owns(team.owner_id) ? "オーナー" : "メンバー"}
                 </p>
               </div>
 
@@ -96,6 +100,7 @@ export default function MyTeamsPage() {
                 >
                   公開ページ
                 </Link>
+                {(owns(team.owner_id) || user?.role === "admin") && (<>
                 <Link
                   href={`/scout/lfp/new`}
                   className="flex items-center gap-1 rounded-lg border border-green-500/30 px-3 py-1.5 text-xs font-semibold text-green-400 hover:bg-green-500/10 transition-colors"
@@ -108,6 +113,7 @@ export default function MyTeamsPage() {
                 >
                   メンバー管理
                 </Link>
+                </>)}
               </div>
             </div>
           ))}
