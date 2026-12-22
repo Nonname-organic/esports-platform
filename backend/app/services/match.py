@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import boto3
 from sqlalchemy import ColumnElement, delete, func, or_, select, true, update
@@ -72,6 +72,17 @@ async def lock_match(db: AsyncSession, match_id: uuid.UUID) -> Match | None:
         select(Match).where(Match.id == match_id).with_for_update()
         .execution_options(populate_existing=True)
     )).scalar_one_or_none()
+
+
+def own_end_time(t: datetime | None, ends: list[datetime]) -> datetime | None:
+    """マップの終了時刻。ほかのマップと 10 分以内に並ぶ時刻は返さない。
+
+    試合のあとにまとめて入力すると、保存した時刻が並ぶだけでマップの終了時刻ではない
+    （1 マップは 10 分では終わらない。以前の結果送信は全マップに同じ時刻を入れていた）。
+    """
+    if t is None or sum(abs(o - t) < timedelta(minutes=10) for o in ends) > 1:
+        return None
+    return t
 
 
 class MatchService:
@@ -902,7 +913,7 @@ class MatchService:
                     team2_score=g.team2_score,
                     winner_id=str(g.winner_id) if g.winner_id else None,
                     duration_seconds=g.duration_seconds,
-                    ended_at=g.ended_at,
+                    ended_at=own_end_time(g.ended_at, [x.ended_at for x in match.games if x.ended_at]),
                     player_stats=[
                         PlayerStatsResponse(
                             player_id=str(ps.player_id),
