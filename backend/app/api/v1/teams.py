@@ -105,9 +105,18 @@ def _team_summary(team) -> TeamSummarySchema:
 @router.get("/mine", response_model=Response[list[TeamSummarySchema]])
 async def list_my_teams(db: DBSession, cache: Cache, current_user: CurrentUser):
     """ログインユーザーが所有またはメンバーとして参加しているチーム一覧"""
+    from sqlalchemy import select
+    from app.models.player import Player
+    from app.models.team import TeamMember
     service = TeamService(db, cache)
     teams = await service.get_my_teams(current_user.id)
-    return Response(data=[_team_summary(t) for t in teams], meta=None)
+    roles = dict((await db.execute(
+        select(TeamMember.team_id, TeamMember.role).join(Player, Player.id == TeamMember.player_id)
+        .where(Player.user_id == current_user.id, TeamMember.left_at.is_(None),
+               TeamMember.team_id.in_([t.id for t in teams]))
+    )).all()) if teams else {}
+    return Response(data=[_team_summary(t).model_copy(update={
+        "my_role": roles[t.id].value if t.id in roles else None}) for t in teams], meta=None)
 
 
 # ── スポンサー（機能⑦） ──────────────────────────────────────────────────────

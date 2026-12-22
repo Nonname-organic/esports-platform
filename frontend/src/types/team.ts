@@ -5,6 +5,8 @@ export type TeamRole = "player" | "coach" | "analyst" | "manager" | "substitute"
 export interface Team {
   id: string;
   owner_id: string;
+  /** マイチーム（/teams/mine）だけ: 自分のチーム内のロール（オーナーだけで所属が無ければ null） */
+  my_role?: string | null;
   name: string;
   /** チーム名の読み方（公開。034） */
   name_reading?: string | null;

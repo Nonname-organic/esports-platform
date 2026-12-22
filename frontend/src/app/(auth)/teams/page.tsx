@@ -7,6 +7,16 @@ import { useMyTeams } from "@/features/teams/hooks/use-teams";
 import { useAuthStore } from "@/store/auth-store";
 import { cn, getGameColor } from "@/lib/utils";
 
+const ROLE_LABEL: Record<string, string> = {
+  captain: "キャプテン", player: "プレイヤー", substitute: "補欠", coach: "コーチ", analyst: "アナリスト",
+};
+
+/** 自分の立場: オーナーとチーム内のロール（両方あれば並べる） */
+function myPosition(isOwner: boolean, role?: string | null): string {
+  const parts = [isOwner && "オーナー", role && (ROLE_LABEL[role] ?? role)].filter(Boolean);
+  return parts.length ? parts.join("・") : "メンバー";
+}
+
 export default function MyTeamsPage() {
   const { ready, authed } = useRequireAuth();
   const { data: teams, isLoading } = useMyTeams();
@@ -88,7 +98,7 @@ export default function MyTeamsPage() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {owns(team.owner_id) ? "オーナー" : "メンバー"}
+                  {myPosition(owns(team.owner_id), team.my_role)}
                 </p>
               </div>
 

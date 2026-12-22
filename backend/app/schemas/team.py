@@ -43,6 +43,8 @@ class TeamSummarySchema(BaseModel):
     owner_id: uuid.UUID
     is_active: bool
     created_at: datetime
+    # マイチーム（/teams/mine）だけ: ログインユーザーのチーム内のロール（オーナーだけで所属が無ければ None）
+    my_role: Optional[str] = None
 
     model_config = {"from_attributes": True}
 
