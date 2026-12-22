@@ -26,13 +26,15 @@ def is_configured() -> bool:
     return bool(settings.SMTP_HOST)
 
 
-def _send_sync(to: str, subject: str, body: str) -> None:
+def _send_sync(to: str, subject: str, body: str, reply_to: str | None = None) -> None:
     message = MIMEText(body, "plain", "utf-8")
     message["Subject"] = Header(subject, "utf-8")
     message["From"] = formataddr(
         (str(Header(settings.MAIL_FROM_NAME, "utf-8")), settings.MAIL_FROM)
     )
     message["To"] = to
+    if reply_to:
+        message["Reply-To"] = reply_to
 
     if settings.SMTP_SSL:
         server: smtplib.SMTP = smtplib.SMTP_SSL(
@@ -50,7 +52,7 @@ def _send_sync(to: str, subject: str, body: str) -> None:
         server.quit()
 
 
-async def send_email(to: str, subject: str, body: str) -> bool:
+async def send_email(to: str, subject: str, body: str, reply_to: str | None = None) -> bool:
     """メールを1通送る。失敗しても例外は投げず False を返す。
 
     リセット要求のレスポンスは送信可否に関わらず同じにする必要がある
@@ -65,7 +67,7 @@ async def send_email(to: str, subject: str, body: str) -> bool:
         logger.debug("未送信メール本文:\n%s", body)
         return False
     try:
-        await run_in_threadpool(_send_sync, to, subject, body)
+        await run_in_threadpool(_send_sync, to, subject, body, reply_to)
         return True
     except Exception as exc:  # noqa: BLE001 - 送信失敗は呼び出し元の処理を止めない
         # 例外の文面（SMTPRecipientsRefused 等）には宛先アドレスが入るため、種類だけ残す

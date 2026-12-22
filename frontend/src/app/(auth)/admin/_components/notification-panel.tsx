@@ -73,7 +73,7 @@ function NotificationItem({ notification }: { notification: AdminNotification })
 
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-white">{notification.title}</p>
-        <p className="mt-0.5 text-xs text-slate-400 leading-relaxed">{notification.message}</p>
+        <p className="mt-0.5 whitespace-pre-line break-words text-xs text-slate-400 leading-relaxed">{notification.message}</p>
         <div className="mt-1.5 flex items-center gap-2">
           <span className="text-[10px] text-slate-600">{timeAgo}</span>
           {notification.action_url && (

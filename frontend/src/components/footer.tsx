@@ -28,6 +28,9 @@ export function Footer() {
             <Link href="/tournaments" className="text-slate-400 transition-colors hover:text-white">
               大会一覧
             </Link>
+            <Link href="/contact" className="text-slate-400 transition-colors hover:text-white">
+              お問い合わせ
+            </Link>
           </nav>
         </div>
 

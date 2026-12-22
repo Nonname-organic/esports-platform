@@ -33,10 +33,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         "/auth/forgot-password": 5,
         "/auth/reset-password": 5,
         "/auth/refresh": 20,
+        # お問い合わせは 1 件ごとにメールを送る。送り先の受信箱を埋められないよう絞る
+        "/inquiries": 3,
     }
 
     # 総当たりの的になる認証系は、ヘッダに何が付いていても常に IP で数える
-    IP_ONLY_SUFFIXES = ("/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password")
+    IP_ONLY_SUFFIXES = ("/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password",
+                        "/inquiries")
 
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path

@@ -152,6 +152,8 @@ class Settings(BaseSettings):
     SMTP_SSL: bool = False  # True: SMTPS(465) / False: STARTTLS(587)
     MAIL_FROM: str = "noreply@localhost"
     MAIL_FROM_NAME: str = "AXELIA"
+    # お問い合わせフォームの送り先（返信先は送った人のアドレスにする）
+    INQUIRY_TO: str = "info@axelia-esports.jp"
     # リセットリンクの基点URL（フロントの公開URL）
     FRONTEND_BASE_URL: str = "http://localhost"
 

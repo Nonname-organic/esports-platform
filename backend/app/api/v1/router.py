@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
-    activity, admin, analytics, auth, bot, discord, home, lfp, lft, matches, memberships, notifications, participants, players, rosters,
+    activity, admin, analytics, auth, bot, discord, home, inquiries, lfp, lft, matches, memberships, notifications, participants, players, rosters,
     rankings, riot, scout, search, seasons, stats, tags, teams, tournament_staff, tournaments, upload,
 )
 
@@ -33,3 +33,4 @@ api_router.include_router(stats.router)
 api_router.include_router(activity.router)
 api_router.include_router(seasons.router)
 api_router.include_router(home.router)
+api_router.include_router(inquiries.router)
