@@ -75,20 +75,20 @@ export default async function BracketPage({ params }: Props) {
     <div className="mx-auto max-w-full px-4 py-8">
       {/* パンくずリスト */}
       <nav className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/tournaments" className="hover:text-white">
+        <Link href="/tournaments" className="shrink-0 whitespace-nowrap hover:text-white">
           大会一覧
         </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={`/tournaments/${id}`} className="hover:text-white">
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+        <Link href={`/tournaments/${id}`} className="min-w-0 truncate hover:text-white">
           {tournamentName}
         </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="text-white">ブラケット</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+        <span className="shrink-0 whitespace-nowrap text-white">ブラケット</span>
       </nav>
 
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-black text-white">{tournamentName}</h1>
-        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-400">
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <h1 className="min-w-0 break-words text-2xl font-black text-white">{tournamentName}</h1>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-400">
           30秒ごとに自動更新
         </span>
       </div>

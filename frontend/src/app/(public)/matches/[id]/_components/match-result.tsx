@@ -110,7 +110,7 @@ export function MatchResult({ match }: MatchResultProps) {
             </p>
           </div>
           <div className="text-center">
-            <p className="text-4xl font-black tabular-nums text-white">
+            <p className="whitespace-nowrap text-4xl font-black tabular-nums text-white">
               {t1Wins} : {t2Wins}
             </p>
             <p className="text-xs text-slate-500 mt-1">{match.format}</p>

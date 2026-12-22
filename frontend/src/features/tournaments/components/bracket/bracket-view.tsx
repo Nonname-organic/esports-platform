@@ -210,15 +210,15 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
   return (
     <div className={cn("relative flex flex-col", className)}>
       {/* ── ズームコントロール ── */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="text-xs text-slate-500">
             {bracket.format === "double_elimination" ? "ダブルエリミネーション" : "シングルエリミネーション"}
           </span>
-          <span className="text-xs text-slate-600">•</span>
-          <span className="text-xs text-slate-500">Ctrl+スクロールでズーム</span>
+          <span className="hidden text-xs text-slate-600 sm:inline">•</span>
+          <span className="hidden text-xs text-slate-500 sm:inline">Ctrl+スクロールでズーム</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {([
             [false, "PNG（透過）", "背景を透過したPNGとして保存します（配信のオーバーレイ向け）"],
             [true, "PNG（背景あり）", "主催者の背景画像（無ければ画面と同じ地の色）を敷いたPNGとして保存します"],
@@ -227,7 +227,7 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
               key={label}
               onClick={() => exportPng(withBackground)}
               disabled={exporting}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
               title={hint}
             >
               <Download className="h-3.5 w-3.5" />

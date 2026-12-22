@@ -322,7 +322,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
     <div className="mx-auto max-w-4xl px-4 py-8">
       {/* パンくず */}
       <nav className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/dashboard" className="hover:text-white transition-colors">ダッシュボード</Link>
+        <Link href="/dashboard" className="shrink-0 whitespace-nowrap hover:text-white transition-colors">ダッシュボード</Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="truncate text-white">{tournament.name}</span>
       </nav>
