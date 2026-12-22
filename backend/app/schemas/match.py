@@ -92,6 +92,7 @@ class MatchGameResponse(BaseModel):
     team2_score: int
     winner_id: str | None
     duration_seconds: int | None
+    ended_at: datetime | None = None  # マップの勝敗が決まった時刻（記録が無い古いマップは None）
     player_stats: list[PlayerStatsResponse]
 
     model_config = {"from_attributes": True}

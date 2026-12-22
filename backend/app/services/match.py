@@ -517,7 +517,6 @@ class MatchService:
                         winner_id=game_stat.winner_id,
                         side_first_team1=game_stat.side_first_team1,
                         duration_seconds=game_stat.duration_seconds,
-                        ended_at=datetime.now(timezone.utc),
                     )
                     if game_stat.player_stats:
                         # 再開後の登録し直しや、マップごとに保存済みの成績と重ならないよう置き換える
@@ -903,6 +902,7 @@ class MatchService:
                     team2_score=g.team2_score,
                     winner_id=str(g.winner_id) if g.winner_id else None,
                     duration_seconds=g.duration_seconds,
+                    ended_at=g.ended_at,
                     player_stats=[
                         PlayerStatsResponse(
                             player_id=str(ps.player_id),
