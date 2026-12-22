@@ -63,7 +63,7 @@ export function TimelineTab({ match }: TimelineTabProps) {
       id: "ended",
       time: match.ended_at,
       label: "試合終了",
-      detail: winner ? `${winner.name} 優勝 (${Math.max(t1Wins, t2Wins)}-${Math.min(t1Wins, t2Wins)})` : "試合終了",
+      detail: winner ? `${winner.name} 勝利 (${Math.max(t1Wins, t2Wins)}-${Math.min(t1Wins, t2Wins)})` : "試合終了",
       icon: Square,
       color: "text-brand-400 bg-brand-400/10",
     });
