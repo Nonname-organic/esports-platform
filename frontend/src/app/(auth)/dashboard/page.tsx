@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
 import { StaffDashboardSection } from "@/features/tournament-staff/components/staff-dashboard";
+import { StatusChangeConfirm } from "@/features/tournaments/components/status-change-confirm";
 import { useAuthStore } from "@/store/auth-store";
 import { cn, formatDate, getGameColor, getStatusColor, getStatusLabel } from "@/lib/utils";
 import type { TournamentDetail, TournamentStatus } from "@/types/tournament";
@@ -26,7 +27,7 @@ function TournamentCard({
   tournament, onStatusChange,
 }: {
   tournament: TournamentDetail;
-  onStatusChange: (id: string, status: TournamentStatus) => void;
+  onStatusChange: (tournament: TournamentDetail, status: TournamentStatus) => void;
 }) {
   const next = STATUS_NEXT[tournament.status as TournamentStatus];
   const fillPct = tournament.max_teams > 0
@@ -70,7 +71,7 @@ function TournamentCard({
           </Link>
           {next && (
             <button
-              onClick={() => onStatusChange(String(tournament.id), next.next)}
+              onClick={() => onStatusChange(tournament, next.next)}
               className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-brand-500/10 py-2 text-xs font-semibold text-brand-400 hover:bg-brand-500/20 transition-colors"
             >
               <PlayCircle className="h-3.5 w-3.5" />{next.label}
@@ -89,6 +90,7 @@ export default function DashboardPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<TournamentStatus | "all">("all");
+  const [closing, setClosing] = useState<TournamentDetail | null>(null);
 
   const isOrganizer = hasRole("organizer", "admin");
 
@@ -102,7 +104,18 @@ export default function DashboardPage() {
   const changeStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: TournamentStatus }) =>
       tournamentApi.changeStatus(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tournaments", "mine"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tournaments", "mine"] });
+      setClosing(null);
+    },
+  });
+
+  // 受付終了は当落が決まる（抽選なら抽選を実行する）ので、管理画面と同じ確認を挟む。件数は申請一覧から出す
+  const closingRegs = useQuery({
+    queryKey: ["tournament-registrations", String(closing?.id)],
+    queryFn: () => tournamentApi.listRegistrations(String(closing!.id)),
+    select: (res) => res.data,
+    enabled: !!closing,
   });
 
   const tournaments = data ?? [];
@@ -205,11 +218,24 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((t) => (
             <TournamentCard key={String(t.id)} tournament={t}
-              onStatusChange={(id, status) => changeStatus.mutate({ id, status })} />
+              onStatusChange={(t, status) => status === "registration_closed"
+                ? setClosing(t)
+                : changeStatus.mutate({ id: String(t.id), status })} />
           ))}
         </div>
       )}
       </>)}
+
+      {closing && (closingRegs.isSuccess || closingRegs.isError) && (
+        <StatusChangeConfirm
+          target="registration_closed"
+          tournament={closing}
+          registrations={closingRegs.data ?? []}
+          busy={changeStatus.isPending}
+          onConfirm={() => changeStatus.mutate({ id: String(closing.id), status: "registration_closed" })}
+          onCancel={() => setClosing(null)}
+        />
+      )}
     </div>
   );
 }
