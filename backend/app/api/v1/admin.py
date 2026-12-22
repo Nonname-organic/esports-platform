@@ -33,7 +33,7 @@ async def get_audit_log(
 ):
     """全体監査ログ（Admin限定 / ADR-0012）。"""
     items = await AuditService(db).list(
-        entity_type=entity_type, action=action, limit=limit, offset=offset,
+        entity_type=entity_type, action=action, limit=limit, offset=offset, include_ip=True,
     )
     return Response(data=items, meta=None)
 
