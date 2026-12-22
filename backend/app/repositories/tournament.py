@@ -1,6 +1,7 @@
 import uuid
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from typing import Literal
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +15,7 @@ from app.models.tournament import (
     Tournament,
     TournamentRegistration,
 )
-from app.repositories.base import BaseRepository
+from app.repositories.base import BaseRepository, like_contains
 
 
 def publicly_listed() -> ColumnElement[bool]:
@@ -28,6 +29,19 @@ def publicly_listed() -> ColumnElement[bool]:
         Tournament.visibility == "public",
         Tournament.status != TournamentStatus.DRAFT,
     )
+
+
+# 大会一覧の並び順。値は画面（tournament-api.ts の TournamentSortOrder）と同じ
+TournamentSort = Literal["start_at_asc", "start_at_desc", "created_at_desc"]
+
+
+def _after(key, value, ref_id: uuid.UUID, desc: bool) -> ColumnElement[bool]:
+    """(key, id) の並びで、基準の行より後ろに来る行。key が NULL の行は最後（NULLS LAST）。"""
+    later_id = Tournament.id < ref_id if desc else Tournament.id > ref_id
+    if value is None:
+        return and_(key.is_(None), later_id)
+    later_key = key < value if desc else key > value
+    return or_(later_key, and_(key == value, later_id), key.is_(None))
 
 
 class TournamentRepository(BaseRepository[Tournament]):
@@ -50,14 +64,22 @@ class TournamentRepository(BaseRepository[Tournament]):
         cursor: uuid.UUID | None = None,
         from_at: datetime | None = None,
         to_at: datetime | None = None,
+        q: str | None = None,
+        sort: TournamentSort = "start_at_desc",
     ) -> tuple[list[Tournament], bool]:
         filters = [publicly_listed()]
         if game:
             filters.append(Tournament.game == game)
         if status:
             filters.append(Tournament.status == status)
-        if cursor:
-            filters.append(Tournament.id < cursor)
+        if q:
+            filters.append(Tournament.name.ilike(like_contains(q)))
+        # 開催日が未定（NULL）の大会はどちらの向きでも最後。値が同じ大会は id の順で決める
+        key = Tournament.created_at if sort == "created_at_desc" else Tournament.start_at
+        desc = sort != "start_at_asc"
+        # cursor は前のページの最後の大会。その大会の並び順の値から続きを取る
+        if cursor and (ref := await self.get_by_id(cursor)):
+            filters.append(_after(key, getattr(ref, key.key), ref.id, desc))
         # 期間（月）で絞り込み: 受付期間 or 開催期間 が [from_at, to_at) と重なる大会
         if from_at and to_at:
             reg_overlap = and_(
@@ -73,7 +95,10 @@ class TournamentRepository(BaseRepository[Tournament]):
         stmt = (
             select(Tournament)
             .where(and_(*filters))
-            .order_by(Tournament.start_at.desc().nullslast(), Tournament.id.desc())
+            .order_by(
+                (key.desc() if desc else key.asc()).nullslast(),
+                Tournament.id.desc() if desc else Tournament.id.asc(),
+            )
             .limit(limit + 1)
         )
         result = await self._db.execute(stmt)

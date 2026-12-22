@@ -15,14 +15,9 @@ from app.models.match import Match
 from app.models.player import Player
 from app.models.team import Team
 from app.models.tournament import Tournament
+from app.repositories.base import like_contains
 from app.repositories.tournament import publicly_listed
 from app.search.base import SearchHit
-
-
-def _like(q: str) -> str:
-    # ILIKE のワイルドカードをエスケープ
-    esc = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{esc}%"
 
 
 class TeamSearchProvider:
@@ -33,7 +28,7 @@ class TeamSearchProvider:
         rows = (await db.execute(
             select(Team, sim.label("score"))
             .where(Team.is_active == True,
-                   or_(Team.name.ilike(_like(q)), Team.tag.ilike(_like(q))))
+                   or_(Team.name.ilike(like_contains(q)), Team.tag.ilike(like_contains(q))))
             .order_by(sim.desc())
             .limit(limit)
         )).all()
@@ -50,7 +45,7 @@ class PlayerSearchProvider:
         sim = func.similarity(Player.in_game_name, q)
         rows = (await db.execute(
             select(Player, sim.label("score"))
-            .where(Player.in_game_name.ilike(_like(q)))
+            .where(Player.in_game_name.ilike(like_contains(q)))
             .order_by(sim.desc())
             .limit(limit)
         )).all()
@@ -68,7 +63,7 @@ class TournamentSearchProvider:
         sim = func.similarity(Tournament.name, q)
         rows = (await db.execute(
             select(Tournament, sim.label("score"))
-            .where(publicly_listed(), Tournament.name.ilike(_like(q)))
+            .where(publicly_listed(), Tournament.name.ilike(like_contains(q)))
             .order_by(sim.desc())
             .limit(limit)
         )).all()
@@ -92,7 +87,7 @@ class MatchSearchProvider:
             .outerjoin(T1, T1.id == Match.team1_id)
             .outerjoin(T2, T2.id == Match.team2_id)
             .where(publicly_listed(),
-                   or_(T1.name.ilike(_like(q)), T2.name.ilike(_like(q))))
+                   or_(T1.name.ilike(like_contains(q)), T2.name.ilike(like_contains(q))))
             .order_by(Match.created_at.desc())
             .limit(limit)
         )).all()

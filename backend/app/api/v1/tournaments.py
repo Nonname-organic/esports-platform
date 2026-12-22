@@ -13,6 +13,7 @@ from app.core.exceptions import BusinessRuleError, ForbiddenError, NotFoundError
 from app.core.storage import sign_attachments, resign_stored_url
 from app.models.enums import GameType, RegistrationStatus, TournamentStatus
 from app.models.tournament import Tournament
+from app.repositories.tournament import TournamentSort
 from app.schemas.common import ListResponse, Meta, Response
 from app.schemas.rules import ApplyTemplateRequest, RulesDocRequest
 from app.schemas.tournament import (
@@ -113,6 +114,12 @@ async def list_tournaments(
     cursor: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     month: str | None = Query(default=None, description="YYYY-MM。指定月に受付/開催する大会のみ"),
+    q: str | None = Query(default=None, max_length=100, description="大会名の部分一致（大文字・小文字は区別しない）"),
+    # 省略時は従来どおり開催日の新しい順（並び順を送らない呼び出し元の結果を変えないため）
+    sort: TournamentSort = Query(
+        default="start_at_desc",
+        description="start_at_asc=開催日が近い順 / start_at_desc=開催日が遠い順 / created_at_desc=作成日が新しい順",
+    ),
 ):
     from_at = to_at = None
     if month:
@@ -125,7 +132,8 @@ async def list_tournaments(
 
     service = TournamentService(db, cache)
     tournaments, has_next = await service._repo.list_by_game_status(
-        game=game, status=status, limit=limit, cursor=cursor, from_at=from_at, to_at=to_at
+        game=game, status=status, limit=limit, cursor=cursor, from_at=from_at, to_at=to_at,
+        q=(q or "").strip() or None, sort=sort,
     )
 
     items = []
