@@ -11,7 +11,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.redis import RedisCache
-from app.models.enums import MemberRole
+from app.models.enums import MemberRole, UserRole
 from app.models.player import Player
 from app.models.team import Team, TeamMember
 from app.models.user import User
@@ -69,9 +69,10 @@ class TeamService:
         return await self._repo.list_my_teams(user_id)
 
     async def get_audit(self, team_id: uuid.UUID, current_user: User, *, limit: int = 50, offset: int = 0) -> list[dict]:
-        """チーム監査ログ（owner/captain/Admin のみ / ADR-0012）。"""
-        team = await self.get_team(team_id)
-        await self._require_owner_or_captain(team, current_user)
+        """チーム監査ログ。見られるのは管理者と主催者だけ（チームのオーナー・メンバーには見せない）。"""
+        await self.get_team(team_id)
+        if current_user.role not in (UserRole.ADMIN, UserRole.ORGANIZER):
+            raise ForbiddenError("ログを見られるのは管理者と主催者だけです")
         from app.services.audit_service import AuditService
         return await AuditService(self._db).list(
             entity_type="team", entity_id=team_id, limit=limit, offset=offset,

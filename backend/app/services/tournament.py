@@ -58,7 +58,8 @@ from app.services import tournament_staff as staff
 
 
 def _is_scalar(v) -> bool:
-    return isinstance(v, (str, int, float, bool)) or v is None or hasattr(v, "value")
+    # 日時も残す（ログに「開始日時: 前 → 後」を出すため）
+    return isinstance(v, (str, int, float, bool, datetime)) or v is None or hasattr(v, "value")
 
 
 def _scalar(v):

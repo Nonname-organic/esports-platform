@@ -3,44 +3,8 @@
 import { History, User as UserIcon } from "lucide-react";
 import type { AuditLogItem } from "@/features/audit/api/audit-api";
 
-// action(type) → 日本語ラベル（未定義は type をそのまま表示）
-const ACTION_LABEL: Record<string, string> = {
-  "team.created": "チーム作成",
-  "team.updated": "チーム編集",
-  "team.member.added": "メンバー追加",
-  "team.member.removed": "メンバー削除",
-  "team.member.role_changed": "ロール変更",
-  "team.owner.changed": "オーナー変更",
-  "tournament.created": "大会作成",
-  "tournament.updated": "大会編集",
-  "tournament.published": "大会公開",
-  "tournament.status.changed": "ステータス変更",
-  "tournament.bracket.generated": "ブラケット生成",
-  "tournament.registration.approved": "参加承認",
-  "tournament.registration.rejected": "参加却下",
-  "tournament.completed": "大会完了",
-  "tournament.staff.invited": "スタッフ招待",
-  "tournament.staff.changed": "スタッフ変更",
-  "tournament.entry_form.updated": "参加の質問の変更",
-  "tournament.answers.updated": "回答の変更",
-  "tournament.participants.exported": "参加者一覧の書き出し",
-};
-
-function diffText(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string | null {
-  if (!before && !after) return null;
-  const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
-  const parts: string[] = [];
-  keys.forEach((k) => {
-    const b = before?.[k];
-    const a = after?.[k];
-    if (JSON.stringify(b) !== JSON.stringify(a)) {
-      parts.push(`${k}: ${b ?? "—"} → ${a ?? "—"}`);
-    }
-  });
-  return parts.length ? parts.join(" / ") : null;
-}
-
-export function AuditLogTable({ items, isLoading }: { items?: AuditLogItem[]; isLoading?: boolean }) {
+// 操作名と内容の日本語はサーバー（audit_text）が付ける。showEntity は全体ログ用（どのチーム・大会の行かを出す）
+export function AuditLogTable({ items, isLoading, showEntity }: { items?: AuditLogItem[]; isLoading?: boolean; showEntity?: boolean }) {
   if (isLoading) {
     return (
       <div className="space-y-2">
@@ -60,7 +24,7 @@ export function AuditLogTable({ items, isLoading }: { items?: AuditLogItem[]; is
     <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
       <ul className="divide-y divide-white/5">
         {items.map((it) => {
-          const diff = diffText(it.before, it.after);
+          const actor = it.actor_label ?? it.actor_name;
           return (
             <li key={it.id} className="flex items-start gap-3 px-4 py-3">
               <div className="mt-0.5 rounded-lg bg-white/5 p-1.5">
@@ -68,15 +32,21 @@ export function AuditLogTable({ items, isLoading }: { items?: AuditLogItem[]; is
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  {showEntity && it.entity_label && (
+                    <span className="text-xs font-semibold text-white">{it.entity_label}</span>
+                  )}
                   <span className="rounded-md bg-brand-500/10 px-2 py-0.5 text-xs font-semibold text-brand-400">
-                    {ACTION_LABEL[it.action] ?? it.action}
+                    {it.action_label ?? it.action}
                   </span>
                   <span className="text-xs text-slate-400">
-                    {it.actor_name ?? (it.actor_type === "system" ? "システム" : it.actor_type === "bot" ? "Bot" : "—")}
+                    {actor ?? (it.actor_type === "system" ? "システム" : it.actor_type === "bot" ? "Bot" : "—")}
+                    {it.actor_name && actor !== it.actor_name && (
+                      <span className="ml-1 text-slate-600">（{it.actor_name}）</span>
+                    )}
                   </span>
                   {it.actor_ip && <span className="text-[10px] text-slate-600">{it.actor_ip}</span>}
                 </div>
-                {diff && <p className="mt-0.5 truncate text-xs text-slate-500">{diff}</p>}
+                {it.summary && <p className="mt-0.5 break-words text-xs text-slate-500">{it.summary}</p>}
               </div>
               <span className="flex-shrink-0 text-xs text-slate-600">
                 {new Date(it.created_at).toLocaleString("ja-JP", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}

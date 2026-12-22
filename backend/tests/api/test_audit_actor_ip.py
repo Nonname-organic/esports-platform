@@ -1,7 +1,7 @@
 """監査ログの IP アドレスは、管理者の全体監査だけに返す回帰テスト。
 
-チームのオーナー・キャプテンと大会の主催者は、自分のチーム・大会の監査ログを読める。
-そこに操作した人（他のメンバーや管理者も含む）の IP アドレスまで返していた。
+チームのログ（管理者と主催者が読める）と大会のログ（その大会の主催者が読める）に、
+操作した人（他のメンバーや管理者も含む）の IP アドレスまで返していた。
 """
 import pytest
 from httpx import AsyncClient
@@ -28,7 +28,8 @@ class TestAuditLogActorIp:
         assert res.status_code == 201, res.text
         team_id = res.json()["data"]["id"]
 
-        res = await client.get(f"/api/v1/teams/{team_id}/audit", headers=_h(owner))
+        org = await f.make_user(db, role=UserRole.ORGANIZER)
+        res = await client.get(f"/api/v1/teams/{team_id}/audit", headers=_h(org))
         assert res.status_code == 200, res.text
         log = res.json()["data"]
         assert [it["action"] for it in log] == ["team.created"]

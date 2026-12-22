@@ -170,7 +170,7 @@ async def get_team_audit(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ):
-    """チーム監査ログ（owner/captain/Admin のみ / ADR-0012）。"""
+    """チーム監査ログ（管理者と主催者のみ / ADR-0012）。"""
     service = TeamService(db, cache)
     items = await service.get_audit(team_id, current_user, limit=limit, offset=offset)
     return Response(data=items, meta=None)

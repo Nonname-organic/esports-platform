@@ -8,6 +8,7 @@ import type { Team, TeamStats } from "@/types/team";
 import type { ApiResponse } from "@/types/tournament";
 import { TeamHeader } from "./_components/team-header";
 import { TeamTabs, type TeamTabId } from "./_components/team-tabs";
+import { TeamLogLink } from "./_components/team-log-link";
 import { OverviewTab } from "./_components/overview-tab";
 import { PlayersTab } from "./_components/players-tab";
 import { MatchesTab } from "./_components/matches-tab";
@@ -103,6 +104,8 @@ export default async function TeamDetailPage({ params, searchParams }: Props) {
 
       {/* ヘッダー */}
       <TeamHeader team={team} stats={stats} />
+
+      <TeamLogLink id={id} />
 
       {/* タブナビゲーション */}
       <TeamTabs activeTab={activeTab} id={id} />
