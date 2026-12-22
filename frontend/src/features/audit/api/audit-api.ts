@@ -7,7 +7,7 @@ export interface AuditLogItem {
   actor_id: string | null;
   actor_name: string | null;
   actor_type: string;
-  actor_ip: string | null;
+  actor_ip?: string | null; // only the admin-wide feed carries it: an IP is personal data
   entity_type: string;
   entity_id: string;
   before: Record<string, unknown> | null;
