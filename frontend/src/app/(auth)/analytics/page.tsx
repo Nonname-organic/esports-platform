@@ -8,7 +8,6 @@ import { TrendSection } from "./_components/trend-section";
 import { MapSection } from "./_components/map-section";
 import { AgentSection } from "./_components/agent-section";
 import { CompositionSection } from "./_components/composition-section";
-import { MapAgentFilter } from "./_components/map-agent-filter";
 import { HeatMapSection } from "./_components/heatmap-section";
 import { RankingsSection } from "./_components/rankings-section";
 import { VetoSection } from "./_components/veto-section";
@@ -81,9 +80,6 @@ export default function AnalyticsDashboardPage() {
             <AgentSection />
           </Suspense>
         </div>
-
-        {/* ── マップ別の構成・ヒートマップの絞り込み ── */}
-        <MapAgentFilter />
 
         {/* ── マップ別の構成 ── */}
         <Suspense fallback={<SectionSkeleton h={64} />}>
