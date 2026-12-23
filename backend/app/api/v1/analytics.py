@@ -101,9 +101,13 @@ async def get_map_compositions(
     tournament_id: uuid.UUID | None = Query(default=None),
     date_from: str | None = Query(default=None),
     date_to: str | None = Query(default=None),
+    agent: str | None = Query(default=None, max_length=32),
 ):
-    """マップごとの構成（5 体の組み合わせ）の使用回数・勝率。多い順に各マップ 5 件まで。"""
-    data = await _dash(db, cache).by_map_composition(game, tournament_id, date_from, date_to)
+    """マップごとの構成（5 体の組み合わせ）の使用回数・勝率。多い順に各マップ 5 件まで。
+
+    agent を渡すと、そのエージェントを含む構成だけを並べる（上位 5 件もその中から選ぶ）。
+    """
+    data = await _dash(db, cache).by_map_composition(game, tournament_id, date_from, date_to, agent=agent)
     return ListResponse(data=data, meta=Meta(total=len(data), has_next=False))
 
 

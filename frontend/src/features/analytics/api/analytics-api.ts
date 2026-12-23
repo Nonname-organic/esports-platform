@@ -78,17 +78,19 @@ export const analyticsApi = {
     return apiClient.get(`/api/v1/analytics/agents?${qs.toString()}`);
   },
 
-  /** マップごとの構成の使用回数 */
+  /** マップごとの構成の使用回数（agent を渡すとそのエージェントを含む構成だけ） */
   mapCompositions: (params: {
     game: GameType;
     tournamentId?: string;
     dateFrom?: string;
     dateTo?: string;
+    agent?: string;
   }): Promise<ListResponse<MapCompositionStat>> => {
     const qs = new URLSearchParams({ game: params.game });
     if (params.tournamentId) qs.set("tournament_id", params.tournamentId);
     if (params.dateFrom) qs.set("date_from", params.dateFrom);
     if (params.dateTo) qs.set("date_to", params.dateTo);
+    if (params.agent) qs.set("agent", params.agent);
     return apiClient.get(`/api/v1/analytics/maps/compositions?${qs.toString()}`);
   },
 

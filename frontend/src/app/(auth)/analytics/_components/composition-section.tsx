@@ -7,14 +7,17 @@ import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function CompositionSection() {
-  const { game, tournamentId, dateFrom, dateTo } = useAnalyticsFilterStore();
+  const { game, tournamentId, dateFrom, dateTo, map, agent } = useAnalyticsFilterStore();
 
-  const { data: maps, isLoading } = useAnalyticsMapCompositions({
+  // エージェントはサーバーで絞る（各マップ上位 5 件の外にある構成も拾うため）。マップは全マップぶん届いているのでここで絞る
+  const { data, isLoading } = useAnalyticsMapCompositions({
     game,
     tournamentId: tournamentId || undefined,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
+    agent: agent || undefined,
   });
+  const maps = (data ?? []).filter((m) => !map || m.map_name === map);
 
   return (
     <section className="rounded-xl border border-white/10 bg-slate-900">
@@ -24,20 +27,24 @@ export function CompositionSection() {
         </div>
         <div>
           <h2 className="text-sm font-bold text-white">マップ別の構成</h2>
-          <p className="text-xs text-slate-500">マップごとに、よく使われた 5 体の組み合わせ（使用回数・勝率）</p>
+          <p className="text-xs text-slate-500">
+            マップごとに、よく使われた 5 体の組み合わせ（使用回数・勝率）{agent && `・${agent} を含むものだけ`}
+          </p>
         </div>
       </div>
 
       <div className="px-5 py-4">
         {isLoading && <div className="h-48 animate-pulse rounded-xl bg-white/5" />}
-        {!isLoading && (maps?.length ?? 0) === 0 && (
+        {!isLoading && maps.length === 0 && (
           <div className="flex h-32 items-center justify-center">
-            <p className="text-sm text-slate-500">構成のデータがありません</p>
+            <p className="text-sm text-slate-500">
+              {map || agent ? "条件に合う構成がありません" : "構成のデータがありません"}
+            </p>
           </div>
         )}
-        {!isLoading && (maps?.length ?? 0) > 0 && (
+        {!isLoading && maps.length > 0 && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {maps!.map((m) => (
+            {maps.map((m) => (
               <div key={m.map_id} className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
                 <div className="mb-3 flex items-baseline justify-between gap-2">
                   <h3 className="text-sm font-bold text-white">{m.map_name}</h3>

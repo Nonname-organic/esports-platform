@@ -258,13 +258,14 @@ class AnalyticsDashboardService:
     async def by_map_composition(
         self, game: GameType, tournament_id: Optional[uuid.UUID] = None,
         date_from: Optional[str] = None, date_to: Optional[str] = None,
-        per_map: int = 5,
+        per_map: int = 5, agent: Optional[str] = None,
     ) -> list[dict]:
         """マップごとに、1 チームが 1 マップで使った 5 体の組み合わせを数える。
 
         5 人ぶんのエージェントがそろったものだけを数える（成績の入れ漏れで 4 体の
         「構成」ができないように）。選手やチームは出さない集計なので、非公開の選手も含める
-        （エージェント統計と同じ）。
+        （エージェント統計と同じ）。agent を渡すと、そのエージェントを含む構成だけを並べ、
+        含む構成が無いマップは出さない。team_games と pick_rate はそのマップ全体を母数にしたまま。
         """
         c = self._match_conds(game, tournament_id, date_from, date_to)
         # shortcut: 選手の成績の行をそのまま読んで Python で組む。行が数十万を超えたら SQL の array_agg に移す
@@ -280,10 +281,10 @@ class AnalyticsDashboardService:
         )).all()
 
         sides: dict[tuple, dict] = {}  # (マップの試合, チーム) ごとの 5 体
-        for map_id, map_name, game_id, winner_id, team_id, agent in rows:
+        for map_id, map_name, game_id, winner_id, team_id, pick in rows:
             side = sides.setdefault((game_id, team_id), {
                 "map": (map_id, map_name), "won": winner_id == team_id, "agents": []})
-            side["agents"].append(agent)
+            side["agents"].append(pick)
 
         maps: dict[tuple, dict] = {}
         for side in sides.values():
@@ -297,7 +298,10 @@ class AnalyticsDashboardService:
 
         out = []
         for (map_id, map_name), m in sorted(maps.items(), key=lambda kv: (-kv[1]["team_games"], kv[0][1])):
-            top = sorted(m["comps"].items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))[:per_map]
+            comps = [kv for kv in m["comps"].items() if agent is None or agent in kv[0]]
+            if not comps:
+                continue
+            top = sorted(comps, key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))[:per_map]
             out.append({
                 "map_id": str(map_id),
                 "map_name": map_name,

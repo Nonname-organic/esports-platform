@@ -10,12 +10,14 @@ function Skeleton() {
 }
 
 export function HeatMapSection() {
-  const { game, tournamentId } = useAnalyticsFilterStore();
+  const { game, tournamentId, map, agent } = useAnalyticsFilterStore();
 
   const { data, isLoading } = useAnalyticsHeatmap({
     game,
     tournamentId: tournamentId || undefined,
   });
+  // マップで絞るとその行だけ、エージェントで絞るとその列だけになる
+  const cells = (data ?? []).filter((c) => (!map || c.map_name === map) && (!agent || c.agent === agent));
 
   return (
     <section className="rounded-xl border border-white/10 bg-slate-900">
@@ -31,13 +33,15 @@ export function HeatMapSection() {
 
       <div className="px-5 py-4">
         {isLoading && <Skeleton />}
-        {!isLoading && (data?.length ?? 0) === 0 && (
+        {!isLoading && cells.length === 0 && (
           <div className="flex h-32 items-center justify-center">
-            <p className="text-sm text-slate-500">ヒートマップデータがありません</p>
+            <p className="text-sm text-slate-500">
+              {map || agent ? "条件に合うデータがありません" : "ヒートマップデータがありません"}
+            </p>
           </div>
         )}
-        {!isLoading && (data?.length ?? 0) > 0 && (
-          <HeatMap data={data!} />
+        {!isLoading && cells.length > 0 && (
+          <HeatMap data={cells} />
         )}
       </div>
     </section>
