@@ -1,11 +1,11 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.enums import GameType, TournamentFormat, TournamentStatus
+from app.models.enums import BOFormat, GameType, TournamentFormat, TournamentStatus
 
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # CSS の url("…") とキャンバスにそのまま渡すので、空白・引用符・括弧の入った URL は受けない
@@ -56,11 +56,27 @@ def _check_bracket_theme(rules: dict | None) -> dict | None:
     return {**rules, "bracket_theme": theme or None}
 
 
+def _check_bo(rules: dict | None) -> None:
+    """試合の形式は BO5 まで（試合の format 列は BO1・BO3・BO5 しか持てず、BO7 はブラケットの生成で落ちていた）。"""
+    rules = rules or {}
+    overrides = rules.get("bo_overrides")
+    picked = [rules.get("bo_format"), *(overrides.values() if isinstance(overrides, dict) else ())]
+    if any(v and v not in {b.value for b in BOFormat} for v in picked):
+        raise ValueError("BO 形式は BO1・BO3・BO5 から選んでください")
+
+
+class CreateRankPoints(BaseModel):
+    """作成画面のポイント制。キーはランク（作成画面の日本語の表記も可）、値は点数。"""
+
+    points: dict[str, Annotated[int, Field(ge=0, le=1000)]] = Field(..., min_length=1)
+    team_cap: int | None = Field(default=None, ge=0, le=100000)
+
+
 class TournamentCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=200)
     game: GameType
     format: TournamentFormat
-    max_teams: int = Field(default=16, ge=2, le=256)
+    max_teams: int = Field(default=16, ge=2, le=64)
     min_teams: int = Field(default=2, ge=2)
     registration_start_at: datetime | None = None
     registration_end_at: datetime | None = None
@@ -87,6 +103,8 @@ class TournamentCreate(BaseModel):
     style: str | None = Field(default=None, pattern="^(competitive|streamer)$")
     # {min_rank, max_rank, rank_type}。ランクのポイントの表はこの範囲のランクを持つ
     rank_restriction: dict | None = None
+    # 作成画面で「ポイント制」を選んだとき。ランクの質問に点数とチームの上限を付ける（無ければ質問を足す）
+    rank_points: CreateRankPoints | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> "TournamentCreate":
@@ -109,6 +127,7 @@ class TournamentCreate(BaseModel):
     @field_validator("rules")
     @classmethod
     def _bracket_theme(cls, v: dict | None) -> dict | None:
+        _check_bo(v)
         return _check_bracket_theme(v)
 
 
@@ -122,7 +141,7 @@ class TournamentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     status: TournamentStatus | None = None
     format: TournamentFormat | None = None
-    max_teams: int | None = Field(default=None, ge=2, le=256)
+    max_teams: int | None = Field(default=None, ge=2, le=64)
     min_teams: int | None = Field(default=None, ge=2)
     registration_start_at: datetime | None = None
     registration_end_at: datetime | None = None
@@ -160,6 +179,7 @@ class TournamentUpdate(BaseModel):
     @field_validator("rules")
     @classmethod
     def _bracket_theme(cls, v: dict | None) -> dict | None:
+        _check_bo(v)
         return _check_bracket_theme(v)
 
 

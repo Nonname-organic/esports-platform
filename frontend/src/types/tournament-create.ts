@@ -3,10 +3,19 @@
  * ゲームタイトルは将来追加可能な設計
  */
 
-export type TournamentTier = "community" | "amateur" | "semi_pro" | "professional";
+export type TournamentTier = "community" | "streamer" | "amateur";
 export type TournamentVisibility = "public" | "limited" | "private";
 export type SeedingType = "auto" | "manual";
-export type BOFormat = "BO1" | "BO3" | "BO5" | "BO7";
+export type BOFormat = "BO1" | "BO3" | "BO5";
+/** 試合の形式は BO5 まで（サーバーの試合の形式が BO1・BO3・BO5 だけ） */
+export const BO_OPTIONS = ["BO1", "BO3", "BO5"] as const;
+
+/** 作成と編集で同じ並び。semi_pro・professional は以前の大会にだけ残る */
+export const TIER_OPTIONS: { value: TournamentTier; label: string; desc: string }[] = [
+  { value: "community", label: "Community", desc: "誰でも参加できる草の根大会" },
+  { value: "streamer", label: "Streamer", desc: "配信者・ストリーマーが集まる大会" },
+  { value: "amateur", label: "Amateur", desc: "アマチュア向け競技大会" },
+];
 export type TournamentFormat = "single_elimination" | "double_elimination" | "swiss" | "round_robin" | "group_stage" | "league";
 
 // ── ゲーム定義（将来拡張可能）──────────────────────────────────────────────────
@@ -108,6 +117,12 @@ export interface PrizeEntry {
   description?: string;
 }
 
+/** 賞金以外の景品・副賞（rules.prize_items）。対象は「優勝」「MVP」「参加者全員」など */
+export interface PrizeItem {
+  target: string;
+  content: string;
+}
+
 export interface SponsorEntry {
   name: string;
   logo_url?: string;
@@ -143,6 +158,10 @@ export interface TournamentCreateForm {
   age_restriction?: { min_age?: number; max_age?: number };
   region_restriction?: { allowed_regions?: string[]; blocked_regions?: string[] };
   rank_restriction?: { min_rank?: string; max_rank?: string; rank_type?: "current" | "peak" };
+  /** ランクの範囲だけで絞るか、ランクの点数の合計にチームの上限を設けるか */
+  rank_mode: "range" | "points";
+  /** ポイント制の表。キーは作成画面のランクの表記、値は入力のまま */
+  rank_points: { points: Record<string, string | number>; team_cap: string | number };
   require_team_membership: boolean;
   require_check_in: boolean;
   /** 参加申請の承認方式: manual=主催者が個別承認 / auto=先着順で自動承認 */
@@ -164,13 +183,12 @@ export interface TournamentCreateForm {
   prize_pool?: number;
   prize_currency: "JPY" | "USD";
   prizes: PrizeEntry[];
+  prize_items: PrizeItem[];
 
   // Section 7: 配信情報
   is_streamed: boolean;
   twitch_url?: string;
   youtube_url?: string;
-  commentators: string[];
-  casters: string[];
 
   // Section 8: Discord
   discord_invite_url?: string;
@@ -190,7 +208,6 @@ export interface TournamentCreateForm {
   // Section 12: 分析設定
   analytics_season?: string;
   analytics_split?: string;
-  analytics_region?: string;
   analytics_tier?: string;
   analytics_enabled: boolean;
   player_stats_enabled: boolean;
@@ -204,6 +221,8 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
   style: "competitive",
   max_teams: 16,
   min_teams: 2,
+  rank_mode: "range",
+  rank_points: { points: {}, team_cap: "" },
   require_team_membership: false,
   require_check_in: false,
   approval_mode: "manual",
@@ -214,9 +233,8 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
   game_settings: { ...SUPPORTED_GAMES.VALORANT.gameSettings },
   prize_currency: "JPY",
   prizes: [],
+  prize_items: [],
   is_streamed: false,
-  commentators: [],
-  casters: [],
   sponsors: [],
   visibility: "public",
   is_public: true,
@@ -225,20 +243,23 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
   ranking_enabled: true,
 };
 
-// Step定義
+// Step定義。fields はそのステップの欄（離れるときに確かめ、サイドバーの印を決める）
 export const FORM_STEPS = [
-  { id: "basic", label: "基本情報", icon: "Trophy" },
-  { id: "schedule", label: "募集日程", icon: "Calendar" },
-  { id: "entry", label: "参加条件", icon: "Users" },
-  { id: "format", label: "大会形式", icon: "Shield" },
-  { id: "game", label: "競技設定", icon: "Gamepad2" },
-  { id: "prize", label: "賞金", icon: "DollarSign" },
-  { id: "stream", label: "配信情報", icon: "Radio" },
-  { id: "discord", label: "Discord", icon: "MessageSquare" },
-  { id: "sponsor", label: "スポンサー", icon: "Star" },
-  { id: "contact", label: "問い合わせ", icon: "Mail" },
-  { id: "visibility", label: "公開設定", icon: "Eye" },
-  { id: "analytics", label: "分析設定", icon: "BarChart2" },
+  { id: "basic", label: "基本情報", icon: "Trophy", fields: ["name", "subtitle", "description", "game", "tier", "style"] },
+  { id: "schedule", label: "募集日程", icon: "Calendar",
+    fields: ["registration_start_at", "registration_end_at", "check_in_start_at", "check_in_end_at", "start_at", "end_at"] },
+  { id: "entry", label: "参加条件", icon: "Users",
+    fields: ["max_teams", "min_teams", "rank_restriction", "rank_mode", "rank_points", "approval_mode"] },
+  { id: "format", label: "大会形式", icon: "Shield", fields: ["format", "bo_format", "bo_overrides", "seeding_type"] },
+  { id: "game", label: "競技設定", icon: "Gamepad2", fields: ["game_settings"] },
+  { id: "prize", label: "賞金", icon: "DollarSign", fields: ["prize_pool", "prize_currency", "prizes", "prize_items"] },
+  { id: "stream", label: "配信情報", icon: "Radio", fields: ["is_streamed", "twitch_url", "youtube_url"] },
+  { id: "discord", label: "Discord", icon: "MessageSquare", fields: ["discord_invite_url"] },
+  { id: "sponsor", label: "スポンサー", icon: "Star", fields: ["sponsors"] },
+  { id: "contact", label: "問い合わせ", icon: "Mail", fields: ["contact_email", "contact_discord", "contact_twitter"] },
+  { id: "visibility", label: "公開設定", icon: "Eye", fields: ["visibility", "is_public"] },
+  { id: "analytics", label: "分析設定", icon: "BarChart2",
+    fields: ["analytics_season", "analytics_split", "analytics_enabled", "player_stats_enabled", "ranking_enabled"] },
 ] as const;
 
 export type FormStepId = typeof FORM_STEPS[number]["id"];

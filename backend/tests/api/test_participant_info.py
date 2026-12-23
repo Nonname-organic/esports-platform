@@ -123,6 +123,39 @@ async def test_作成で種類のひな形が入り_運営の欄は参加者に�
 
 
 @pytest.mark.asyncio
+async def test_作成でポイント制を選ぶと_ランクの質問に点数と上限が付く(client: AsyncClient, db):
+    org = await f.make_user(db, role=UserRole.ORGANIZER)
+    ja = {"ダイヤモンド1": 6, "ダイヤモンド2": 6, "ダイヤモンド3": 7, "アセンダント1": 8, "アセンダント2": 8,
+          "アセンダント3": 9, "イモータル1": 10, "イモータル2": 10, "イモータル3": 11}  # 作成画面は日本語の表記で送る
+    body = {"name": "Points Cup", "game": "VALORANT", "format": "single_elimination", "style": "competitive",
+            "rank_restriction": RANGE, "rank_points": {"points": ja, "team_cap": 40}}
+
+    async def form_of(res):
+        assert res.status_code == 201, res.text
+        return (await client.get(f"{API}/tournaments/{res.json()['data']['id']}/entry-form",
+                                 headers=_h(org))).json()["data"]
+
+    # 競技向けにはランクの質問が無いので、ランクと「ランク確認済み」を足して点数を付ける
+    form = await form_of(await client.post(f"{API}/tournaments", json=body, headers=_h(org)))
+    rank = next(q for q in form["questions"] if q["kind"] == "rank")
+    assert (rank["label"], rank["scope"], rank["required"]) == ("最高ランク", "member", True)
+    assert "ランク確認済み" in [q["label"] for q in form["questions"]]
+    assert form["rank_points"] == {"question_id": rank["id"], "points": POINTS, "team_cap": 40}
+
+    # ストリーマー向けはひな形のランクの質問に付ける（2 つ目は足さない）
+    form = await form_of(await client.post(f"{API}/tournaments", json={**body, "name": "Points Cup 2", "style": "streamer"},
+                                           headers=_h(org)))
+    assert [q["kind"] for q in form["questions"]].count("rank") == 1
+    assert form["rank_points"]["points"] == POINTS and form["rank_points"]["team_cap"] == 40
+
+    # 範囲の中で点数の無いランクがあれば作らない
+    res = await client.post(f"{API}/tournaments", json={**body, "name": "Points Cup 3",
+                                                        "rank_points": {"points": {"ダイヤモンド1": 6}, "team_cap": 40}},
+                            headers=_h(org))
+    assert res.status_code == 422 and "点数がありません" in res.text
+
+
+@pytest.mark.asyncio
 async def test_質問の設定は主催者とinfoのスタッフだけ(client: AsyncClient, db):
     org, t = await _setup(db)
     body = {"require_reading": False, "questions": [_q(None, "team", "text", "代表の Discord")]}

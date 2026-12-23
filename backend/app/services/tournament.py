@@ -180,6 +180,11 @@ class TournamentService:
         if data.style:
             from app.services.entry_form import preset
             fields["entry_form"] = preset(data.style, game=data.game.value)
+        rank_points = fields.pop("rank_points", None)
+        if rank_points is not None:
+            from app.services.entry_form import with_rank_points
+            fields["entry_form"] = with_rank_points(fields.get("entry_form"), rank_points, game=data.game.value,
+                                                    rank_restriction=data.rank_restriction)
 
         tournament = await self._repo.create(
             **fields,

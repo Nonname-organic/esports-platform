@@ -94,6 +94,26 @@ def preset(style: str, *, game: str) -> dict:
     return {"require_reading": True, "questions": qs, "rank_points": rank_points}
 
 
+def with_rank_points(form: dict | None, rank_points: dict, *, game: str, rank_restriction: dict | None) -> dict:
+    """作成画面のポイント制をランクの質問に付ける。質問が無い種類なら、ランクと「ランク確認済み」を足す。"""
+    if game != "VALORANT":
+        raise ValidationError("ランクのポイントは VALORANT の大会で使えます")
+    form = form or {"require_reading": False, "questions": [], "rank_points": None}
+    qs = list(form["questions"])
+    qid = (form.get("rank_points") or {}).get("question_id")
+    if not any(q["id"] == qid and q["kind"] == "rank" for q in qs):
+        label = "現在ランク" if (rank_restriction or {}).get("rank_type") == "current" else "最高ランク"
+        rank = _q("member", "participant", "rank", label, required=True)
+        qs += [rank, _q("member", "staff", "agree", "ランク確認済み")]
+        qid = rank["id"]
+    points = {to_rank(k) or k: v for k, v in rank_points["points"].items()}
+    data = EntryForm(require_reading=form["require_reading"], questions=qs,
+                     rank_points={"question_id": qid, "points": points, "team_cap": rank_points.get("team_cap")})
+    # 知らないランクと、範囲の中で点数の無いランクは、管理画面で保存するときと同じに断る
+    return normalize_form(data, old=None, answered_ids=set(), game=game, legacy=False,
+                          rank_restriction=rank_restriction)
+
+
 # ── ランク ────────────────────────────────────────────────────────────────
 
 def to_rank(value: str | None) -> str | None:

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ChevronRight, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, Gift, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
 import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { ImageUpload } from "@/components/image-upload";
 import { AttachmentUpload } from "@/components/attachment-upload";
 import { cn } from "@/lib/utils";
-import { SUPPORTED_GAMES } from "@/types/tournament-create";
+import { BO_OPTIONS, SUPPORTED_GAMES, TIER_OPTIONS, type PrizeItem } from "@/types/tournament-create";
 import { DEFAULT_COLORS, themeForSave } from "@/features/tournaments/components/bracket/theme";
 import type { BracketTheme, TournamentAttachment } from "@/types/tournament";
 
@@ -31,13 +31,6 @@ function orEmpty(v?: string | null): string {
   return v ?? "";
 }
 
-const TIER_OPTIONS = [
-  { value: "community", label: "Community" },
-  { value: "amateur", label: "Amateur" },
-  { value: "semi_pro", label: "Semi Pro" },
-  { value: "professional", label: "Professional" },
-];
-
 // ブラケットを自動生成できる形式だけを出す（作成画面と同じ）
 const FORMAT_OPTIONS = [
   { value: "single_elimination", label: "シングルエリミネーション" },
@@ -45,7 +38,6 @@ const FORMAT_OPTIONS = [
   { value: "round_robin", label: "ラウンドロビン" },
 ];
 
-const BO_OPTIONS = ["BO1", "BO3", "BO5", "BO7"];
 const VISIBILITY_OPTIONS = [
   { value: "public", label: "公開" },
   { value: "limited", label: "限定公開（URLを知っている人のみ）" },
@@ -98,6 +90,7 @@ interface FormValues {
   prize_pool: number | string;
   prize_currency: string;
   prizes: PrizeRow[];
+  prize_items: PrizeItem[];
   // 配信
   is_streamed: boolean;
   twitch_url: string;
@@ -136,9 +129,10 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
   const full = perms.can("info");
 
   const { register, handleSubmit, reset, control, watch, setValue, formState: { isSubmitting } } =
-    useForm<FormValues>({ defaultValues: { prizes: [], sponsors: [], attachments: [] } });
+    useForm<FormValues>({ defaultValues: { prizes: [], prize_items: [], sponsors: [], attachments: [] } });
 
   const prizeFields = useFieldArray({ control, name: "prizes" });
+  const itemFields = useFieldArray({ control, name: "prize_items" });
   const sponsorFields = useFieldArray({ control, name: "sponsors" });
 
   const update = useMutation({
@@ -198,6 +192,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       prize_pool: (t.prize_pool as number | null) ?? "",
       prize_currency: t.prize_currency ?? "JPY",
       prizes: Array.isArray(r.prizes) ? r.prizes : [],
+      prize_items: Array.isArray(r.prize_items) ? r.prize_items : [],
       is_streamed: stream.is_streamed ?? false,
       twitch_url: orEmpty(stream.twitch_url),
       youtube_url: orEmpty(stream.youtube_url),
@@ -292,7 +287,11 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           overtime_rule: v.overtime_rule,
         },
         prizes: v.prizes.map((p) => ({ ...p, amount: Number(p.amount) || 0 })),
-        sponsors: v.sponsors,
+        // 内容の無い景品と名前の無いスポンサーは送らない（どちらも任意）
+        prize_items: v.prize_items
+          .map((p) => ({ target: p.target.trim(), content: p.content.trim() }))
+          .filter((p) => p.content),
+        sponsors: v.sponsors.filter((s) => s.name.trim()),
         stream: {
           is_streamed: v.is_streamed,
           twitch_url: v.twitch_url,
@@ -468,7 +467,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         <Section title="参加条件">
           <div className="grid grid-cols-2 gap-4">
             <Field label="最大チーム数">
-              <input type="number" min={2} max={256} {...register("max_teams")} className={inputCls} />
+              <input type="number" min={2} max={64} {...register("max_teams")} className={inputCls} />
             </Field>
             <Field label="最小チーム数">
               <input type="number" min={2} {...register("min_teams")} className={inputCls} />
@@ -586,7 +585,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         <Section title="賞金">
           <div className="grid grid-cols-2 gap-4">
             <Field label="賞金総額">
-              <input type="number" min={0} {...register("prize_pool")} className={inputCls} placeholder="0" />
+              <input type="number" min={0} {...register("prize_pool")}
+                className={cn(inputCls, "text-lg font-bold tabular-nums")} placeholder="0" />
             </Field>
             <Field label="通貨">
               <select {...register("prize_currency")} className={selectCls}>
@@ -601,7 +601,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
                 <input type="number" min={1} {...register(`prizes.${i}.rank_position`)}
                   className={cn(inputCls, "w-20")} placeholder="順位" />
                 <input type="number" min={0} {...register(`prizes.${i}.amount`)}
-                  className={cn(inputCls, "flex-1")} placeholder="金額" />
+                  className={cn(inputCls, "flex-1 text-lg font-bold tabular-nums")} placeholder="金額" />
                 <select {...register(`prizes.${i}.currency`)} className={cn(selectCls, "w-24")}>
                   <option value="JPY">JPY</option>
                   <option value="USD">USD</option>
@@ -618,6 +618,26 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
               <Plus className="h-3.5 w-3.5" /> 賞金の順位を追加
             </button>
           </div>
+          <Field label="景品・副賞（任意）">
+            <div className="space-y-2">
+              {itemFields.fields.map((f, i) => (
+                <div key={f.id} className="flex items-center gap-2">
+                  <input {...register(`prize_items.${i}.target`)} maxLength={50} aria-label="対象"
+                    className={cn(inputCls, "w-36")} placeholder="例: 優勝 / MVP" />
+                  <input {...register(`prize_items.${i}.content`)} maxLength={200} aria-label="内容"
+                    className={cn(inputCls, "flex-1")} placeholder="例: ゲーミングマウス（人数分）" />
+                  <button type="button" onClick={() => itemFields.remove(i)} aria-label="削除"
+                    className="rounded-lg p-2 text-slate-500 hover:text-red-400 transition-colors">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={() => itemFields.append({ target: "", content: "" })}
+                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:text-white transition-colors">
+                <Gift className="h-3.5 w-3.5" /> 景品を追加
+              </button>
+            </div>
+          </Field>
         </Section>
 
         {/* 配信 */}

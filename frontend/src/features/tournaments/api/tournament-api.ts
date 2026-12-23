@@ -92,6 +92,8 @@ export const tournamentApi = {
     /** 034: 大会の種類。指定すると、その種類の参加の質問のひな形が入る */
     style?: "competitive" | "streamer";
     rank_restriction?: Record<string, unknown>;
+    /** ポイント制。ランクの質問に点数とチームの上限を付ける（質問が無ければサーバーが足す） */
+    rank_points?: { points: Record<string, number>; team_cap: number };
     rules?: Record<string, unknown>;
     attachments?: TournamentAttachment[];
   }): Promise<ApiResponse<TournamentDetail>> =>
