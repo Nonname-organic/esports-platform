@@ -22,7 +22,8 @@ import {
   type TournamentCreateForm, type SupportedGame, type FormStepId,
 } from "@/types/tournament-create";
 import { rankRange } from "@/features/participants/api/participants-api";
-import { pointsIssue, rankPointsPayload, stepStatus } from "@/features/tournaments/create-form";
+import { formFieldOf, pointsIssue, rankPointsPayload, stepStatus } from "@/features/tournaments/create-form";
+import { ApiError } from "@/lib/api-client";
 
 // ── バリデーション ────────────────────────────────────────────────────────────
 const schema = z.object({
@@ -39,8 +40,8 @@ const schema = z.object({
   thumbnail_url: z.string().optional(),
   banner_url: z.string().optional(),
   game: z.string().min(1),
-  season: z.string().max(50).optional(),
-  split: z.string().max(50).optional(),
+  season: z.string().max(50, "50文字以内で入力してください").optional(),
+  split: z.string().max(50, "50文字以内で入力してください").optional(),
   tier: z.enum(["community", "streamer", "amateur"], { errorMap: () => ({ message: "大会Tierを選んでください" }) }),
   style: z.enum(["competitive", "streamer"]).default("competitive"),
   // 入力欄はあったが schema に無く、zod が落としていたため送られていなかった
@@ -124,6 +125,11 @@ type FormValues = z.infer<typeof schema>;
 
 const FIELD_LABELS: Record<string, string> = {
   name: "大会名",
+  subtitle: "サブタイトル",
+  description: "大会説明",
+  season: "シーズン",
+  split: "スプリット",
+  prize_pool: "総賞金",
   game: "ゲーム",
   format: "形式",
   min_teams: "最小チーム数",
@@ -212,16 +218,16 @@ function Step1Basic({ control, register, errors, watch }: any) {
       <SectionCard title="基本情報" subtitle="大会の基本情報を入力してください">
         <div>
           <Label required>大会名</Label>
-          <input {...register("name")} className={inputCls(!!errors.name)} placeholder="例: VALORANT Japan Championship 2026" />
+          <input {...register("name")} maxLength={200} className={inputCls(!!errors.name)} placeholder="例: VALORANT Japan Championship 2026" />
           <FieldError message={errors.name?.message} />
         </div>
         <div>
           <Label>サブタイトル</Label>
-          <input {...register("subtitle")} className={inputCls()} placeholder="例: Spring Season" />
+          <input {...register("subtitle")} maxLength={200} className={inputCls()} placeholder="例: Spring Season" />
         </div>
         <div>
           <Label>大会説明</Label>
-          <textarea {...register("description")} rows={4} className={inputCls()} placeholder="大会の概要、ルール、参加条件などを記載してください..." />
+          <textarea {...register("description")} rows={4} maxLength={5000} className={inputCls()} placeholder="大会の概要、ルール、参加条件などを記載してください..." />
         </div>
         <div>
           <Label>添付ファイル</Label>
@@ -270,11 +276,13 @@ function Step1Basic({ control, register, errors, watch }: any) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>シーズン</Label>
-            <input {...register("season")} className={inputCls()} placeholder="例: 2026" />
+            <input {...register("season")} maxLength={50} className={inputCls(!!errors.season)} placeholder="例: 2026" />
+            <FieldError message={errors.season?.message} />
           </div>
           <div>
             <Label>スプリット</Label>
-            <input {...register("split")} className={inputCls()} placeholder="例: Spring" />
+            <input {...register("split")} maxLength={50} className={inputCls(!!errors.split)} placeholder="例: Spring" />
+            <FieldError message={errors.split?.message} />
           </div>
         </div>
         <div>
@@ -989,7 +997,7 @@ export default function TournamentCreatePage() {
   };
 
   const {
-    register, handleSubmit, control, watch, trigger, formState: { errors, isSubmitting },
+    register, handleSubmit, control, watch, trigger, setError, formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     // 一度触った欄は入力のたびに確かめ直す（直したのに赤いまま、にしない）
@@ -1091,6 +1099,14 @@ export default function TournamentCreatePage() {
       qc.invalidateQueries({ queryKey: ["tournaments", "mine"] });
       router.push(`/organizer/tournaments/${res.data.id}`);
     },
+    // サーバーが欄の不備を返したら、画面の確かめと同じくその欄・サイドバーの赤・上の一覧に出す
+    onError: (err) => {
+      const mapped = err instanceof ApiError
+        ? err.fields.flatMap((f) => { const key = formFieldOf(f.field); return key ? [{ key, message: f.message }] : []; })
+        : [];
+      mapped.forEach(({ key, message }) => setError(key as keyof FormValues, { type: "server", message }));
+      if (mapped.length) setLeft(new Set(FORM_STEPS.map((_, i) => i)));
+    },
   });
 
   const steps = FORM_STEPS;
@@ -1106,6 +1122,11 @@ export default function TournamentCreatePage() {
     setCurrentStep(to);
   };
   const errorKeys = Object.keys(errors);
+  // 上の帯には、欄に割り当てられなかったことだけを出す（欄の不備は下の一覧へ）
+  const createErr = create.error;
+  const createMsg = createErr instanceof ApiError && createErr.fields.length
+    ? createErr.fields.filter((f) => !formFieldOf(f.field)).map((f) => (f.field ? `${f.field}：` : "") + f.message).join(" / ")
+    : createErr?.message;
   const badSteps = steps
     .map((s, idx) => ({ idx, label: s.label, keys: (s.fields as readonly string[]).filter((f) => errorKeys.includes(f)) }))
     .filter((b) => b.keys.length > 0 && b.idx !== currentStep && left.has(b.idx));
@@ -1187,11 +1208,12 @@ export default function TournamentCreatePage() {
         {/* メインコンテンツ */}
         <main className="flex-1 overflow-y-auto p-4">
           <div className="mx-auto max-w-2xl">
-            <form onSubmit={handleSubmit((v) => create.mutate(v), () => setLeft(new Set(steps.map((_, i) => i))))}>
-              {create.isError && (
-                <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                  {create.error instanceof Error ? create.error.message : "作成に失敗しました"}
+            {/* 画面の確かめで止めたときは、前回のサーバーの失敗を残さない（一覧と食い違って見えるため） */}
+            <form onSubmit={handleSubmit((v) => create.mutate(v), () => { create.reset(); setLeft(new Set(steps.map((_, i) => i))); })}>
+              {createMsg && (
+                <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>大会を作成できませんでした。{createMsg}</span>
                 </div>
               )}
 

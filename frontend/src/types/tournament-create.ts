@@ -245,7 +245,7 @@ export const DEFAULT_FORM_VALUES: TournamentCreateForm = {
 
 // Step定義。fields はそのステップの欄（離れるときに確かめ、サイドバーの印を決める）
 export const FORM_STEPS = [
-  { id: "basic", label: "基本情報", icon: "Trophy", fields: ["name", "subtitle", "description", "game", "tier", "style"] },
+  { id: "basic", label: "基本情報", icon: "Trophy", fields: ["name", "subtitle", "description", "game", "season", "split", "tier", "style"] },
   { id: "schedule", label: "募集日程", icon: "Calendar",
     fields: ["registration_start_at", "registration_end_at", "check_in_start_at", "check_in_end_at", "start_at", "end_at"] },
   { id: "entry", label: "参加条件", icon: "Users",

@@ -5,15 +5,55 @@ const API_BASE =
     ? ""
     : (process.env.INTERNAL_API_URL ?? "http://api:8000");
 
+/** 422 で欄ごとに返る不備。field は "name" や "rank_points.team_cap"（本文全体の確かめは ""） */
+export type ApiFieldError = { field: string; message: string };
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly type: string,
     message: string,
+    public readonly fields: ApiFieldError[] = [],
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+// FastAPI（pydantic）の英語の検証メッセージを日本語にする。知らない種類は元の文のまま
+function fieldMessage(e: { type?: string; msg?: string; ctx?: Record<string, unknown> }): string {
+  const c = e.ctx ?? {};
+  switch (e.type) {
+    case "missing": return "入力してください";
+    case "string_too_short": return c.min_length === 1 ? "入力してください" : `${c.min_length}文字以上で入力してください`;
+    case "string_too_long": return `${c.max_length}文字以内で入力してください`;
+    case "greater_than_equal": return `${c.ge}以上にしてください`;
+    case "less_than_equal": return `${c.le}以下にしてください`;
+    case "greater_than": return `${c.gt}より大きくしてください`;
+    case "less_than": return `${c.lt}より小さくしてください`;
+    case "int_parsing": case "float_parsing": case "decimal_parsing": return "数字で入力してください";
+    case "datetime_parsing": case "datetime_from_date_parsing": return "日時の形式が正しくありません";
+    case "string_pattern_mismatch": case "enum": case "literal_error": return "選べない値です";
+    case "value_error": return (e.msg ?? "").replace(/^Value error, /, "");
+    default: return e.msg ?? "入力内容を確認してください";
+  }
+}
+
+/** 失敗した応答の本文（JSON でなければ null）から ApiError を作る */
+export function apiErrorFrom(status: number, body: any, fallback: string): ApiError {
+  const type = body?.type ?? "unknown";
+  if (Array.isArray(body?.detail)) {
+    const fields: ApiFieldError[] = body.detail.map((e: any) => typeof e === "string"
+      ? { field: "", message: e }
+      // loc の先頭は "body" や "query"（送った場所）なので外す
+      : { field: (Array.isArray(e?.loc) ? e.loc.slice(1) : []).join("."), message: fieldMessage(e ?? {}) });
+    const text = fields.map((f) => (f.field ? `${f.field}：${f.message}` : f.message)).join(" / ");
+    return new ApiError(status, type, `入力内容を確認してください：${text}`, fields);
+  }
+  const msg = body?.title ?? body?.detail;
+  if (typeof msg === "string" && msg) return new ApiError(status, type, msg);
+  // 本文が読めない＝API ではなく手前のサーバー（nginx など）が返した。番号を添えて問い合わせに使えるようにする
+  return new ApiError(status, type, `${fallback}（コード ${status}）`);
 }
 
 function getAccessToken(): string | null {
@@ -109,7 +149,13 @@ async function request<T>(
     ...options.headers,
   };
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    // サーバーが止まっている・回線が切れているとき。ブラウザの "Failed to fetch" のまま出さない
+    throw new ApiError(0, "network", "サーバーに接続できませんでした。通信の状態を確かめて、もう一度お試しください");
+  }
 
   // 401 → トークンリフレッシュを試みる
   if (res.status === 401 && retry) {
@@ -146,12 +192,8 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ title: "エラーが発生しました", type: "unknown" }));
-    // FastAPI validation errors: detail is an array of {loc, msg, type}
-    const detail = Array.isArray(err.detail)
-      ? err.detail.map((e: any) => e.msg ?? String(e)).join(" / ")
-      : err.detail;
-    throw new ApiError(res.status, err.type ?? "unknown", err.title ?? detail ?? "エラーが発生しました");
+    const body = await res.json().catch(() => null);
+    throw apiErrorFrom(res.status, body, "サーバーから正しい応答がありませんでした。時間をおいてもう一度お試しください");
   }
 
   if (res.status === 204) return undefined as T;
@@ -186,11 +228,8 @@ async function uploadRequest<T>(
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ title: "アップロードに失敗しました", type: "unknown" }));
-    const detail = Array.isArray(err.detail)
-      ? err.detail.map((e: any) => e.msg ?? String(e)).join(" / ")
-      : err.detail;
-    throw new ApiError(res.status, err.type ?? "unknown", detail ?? err.title ?? "アップロードに失敗しました");
+    const body = await res.json().catch(() => null);
+    throw apiErrorFrom(res.status, body, "アップロードに失敗しました");
   }
 
   return res.json() as Promise<T>;

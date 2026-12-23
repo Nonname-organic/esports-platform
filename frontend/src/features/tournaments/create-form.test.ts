@@ -2,7 +2,7 @@
  * 大会作成フォームのサイドバーの印と、ポイント制の確かめ（2026-12-24 の指摘: 未入力のまま進むと緑のチェックが付いた）。
  */
 import { SUPPORTED_GAMES } from "@/types/tournament-create";
-import { pointsIssue, rankPointsPayload, stepStatus } from "./create-form";
+import { formFieldOf, pointsIssue, rankPointsPayload, stepStatus } from "./create-form";
 
 jest.mock("@/lib/api-client", () => ({ apiClient: {}, ApiError: class extends Error {} }));
 
@@ -40,5 +40,17 @@ describe("ポイント制", () => {
     expect(rankPointsPayload(range, rp, RANKS)).toEqual({
       points: { "ダイヤモンド1": 6, "ダイヤモンド2": 6, "ダイヤモンド3": 7 }, team_cap: 30,
     });
+  });
+});
+
+describe("formFieldOf", () => {
+  it("作成 API の欄の名前を、作成画面の欄にする（画面に無い欄と本文全体の確かめは null）", () => {
+    expect(formFieldOf("name")).toBe("name");
+    expect(formFieldOf("season")).toBe("season"); // 基本情報のステップに入れた
+    expect(formFieldOf("rank_points.points.アイアン1")).toBe("rank_points");
+    expect(formFieldOf("rules")).toBe("bo_format"); // rules 全体の確かめは BO の形式
+    expect(formFieldOf("rules.bo_overrides")).toBe("bo_overrides");
+    expect(formFieldOf("lineup_size")).toBeNull();
+    expect(formFieldOf("")).toBeNull();
   });
 });

@@ -15,6 +15,14 @@ export function stepStatus(
   return (FORM_STEPS[idx].fields as readonly string[]).some((f) => errorKeys.includes(f)) ? "error" : "done";
 }
 
+/** 作成 API が返した欄の名前（"rank_points.team_cap" など）を、作成画面の欄にする。画面に無い欄は null */
+export function formFieldOf(apiField: string): string | null {
+  const [top, sub] = apiField.split(".");
+  // BO・賞金・スポンサーなどは rules にまとめて送る。rules 全体の確かめは BO の形式だけ
+  const key = top === "rules" ? sub ?? "bo_format" : top;
+  return FORM_STEPS.some((s) => (s.fields as readonly string[]).includes(key)) ? key : null;
+}
+
 type Restriction = Record<string, unknown> | null | undefined;
 type PointsInput = { points?: Record<string, string | number>; team_cap?: string | number } | undefined;
 
