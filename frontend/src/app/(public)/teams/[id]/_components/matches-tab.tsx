@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Swords, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { Swords, ChevronLeft, ChevronRight, ExternalLink, AlertCircle } from "lucide-react";
 import { useTeamMatches } from "@/features/teams/hooks/use-teams";
-import { cn, formatDate } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 import type { TeamMatchSummary } from "@/types/team";
 
 interface MatchesTabProps {
@@ -34,9 +34,9 @@ export function MatchesTab({ teamId }: MatchesTabProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-2 pt-6">
+      <div>
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl bg-white/5" />
+          <div key={i} className={p.skel} style={{ height: 72, marginTop: 10 }} />
         ))}
       </div>
     );
@@ -44,8 +44,9 @@ export function MatchesTab({ teamId }: MatchesTabProps) {
 
   if (isError) {
     return (
-      <div className="py-16 text-center text-slate-400 pt-6">
-        試合履歴の読み込みに失敗しました
+      <div className="ns-empty" data-error>
+        <AlertCircle aria-hidden />
+        <b>試合履歴の読み込みに失敗しました</b>
       </div>
     );
   }
@@ -54,122 +55,77 @@ export function MatchesTab({ teamId }: MatchesTabProps) {
 
   if (matches.length === 0 && pageIdx === 0) {
     return (
-      <div className="flex flex-col items-center py-24 text-center pt-6">
-        <Swords className="mb-4 h-12 w-12 text-slate-700" />
-        <p className="font-semibold text-white">試合履歴がありません</p>
+      <div className="ns-empty">
+        <Swords aria-hidden />
+        <b>試合履歴がありません</b>
       </div>
     );
   }
 
   return (
-    <div className="pt-6">
-      <div className={cn("space-y-2", isFetching && "opacity-60 transition-opacity")}>
+    <>
+      <div className={isFetching ? p.fetching : undefined}>
         {matches.map((match) => (
-          <TeamMatchCard key={match.id} match={match} teamId={teamId} />
+          <TeamMatchCard key={match.id} match={match} />
         ))}
       </div>
 
       {/* ページネーション */}
       {(pageIdx > 0 || data?.meta.has_next) && (
-        <div className="mt-6 flex items-center justify-center gap-4">
-          <button
-            onClick={handlePrev}
-            disabled={pageIdx === 0 || isFetching}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
+        <div className={p.pgn}>
+          <button type="button" className="ns-btn-line" data-small onClick={handlePrev} disabled={pageIdx === 0 || isFetching}>
+            <ChevronLeft aria-hidden />
             前へ
           </button>
-          <span className="text-xs text-slate-600">{pageIdx + 1} ページ目</span>
-          <button
-            onClick={handleNext}
-            disabled={!data?.meta.has_next || isFetching}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
-          >
+          <span>{pageIdx + 1} ページ目</span>
+          <button type="button" className="ns-btn-line" data-small onClick={handleNext} disabled={!data?.meta.has_next || isFetching}>
             次へ
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight aria-hidden />
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-function TeamMatchCard({ match, teamId }: { match: TeamMatchSummary; teamId: string }) {
+function TeamMatchCard({ match }: { match: TeamMatchSummary }) {
   const isWin = match.result === "win";
   const isLoss = match.result === "loss";
-  const isPending = match.result == null;
+  const scoreColor = isWin ? "#6ee7b7" : isLoss ? "#fda4af" : "var(--dim)";
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-4 rounded-xl border bg-slate-900 px-4 py-3",
-        isWin && "border-green-500/20",
-        isLoss && "border-red-500/15",
-        isPending && "border-white/8",
-      )}
-    >
-      {/* 結果バッジ */}
-      <div
-        className={cn(
-          "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-sm font-black",
-          isWin && "bg-green-500/10 text-green-400",
-          isLoss && "bg-red-500/10 text-red-400",
-          isPending && "bg-white/5 text-slate-500",
-        )}
-      >
-        {isWin ? "W" : isLoss ? "L" : "–"}
-      </div>
+    <div className={p.tmc}>
+      {/* 結果 */}
+      <span className={p.rb2} data-r={match.result ?? undefined}>{isWin ? "W" : isLoss ? "L" : "–"}</span>
 
       {/* 対戦相手 */}
-      <div className="flex flex-1 items-center gap-3 min-w-0">
-        <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-slate-800 flex items-center justify-center">
+      <span className={p.op}>
+        <span className="ns-tav">
           {match.opponent?.logo_url ? (
-            <img src={match.opponent.logo_url} alt={match.opponent.name} className="h-full w-full object-contain" />
+            <img src={match.opponent.logo_url} alt={match.opponent.name} className="!object-contain" />
           ) : (
-            <span className="text-[10px] font-bold text-slate-500">
-              {match.opponent?.tag?.slice(0, 3) ?? "TBD"}
-            </span>
+            match.opponent?.tag?.slice(0, 3) ?? "TBD"
           )}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">
-            {match.opponent?.name ?? "TBD"}
-          </p>
-          <p className="text-xs text-slate-500">{match.tournament_name}</p>
-        </div>
-      </div>
+        </span>
+        <span>
+          <b>{match.opponent?.name ?? "TBD"}</b>
+          <small>{match.tournament_name}</small>
+        </span>
+      </span>
 
       {/* スコア */}
-      <div className="flex-shrink-0 text-center">
-        <p className={cn(
-          "text-lg font-black",
-          isWin ? "text-green-400" : isLoss ? "text-red-400" : "text-slate-500",
-        )}>
-          {match.team_score} – {match.opponent_score}
-        </p>
-        <p className="text-[10px] text-slate-600">{match.format}</p>
-      </div>
+      <span className={p.sc} style={{ color: scoreColor }}>
+        {match.team_score} – {match.opponent_score}
+        <small>{match.format}</small>
+      </span>
 
       {/* 日時 */}
-      {match.played_at && (
-        <div className="hidden sm:block flex-shrink-0 text-right">
-          <p className="text-xs text-slate-500">
-            {new Date(match.played_at).toLocaleDateString("ja-JP", {
-              month: "numeric",
-              day: "numeric",
-            })}
-          </p>
-        </div>
-      )}
+      <time dateTime={match.played_at ?? undefined}>
+        {match.played_at ? new Date(match.played_at).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }) : ""}
+      </time>
 
-      {/* リンク */}
-      <Link
-        href={`/matches/${match.id}`}
-        className="flex-shrink-0 rounded-lg border border-white/10 p-1.5 text-slate-500 hover:text-white transition-colors"
-        aria-label="試合詳細"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
+      <Link href={`/matches/${match.id}`} className={p.go} aria-label="試合詳細">
+        <ExternalLink aria-hidden />
       </Link>
     </div>
   );

@@ -17,11 +17,10 @@ export function fmtPct(v: number | null | undefined, digits = 1): string {
   return `${(v * 100).toFixed(digits)}%`;
 }
 
-/** win_rate などの数値の色分け（高いほど緑） */
-export function wrColor(v: number | null | undefined): string {
-  if (v == null) return "text-slate-400";
-  if (v >= 0.6) return "text-green-400";
-  if (v >= 0.5) return "text-brand-400";
-  if (v >= 0.4) return "text-slate-300";
-  return "text-red-400";
+/** win_rate の色（16進。案A の札の大きな数字に使う） */
+export function wrHex(v: number | null | undefined): string {
+  if (v == null) return "#94a3b8";
+  if (v >= 0.6) return "#6ee7b7";
+  if (v >= 0.5) return "#fde68a";
+  return "#fda4af";
 }

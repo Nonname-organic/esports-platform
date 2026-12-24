@@ -1,5 +1,6 @@
-import { cn } from "@/lib/utils";
-import { fmtNum, fmtPct, wrColor, DASH } from "./stat-format";
+import type { CSSProperties } from "react";
+import p from "@/components/night/profile.module.css";
+import { fmtNum, fmtPct, wrHex, DASH } from "./stat-format";
 
 export interface MapCardData {
   map: string;
@@ -13,31 +14,42 @@ export interface MapCardData {
   first_kill_rate?: number | null;
 }
 
+/** マップの絵の代わりに描く色（光の色 / 下地の色）。マップ名から毎回同じ組を選ぶ */
+const MAP_TONES: Array<[string, string]> = [
+  ["#8a5cff", "#2b1e63"], ["#f59e0b", "#3a2412"], ["#2dd4bf", "#0f2f33"],
+  ["#ff6fb5", "#3a1430"], ["#fb7185", "#3a1520"], ["#60a5fa", "#132544"],
+];
+
+function toneOf(name: string): [string, string] {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return MAP_TONES[h % MAP_TONES.length];
+}
+
 /** Mapカード（Maps タブのグリッド要素） */
 export function MapCard({ data }: { data: MapCardData }) {
+  const [a1, a2] = toneOf(data.map);
   return (
-    <div className="rounded-xl border border-white/8 bg-slate-900 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <p className="text-sm font-bold text-white">{data.map}</p>
-          <p className="text-xs text-slate-500">{data.games}試合</p>
+    <div className={p.mpc} style={{ "--a1": `${a1}88`, "--a2": a2 } as CSSProperties}>
+      <div className={p.mpArt}>
+        <div className="min-w-0">
+          <h3>{data.map}</h3>
+          <p>{data.games}試合</p>
         </div>
-        <span className={cn("text-lg font-black tabular-nums", wrColor(data.win_rate))}>
-          {fmtPct(data.win_rate, 0)}
-        </span>
+        <span className={p.wr} style={{ "--wc": wrHex(data.win_rate) } as CSSProperties}>{fmtPct(data.win_rate, 0)}</span>
       </div>
 
-      {/* Attack / Defense バー */}
-      <div className="mb-3 space-y-1.5">
-        <SideBar label="ATK" value={data.attack_win_rate} color="bg-red-500" />
-        <SideBar label="DEF" value={data.defense_win_rate} color="bg-blue-500" />
-      </div>
+      <div className={p.mpBd}>
+        {/* Attack / Defense バー */}
+        <SideBar label="ATK" value={data.attack_win_rate} color="#ef4444" />
+        <SideBar label="DEF" value={data.defense_win_rate} color="#3b82f6" />
 
-      <div className="grid grid-cols-4 gap-1.5 text-center">
-        <Mini label="ACS" value={fmtNum(data.acs, 0)} />
-        <Mini label="KD" value={fmtNum(data.kd, 2)} />
-        <Mini label="KDA" value={fmtNum(data.kda, 2)} />
-        <Mini label="FK%" value={data.first_kill_rate != null ? fmtPct(data.first_kill_rate, 0) : DASH} />
+        <div className={p.mini} style={{ "--n": 4 } as CSSProperties}>
+          <div><b>{fmtNum(data.acs, 0)}</b><p>ACS</p></div>
+          <div><b>{fmtNum(data.kd, 2)}</b><p>KD</p></div>
+          <div><b>{fmtNum(data.kda, 2)}</b><p>KDA</p></div>
+          <div><b>{data.first_kill_rate != null ? fmtPct(data.first_kill_rate, 0) : DASH}</b><p>FK%</p></div>
+        </div>
       </div>
     </div>
   );
@@ -46,21 +58,10 @@ export function MapCard({ data }: { data: MapCardData }) {
 function SideBar({ label, value, color }: { label: string; value: number | null | undefined; color: string }) {
   const pct = value != null ? Math.round(value * 100) : null;
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-8 text-[10px] font-semibold text-slate-500">{label}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
-        {pct != null && <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />}
-      </div>
-      <span className="w-9 text-right text-[10px] tabular-nums text-slate-400">{pct != null ? `${pct}%` : DASH}</span>
-    </div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-white/3 py-1.5">
-      <p className="text-xs font-bold text-white tabular-nums">{value}</p>
-      <p className="text-[9px] text-slate-600">{label}</p>
+    <div className={p.sbar}>
+      <span>{label}</span>
+      <span className={p.tr}>{pct != null && <i style={{ width: `${pct}%`, background: color }} />}</span>
+      <em>{pct != null ? `${pct}%` : DASH}</em>
     </div>
   );
 }

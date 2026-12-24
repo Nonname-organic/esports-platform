@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3 } from "lucide-react";
+import p from "@/components/night/profile.module.css";
 import { usePlayerCareer } from "@/features/career/hooks/use-career";
 import { AnimatedNumber } from "@/components/live/animated-number";
 
@@ -25,24 +26,14 @@ export function CareerStatisticsCard({ playerId }: { playerId: string }) {
   ];
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-      <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-        <BarChart3 className="h-4 w-4 text-brand-400" /> Career Statistics
-      </h2>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+    <section className="ns-panel">
+      <h2 className={p.h2i}><BarChart3 aria-hidden />Career Statistics</h2>
+      <div className={p.cs}>
         {counts.map((s) => (
-          <div key={s.label} className="rounded-xl border border-white/8 bg-white/[0.02] p-3 text-center">
-            <p className="text-xl font-black tabular-nums text-white sm:text-2xl"><AnimatedNumber value={s.value} durationMs={900} /></p>
-            <p className="text-[10px] text-slate-500">{s.label}</p>
-          </div>
+          <div key={s.label}><b><AnimatedNumber value={s.value} durationMs={900} /></b><p>{s.label}</p></div>
         ))}
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {rates.map((s) => (
-          <div key={s.label} className="rounded-xl border border-white/8 bg-white/[0.02] p-3 text-center">
-            <p className="text-xl font-black tabular-nums text-white sm:text-2xl">{s.value}</p>
-            <p className="text-[10px] text-slate-500">{s.label}</p>
-          </div>
+          <div key={s.label}><b>{s.value}</b><p>{s.label}</p></div>
         ))}
       </div>
     </section>

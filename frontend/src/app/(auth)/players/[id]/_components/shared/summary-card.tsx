@@ -1,24 +1,25 @@
-import { cn } from "@/lib/utils";
+import type { CSSProperties } from "react";
+import p from "@/components/night/profile.module.css";
 
 interface SummaryCardProps {
   icon: React.ElementType;
-  iconBg: string;
-  iconColor: string;
+  /** アイコンの色（背景はこの色を薄くしたもの） */
+  color: string;
   label: string;
   main: string;
   sub?: string;
 }
 
-/** アイコン付きの1指標サマリーカード（Overview / 各タブのKPI表示用） */
-export function SummaryCard({ icon: Icon, iconBg, iconColor, label, main, sub }: SummaryCardProps) {
+/** アイコン付きの1指標サマリーカード（親は profile.module.css の .sumc） */
+export function SummaryCard({ icon: Icon, color, label, main, sub }: SummaryCardProps) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 p-4">
-      <div className={cn("mb-3 inline-flex rounded-lg p-2", iconBg)}>
-        <Icon className={cn("h-4 w-4", iconColor)} />
-      </div>
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-0.5 text-lg font-black text-white">{main}</p>
-      {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
+    <div style={{ "--c": color } as CSSProperties}>
+      <span className={p.ib}><Icon aria-hidden /></span>
+      <span>
+        <p>{label}</p>
+        <b>{main}</b>
+        {sub && <small>{sub}</small>}
+      </span>
     </div>
   );
 }
