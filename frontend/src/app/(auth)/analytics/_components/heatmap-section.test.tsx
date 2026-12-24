@@ -17,25 +17,33 @@ beforeEach(() =>
 // サーバー描画（renderToStaticMarkup）では zustand が初期状態を返すので、選んだ条件はモックで渡す
 const filters = (over: Record<string, string> = {}) =>
   jest.mocked(useAnalyticsFilterStore).mockReturnValue({
-    game: "VALORANT", tournamentId: "", dateFrom: "", dateTo: "", map: "", agent: "", ...over,
+    game: "VALORANT", tournamentId: "", heatMap: "", heatAgent: "", ...over,
   } as unknown as ReturnType<typeof useAnalyticsFilterStore>);
 beforeEach(() => filters());
 
 describe("HeatMapSection", () => {
   it("マップで絞るとその行だけ、エージェントで絞るとその列だけを出す", () => {
-    filters({ map: "Ascent" });
+    filters({ heatMap: "Ascent" });
     let html = renderToStaticMarkup(<HeatMapSection />);
-    expect(html).toContain("Sova");
-    expect(html).not.toContain("Bind");
+    expect(html).toContain('title="Ascent × Sova');
+    expect(html).not.toContain('title="Bind × ');
 
-    filters({ map: "", agent: "Jett" });
+    filters({ heatAgent: "Jett" });
     html = renderToStaticMarkup(<HeatMapSection />);
-    expect(html).toContain("Bind");
-    expect(html).not.toContain("Sova");
+    expect(html).toContain('title="Bind × Jett');
+    expect(html).not.toContain("× Sova");
+  });
+
+  it("見出しに自分の絞り込みを持ち、選択肢は絞り込む前のヒートマップに出てくるもの", () => {
+    filters({ heatMap: "Ascent" });
+    const html = renderToStaticMarkup(<HeatMapSection />);
+    expect(html).toContain('aria-label="ヒートマップをマップで絞り込む"');
+    expect(html).toContain('<option value="Bind">Bind</option>');
+    expect(html).toContain('<option value="Sova">Sova</option>');
   });
 
   it("条件に合うセルが無ければその旨を出す", () => {
-    filters({ map: "Bind", agent: "Sova" });
+    filters({ heatMap: "Bind", heatAgent: "Sova" });
     expect(renderToStaticMarkup(<HeatMapSection />)).toContain("条件に合うデータがありません");
   });
 });

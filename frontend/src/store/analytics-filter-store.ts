@@ -16,9 +16,11 @@ interface AnalyticsFilterState {
   dateFrom: string;
   dateTo: string;
   period: AnalyticsPeriod;
-  /** マップ別の構成とヒートマップだけに効く絞り込み（空文字はすべて） */
-  map: string;
-  agent: string;
+  /** マップ別の構成・ヒートマップそれぞれの絞り込み（空文字はすべて） */
+  compMap: string;
+  compAgent: string;
+  heatMap: string;
+  heatAgent: string;
 
   setGame: (game: GameType) => void;
   setTournamentId: (id: string) => void;
@@ -26,14 +28,17 @@ interface AnalyticsFilterState {
   setDateFrom: (date: string) => void;
   setDateTo: (date: string) => void;
   setPeriod: (period: AnalyticsPeriod) => void;
-  setMap: (map: string) => void;
-  setAgent: (agent: string) => void;
+  setCompMap: (map: string) => void;
+  setCompAgent: (agent: string) => void;
+  setHeatMap: (map: string) => void;
+  setHeatAgent: (agent: string) => void;
   reset: () => void;
 }
 
 const DEFAULT: Pick<
   AnalyticsFilterState,
-  "game" | "tournamentId" | "teamId" | "dateFrom" | "dateTo" | "period" | "map" | "agent"
+  "game" | "tournamentId" | "teamId" | "dateFrom" | "dateTo" | "period"
+  | "compMap" | "compAgent" | "heatMap" | "heatAgent"
 > = {
   game: "VALORANT",
   tournamentId: "",
@@ -41,8 +46,10 @@ const DEFAULT: Pick<
   dateFrom: thirtyDaysAgo,
   dateTo: today,
   period: "30d",
-  map: "",
-  agent: "",
+  compMap: "",
+  compAgent: "",
+  heatMap: "",
+  heatAgent: "",
 };
 
 export const useAnalyticsFilterStore = create<AnalyticsFilterState>((set) => ({
@@ -53,7 +60,9 @@ export const useAnalyticsFilterStore = create<AnalyticsFilterState>((set) => ({
   setDateFrom: (dateFrom) => set({ dateFrom }),
   setDateTo: (dateTo) => set({ dateTo }),
   setPeriod: (period) => set({ period }),
-  setMap: (map) => set({ map }),
-  setAgent: (agent) => set({ agent }),
+  setCompMap: (compMap) => set({ compMap }),
+  setCompAgent: (compAgent) => set({ compAgent }),
+  setHeatMap: (heatMap) => set({ heatMap }),
+  setHeatAgent: (heatAgent) => set({ heatAgent }),
   reset: () => set(DEFAULT),
 }));
