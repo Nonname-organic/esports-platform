@@ -43,7 +43,7 @@
 .fePhoto { position: relative; height: 148px; overflow: hidden; isolation: isolate; }
 .fePhoto::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(18, 14, 40, 0) 30%, rgba(18, 14, 40, 0.96)); }
 .feBody { padding: 4px 24px 24px; }
-.fe h3 { margin-top: 8px; font-size: 25px; font-weight: 900; line-height: 1.35; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe h3 { margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 25px; font-weight: 900; line-height: 1.35; letter-spacing: 0.03em; }
 .board { margin-top: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .board div { padding: 10px 10px 9px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
 .board dt { font-family: var(--en); font-size: 9.5px; font-weight: 700; letter-spacing: 0.2em; color: var(--faint); }
@@ -61,4 +61,5 @@
   .wm { letter-spacing: 0.06em; }
   .hstats { margin-top: 30px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fe, .feSkel { width: 100%; }
+  .board { grid-template-columns: minmax(0, 1fr); }
 }

@@ -68,14 +68,15 @@
 }
 @media (max-width: 767px) {
   .lhero { height: 300px; }
-  .lheroIn { flex-wrap: wrap; align-items: flex-end; padding-bottom: 72px; }
+  .lheroIn { flex-wrap: wrap; align-content: flex-end; align-items: flex-end; padding-bottom: 72px; }
   .sub { font-size: 14px; }
   .mcap { height: 52px; }
   .mbtn { width: 40px; height: 40px; }
   .mlabel { min-width: 112px; }
   .mlabel b { font-size: 20px; }
   .filters { margin-top: -36px; padding: 14px; border-radius: 20px; }
-  .frow { flex-direction: column; }
+  .frow { flex-wrap: wrap; }
+  .field { flex: 1 1 100%; }
   .frow2 { gap: 12px; }
   .fg { width: 100%; }
   .list { padding-bottom: 8px; }
