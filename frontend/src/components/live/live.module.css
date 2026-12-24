@@ -1,0 +1,70 @@
+/* 案A NIGHT STAGE: トップのヒーローの下（開催中の大会・デモ環境の案内）。デザイン案 a.html と同じ値。 */
+
+.onair { padding: 30px 0 66px; }
+.lvHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+.lvHead h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 14px; font-size: 44px; font-weight: 900; letter-spacing: 0.04em; }
+.lvHead h2 em { font-style: normal; color: #ff8fc0; }
+.more { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: 14px; letter-spacing: 0.06em; color: var(--mute); }
+.more svg { width: 16px; height: 16px; }
+.more:hover { color: #fff; }
+.lvGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+
+/* 開催中・受付中の大会カード */
+.lc { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.09); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s, box-shadow 0.35s; }
+.lc:hover { transform: translateY(-4px); border-color: rgba(255, 77, 157, 0.4); box-shadow: 0 30px 60px -30px rgba(255, 77, 157, 0.45); }
+.lc[data-mode="entry"]:hover { border-color: rgba(45, 212, 191, 0.45); box-shadow: 0 30px 60px -30px rgba(45, 212, 191, 0.4); }
+.lc:hover :global(.ns-photo), .lc:hover :global(.ns-art) { transform: scale(1.05); }
+.lcMedia { position: relative; height: 232px; overflow: hidden; isolation: isolate; }
+.lcMedia .shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7, 6, 14, 0.5) 0%, rgba(7, 6, 14, 0) 34%, rgba(7, 6, 14, 0.15) 62%, rgba(7, 6, 14, 0.72) 100%); }
+.lcMedia > :global(.ns-chip) { position: absolute; top: 16px; left: 16px; }
+.lcMedia > :global(.ns-badge) { position: absolute; top: 16px; right: 16px; }
+.el, .pzc { position: absolute; bottom: 14px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 9px; background: rgba(0, 0, 0, 0.52); backdrop-filter: blur(8px); font-size: 12px; font-weight: 700; }
+.el { left: 16px; color: #e7e2ff; }
+.el[data-tone="soon"] { color: #ffd89c; }
+.el[data-tone="urgent"] { color: #ffa3b0; }
+.pzc { right: 16px; font-family: var(--en); color: #ffd89c; }
+.el svg, .pzc svg { width: 14px; height: 14px; }
+.lcBody { padding: 18px 22px 22px; }
+.lc h3 { font-size: 20px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+.tm svg { width: 15px; height: 15px; }
+.tm b { font-family: var(--en); font-size: 16px; color: #fff; }
+.prog { margin-top: 14px; display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: 0.04em; color: var(--dim); }
+.prog > :last-child { font-family: var(--en); }
+.lc :global(.ns-bar) { margin-top: 6px; }
+.lc :global(.ns-bar) > i { background: linear-gradient(90deg, #8a5cff, #ff4d9d); transition: width 0.5s; }
+.lc[data-mode="entry"] :global(.ns-bar) > i { background: linear-gradient(90deg, #2dd4bf, #8df4e4); }
+.watch { margin-top: 16px; height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; background: rgba(255, 77, 157, 0.14); border: 1px solid rgba(255, 77, 157, 0.3); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; color: #ffb3d4; }
+.watch svg { width: 17px; height: 17px; }
+.lc:hover .watch { background: rgba(255, 77, 157, 0.22); }
+
+/* 開催中の大会が無いときの、デモ環境の案内 */
+.prep { max-width: 980px; padding: 30px 0 66px; }
+.prep h2 { margin-top: 18px; font-size: clamp(26px, 2.8vw, 40px); font-weight: 900; line-height: 1.35; letter-spacing: 0.04em; }
+.lead { margin-top: 18px; max-width: 760px; font-size: 15.5px; line-height: 2; letter-spacing: 0.04em; color: var(--mute); }
+.status { margin-top: 26px; display: flex; gap: 14px; align-items: flex-start; padding: 20px 24px; border-radius: 20px; background: rgba(255, 181, 71, 0.07); border: 1px solid rgba(255, 181, 71, 0.26); font-size: 14.5px; line-height: 1.9; color: rgba(255, 233, 200, 0.9); }
+.status svg { width: 18px; height: 18px; flex: none; margin-top: 4px; color: var(--amber); }
+.status strong { color: #fff; font-weight: 700; }
+.cols { margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.col { padding: 24px 26px; }
+.col h3 { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 900; letter-spacing: 0.06em; }
+.col h3 svg { width: 17px; height: 17px; color: var(--v2); }
+.col ul { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.col li { display: flex; gap: 10px; font-size: 14px; line-height: 1.75; color: rgba(236, 232, 255, 0.86); }
+.col li > span { flex: none; width: 18px; text-align: center; font-weight: 700; }
+.col[data-tone="ok"] li > span { color: var(--teal); }
+.col[data-tone="later"] li { color: var(--mute); }
+.col[data-tone="later"] li > span { color: var(--faint); }
+.note { margin-top: 12px; font-size: 12.5px; color: var(--dim); }
+.links { margin-top: 26px; font-size: 13px; color: var(--dim); }
+.links a { text-decoration: underline; text-underline-offset: 3px; }
+.links a:hover { color: #fff; }
+
+@media (max-width: 1023px) {
+  .lvGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .lvHead { flex-wrap: wrap; }
+  .lvHead h2 { font-size: 32px; }
+  .lvGrid, .cols { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

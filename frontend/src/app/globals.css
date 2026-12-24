@@ -5,6 +5,28 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* 案A NIGHT STAGE の色と寸法（デザイン案 night.css と同じ値） */
+    --bg: #07060e;
+    --ink: #f5f3ff;
+    --mute: rgba(236, 232, 255, 0.74);
+    --dim: rgba(236, 232, 255, 0.52);
+    --faint: rgba(236, 232, 255, 0.36);
+    --line: rgba(255, 255, 255, 0.08);
+    --line2: rgba(255, 255, 255, 0.16);
+    --v2: #b9a8ff;
+    --teal: #2dd4bf;
+    --pink: #ff4d9d;
+    --amber: #ffb547;
+    --rose: #ff7a8a;
+    --gold: #f3c969;
+    --grad: linear-gradient(100deg, #8a5cff 0%, #5b6bff 55%, #3aa0ff 100%);
+    --jp: var(--font-jp), system-ui, sans-serif;
+    --en: var(--font-en), system-ui, sans-serif;
+    /* ヘッダーの高さ。スマホでは少し低くする */
+    --hh: 64px;
+  }
+  @media (max-width: 767px) {
+    :root { --hh: 58px; }
   }
 
   * {
@@ -21,15 +43,30 @@
     }
   }
 
+  html {
+    background: var(--bg);
+  }
+
   body {
-    @apply bg-slate-950 text-white;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    /* 和文の約物を詰める */
+    font-feature-settings: "palt" 1;
+  }
+
+  /* 日本語は文節で折り返し、最後の行が1語だけにならないようにする */
+  p, li, dd, dt, h1, h2, h3, h4 {
+    word-break: auto-phrase;
+    text-wrap: pretty;
   }
 
   /* ネイティブ<select>のドロップダウンがダークテーマで白背景になり
      文字が見えなくなるのを防ぐ（全selectに適用） */
   select option,
   select optgroup {
-    background-color: #1e293b; /* slate-800 */
+    background-color: #14102c;
     color: #f1f5f9;            /* slate-100 */
   }
 
@@ -52,6 +89,85 @@
     border-radius: 2px;
   }
 }
+
+/* ── 案A NIGHT STAGE の共通部品（ns- で始まる名前。Tailwind のクラスと衝突させない） ── */
+@layer components {
+  .ns-wrap { position: relative; width: min(1240px, calc(100% - 96px)); margin: 0 auto; }
+  .ns-pad { padding: 0 48px; }
+
+  /* 写真と描いた背景は同じ紫の色調にそろえる */
+  .ns-photo { position: absolute; inset: 0; z-index: -2; background: var(--img) center / cover no-repeat; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ns-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, #6b42ff, #24137a); mix-blend-mode: color; opacity: 0.42; }
+  /* バナー画像が無いときの絵（紫の光・斜めの線） */
+  .ns-art { position: absolute; inset: 0; z-index: -2; background:
+      radial-gradient(120% 95% at 88% 0%, rgba(138, 92, 255, 0.6), transparent 58%),
+      radial-gradient(90% 80% at 0% 100%, rgba(58, 160, 255, 0.3), transparent 62%),
+      linear-gradient(160deg, #1b1342, #0b0820); transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ns-art::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 22px); }
+  .ns-beam { position: absolute; top: -25%; z-index: -1; height: 150%; background: linear-gradient(180deg, rgba(170, 140, 255, 0), rgba(185, 160, 255, 0.24) 42%, rgba(170, 140, 255, 0)); filter: blur(30px); mix-blend-mode: screen; pointer-events: none; }
+  .ns-beam-1 { right: 24%; width: 190px; transform: rotate(22deg); }
+  .ns-beam-2 { right: 5%; width: 120px; transform: rotate(12deg); opacity: 0.7; }
+  .ns-grain { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  /* ボタン */
+  .ns-btn, .ns-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 28px; border-radius: 999px; font-size: 15px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; transition: transform 0.2s, box-shadow 0.2s, background 0.2s; }
+  .ns-btn { background: var(--grad); color: #fff; box-shadow: 0 14px 36px -12px rgba(120, 90, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+  .ns-btn:hover { transform: translateY(-1px); box-shadow: 0 20px 44px -12px rgba(120, 90, 255, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+  .ns-btn:disabled, .ns-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .ns-btn-ghost { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; backdrop-filter: blur(12px); }
+  .ns-btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+  .ns-btn-lg { height: 60px; padding: 0 34px; font-size: 16px; }
+  .ns-btn-sm { height: 38px; padding: 0 18px; gap: 8px; font-size: 13px; }
+  .ns-btn svg, .ns-btn-ghost svg { width: 19px; height: 19px; flex: none; }
+  .ns-btn-sm svg { width: 16px; height: 16px; }
+
+  /* 大会の状態のバッジ（data-tone: open / closed / live / done / cancel） */
+  .ns-badge { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; backdrop-filter: blur(10px); background: rgba(12, 12, 18, 0.74); color: rgba(236, 232, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.22); }
+  .ns-badge::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+  .ns-badge[data-tone="open"] { background: rgba(6, 26, 28, 0.66); color: #8df4e4; border-color: rgba(45, 212, 191, 0.6); }
+  .ns-badge[data-tone="closed"] { background: rgba(32, 22, 6, 0.66); color: #ffd89c; border-color: rgba(255, 181, 71, 0.55); }
+  .ns-badge[data-tone="live"] { background: rgba(28, 8, 26, 0.66); color: #ffa3cc; border-color: rgba(255, 77, 157, 0.6); }
+  .ns-badge[data-tone="live"]::before { background: var(--pink); box-shadow: 0 0 10px var(--pink); animation: ns-pulse 1.6s ease-in-out infinite; }
+  .ns-badge[data-tone="done"]::before { opacity: 0.55; }
+  .ns-badge[data-tone="cancel"] { background: rgba(30, 10, 14, 0.7); color: #ffb3bd; border-color: rgba(255, 122, 138, 0.45); text-decoration: line-through; }
+  .ns-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); }
+  .ns-chip[data-game] { font-family: var(--en); font-size: 10.5px; letter-spacing: 0.22em; }
+
+  /* 進み具合の棒（data-full で満員の色） */
+  .ns-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .ns-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--grad); }
+  .ns-bar[data-full] > i { background: linear-gradient(90deg, #ff4d9d, #ff7a8a); }
+
+  /* 見出しの上の英字 */
+  .ns-eyebrow { display: flex; align-items: center; gap: 12px; font-family: var(--en); font-size: 11.5px; font-weight: 600; letter-spacing: 0.34em; color: var(--v2); }
+  .ns-eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: 0.7; }
+  .ns-kicker { display: flex; align-items: center; gap: 8px; font-family: var(--en); font-size: 10.5px; font-weight: 700; letter-spacing: 0.3em; color: var(--dim); }
+  .ns-kicker svg { width: 13px; height: 13px; }
+
+  /* ガラスの板（カード） */
+  .ns-card { border-radius: 22px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.1); }
+  /* 0件・読み込み失敗の表示（デザイン案の .emp2） */
+  .ns-empty { padding: 96px 20px; text-align: center; border-radius: 24px; border: 1px dashed rgba(255, 255, 255, 0.14); background: radial-gradient(60% 80% at 50% 0%, rgba(138, 92, 255, 0.1), transparent 70%); }
+  .ns-empty > svg { width: 44px; height: 44px; margin: 0 auto; color: var(--faint); }
+  .ns-empty[data-error] > svg { color: var(--rose); }
+  .ns-empty > b { display: block; margin-top: 14px; font-size: 17px; letter-spacing: 0.06em; }
+  .ns-empty > p { margin-top: 6px; font-size: 13.5px; color: var(--dim); }
+  .ns-empty > button, .ns-empty > a { margin-top: 20px; }
+
+  @media (max-width: 767px) {
+    .ns-wrap { width: calc(100% - 32px); }
+    .ns-pad { padding: 0 16px; }
+    .ns-btn, .ns-btn-ghost { height: 48px; padding: 0 22px; font-size: 14px; }
+    .ns-btn-lg { height: 54px; padding: 0 26px; font-size: 15px; }
+    .ns-btn-sm { height: 36px; padding: 0 14px; }
+    .ns-eyebrow { font-size: 10.5px; letter-spacing: 0.26em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ns-badge[data-tone="live"]::before { animation: none; }
+  }
+}
+@keyframes ns-pulse { 50% { opacity: 0.35; } }
 
 /* ── Live Experience（ライブ感）用モーション ─────────────────────────────── */
 @layer utilities {

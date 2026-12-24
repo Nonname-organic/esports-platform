@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Info, X } from "lucide-react";
+import s from "./chrome.module.css";
 
 const DISMISS_KEY = "axelia-demo-notice-dismissed";
 
@@ -36,22 +37,15 @@ export function DemoBanner() {
   };
 
   return (
-    <div className="border-b border-amber-500/25 bg-amber-500/10">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
-        <Info className="h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-        <p className="text-[11px] leading-relaxed text-amber-200/90">
-          これはデモ環境です。掲載中の大会・チーム・戦績はすべて動作確認用の
-          サンプルデータで、実在の大会の記録ではありません。
-        </p>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="この案内を閉じる"
-          className="ml-auto flex-shrink-0 text-amber-400/70 transition-colors hover:text-amber-200"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
+    <div className={s.demo} role="note">
+      <Info aria-hidden />
+      <p>
+        これはデモ環境です。掲載中の大会・チーム・戦績はすべて動作確認用の
+        サンプルデータで、実在の大会の記録ではありません。
+      </p>
+      <button type="button" onClick={dismiss} aria-label="この案内を閉じる">
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }

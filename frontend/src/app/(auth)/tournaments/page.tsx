@@ -18,16 +18,16 @@ export default function TournamentsPage() {
 
 function PageSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-8 space-y-2">
-        <div className="h-9 w-40 animate-pulse rounded-lg bg-white/5" />
-        <div className="h-5 w-64 animate-pulse rounded-lg bg-white/5" />
+    <div>
+      <div className="relative h-[400px] overflow-hidden max-md:h-[300px]">
+        <div className="ns-art" />
       </div>
-      <div className="mb-6 space-y-3">
-        <div className="h-10 w-full animate-pulse rounded-lg bg-white/5" />
-        <div className="h-10 w-full animate-pulse rounded-xl bg-white/5" />
+      <div className="ns-pad">
+        <div className="-mt-[52px] h-[140px] animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
+        <div className="mt-[86px]">
+          <TournamentGridSkeleton count={12} />
+        </div>
       </div>
-      <TournamentGridSkeleton count={12} />
     </div>
   );
 }

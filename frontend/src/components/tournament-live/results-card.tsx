@@ -12,7 +12,7 @@ export function ResultsCard({ tournamentId }: { tournamentId: string }) {
   if (!result || !champion) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-yellow-500/30 bg-gradient-to-br from-slate-900 to-slate-950 p-6 text-center">
+    <section className="relative overflow-hidden rounded-[22px] border border-yellow-500/30 bg-[radial-gradient(120%_90%_at_50%_0%,rgba(243,201,105,0.14),rgba(255,255,255,0.02)_66%)] p-6 text-center">
       {/* Glow + Shine（Confetti はここに載せられる接合点） */}
       <div className="pointer-events-none absolute -top-16 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full bg-yellow-500/15 blur-3xl" />
       <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/12 to-transparent animate-shine" />

@@ -1,0 +1,107 @@
+/* 案A NIGHT STAGE: 全ページ共通の枠（デモの案内・ヘッダー・スマホのメニュー・左のメニュー・フッター）。
+   値はデザイン案の night.css / mobile.css と同じ。 */
+
+/* デモ環境の案内 */
+.demo { display: flex; align-items: center; gap: 12px; padding: 9px 28px; background: linear-gradient(90deg, rgba(255, 181, 71, 0.13), rgba(255, 181, 71, 0.05)); border-bottom: 1px solid rgba(255, 181, 71, 0.24); font-size: 12px; line-height: 1.6; letter-spacing: 0.04em; color: #ffd9a0; }
+.demo > svg { width: 15px; height: 15px; flex: none; color: var(--amber); }
+.demo button { margin-left: auto; display: grid; place-items: center; color: rgba(255, 200, 120, 0.7); }
+.demo button:hover { color: #ffe3b5; }
+
+/* ヘッダー */
+.hd { position: sticky; top: 0; z-index: 50; height: var(--hh); background: rgba(7, 6, 14, 0.74); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--line); }
+.hdIn { height: 100%; display: flex; align-items: center; gap: 40px; padding: 0 28px; }
+.logo { display: flex; flex: none; align-items: center; gap: 11px; font-family: var(--en); font-size: 16px; font-weight: 800; font-stretch: 118%; letter-spacing: 0.26em; }
+.logo > svg { width: 24px; height: 24px; color: var(--v2); }
+/* 上部のナビは md（768px）以上で出す */
+.hnav { display: none; flex: none; gap: 30px; font-size: 14px; letter-spacing: 0.08em; color: var(--mute); }
+.hnav a { position: relative; height: var(--hh); display: flex; align-items: center; }
+.hnav a:hover, .hnav a[aria-current] { color: #fff; }
+.hnav a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--grad); }
+.hsearch { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.hact { display: flex; flex: none; align-items: center; gap: 8px; }
+.iconBtn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
+.iconBtn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.iconBtn > svg { width: 18px; height: 18px; }
+.cnt { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pink); box-shadow: 0 0 0 2px var(--bg); font-family: var(--en); font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; color: #fff; }
+.me { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 10px; border-radius: 12px; }
+.me:hover { background: rgba(255, 255, 255, 0.05); }
+.who { text-align: right; line-height: 1.35; }
+.who b { display: block; font-size: 12.5px; }
+.who span { font-family: var(--en); font-size: 10.5px; letter-spacing: 0.08em; color: var(--dim); }
+.av { width: 32px; height: 32px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: linear-gradient(135deg, rgba(138, 92, 255, 0.55), rgba(58, 160, 255, 0.45)); font-family: var(--en); font-size: 13px; font-weight: 700; }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (min-width: 768px) { .hnav { display: flex; } }
+
+/* 幅が狭いときは間を詰める（デザイン案は 1440px で描いてある） */
+@media (max-width: 1279px) {
+  .hdIn { gap: 20px; padding: 0 20px; }
+  .hnav { gap: 20px; }
+}
+@media (max-width: 1023px) {
+  .hdIn { gap: 12px; padding: 0 12px; }
+  .hnav { gap: 16px; font-size: 13px; }
+}
+@media (max-width: 639px) {
+  .hd .logo span, .who { display: none; }
+  .hact { gap: 2px; }
+  .iconBtn { width: 36px; height: 36px; }
+}
+
+/* スマホのメニュー（左のメニューが隠れる幅で出す） */
+.pmenuBtn { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--mute); }
+.pmenuBtn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.pmenuBtn > svg { width: 20px; height: 20px; }
+.pmenu { position: absolute; left: 0; right: 0; top: 100%; height: calc(100dvh - var(--hh)); overflow-y: auto; padding: 14px 16px 48px; background: var(--bg); border-top: 1px solid var(--line); }
+.pmenuSec + .pmenuSec { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pmenuSec > p { padding: 0 14px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; color: var(--faint); }
+.pmenu a { position: relative; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 12px; font-size: 15px; letter-spacing: 0.06em; color: var(--mute); }
+.pmenu a > svg { width: 18px; height: 18px; flex: none; }
+.pmenu a:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.pmenu a[aria-current] { background: linear-gradient(90deg, rgba(138, 92, 255, 0.26), rgba(138, 92, 255, 0.05)); color: #fff; font-weight: 700; }
+.pmenu a[aria-current]::before { content: ""; position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 0 3px 3px 0; background: var(--grad); }
+
+/* 左のメニュー */
+.sb { flex: none; width: 232px; border-right: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.008)); transition: width 0.2s; }
+.sb[data-min] { width: 76px; }
+.sbIn { position: sticky; top: var(--hh); padding: 16px 14px; }
+.sbToggle { width: 100%; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; font-size: 12px; letter-spacing: 0.08em; color: var(--dim); }
+.sbToggle:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.sbToggle > svg { width: 16px; height: 16px; }
+.sbLogin { margin-top: 10px; height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; white-space: nowrap; border-radius: 12px; border: 1px solid rgba(185, 168, 255, 0.42); background: rgba(138, 92, 255, 0.12); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #ddd3ff; }
+.sbLogin:hover { background: rgba(138, 92, 255, 0.2); }
+.sbLogin > svg { width: 16px; height: 16px; flex: none; }
+.sbUser { margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); line-height: 1.35; }
+.sbUser > div > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.sbUser > div > span { font-family: var(--en); font-size: 11px; letter-spacing: 0.08em; color: var(--dim); }
+.sbUser > div { min-width: 0; }
+.sbNav { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
+.sbNav a { position: relative; height: 44px; display: flex; align-items: center; gap: 12px; overflow: hidden; white-space: nowrap; padding: 0 14px; border-radius: 12px; font-size: 14px; letter-spacing: 0.06em; color: var(--mute); }
+.sbNav a > svg { width: 18px; height: 18px; flex: none; }
+.sbNav a > span { overflow: hidden; text-overflow: ellipsis; }
+.sbNav a:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.sbNav a[aria-current] { background: linear-gradient(90deg, rgba(138, 92, 255, 0.26), rgba(138, 92, 255, 0.05)); color: #fff; font-weight: 700; }
+.sbNav a[aria-current]::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 0 3px 3px 0; background: var(--grad); }
+.sbSec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sbSec > p { padding: 0 14px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; color: var(--faint); }
+.sbSec .sbNav { margin-top: 0; }
+.sb[data-min] .sbNav a, .sb[data-min] .sbLogin { justify-content: center; padding: 0; }
+.sb[data-min] .sbUser { justify-content: center; padding: 10px 0; }
+
+/* フッター */
+.ft { margin-top: 64px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 70%); }
+.ftIn { padding: 52px 48px 40px; }
+.ftTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; }
+.ftTag { margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; color: var(--mute); }
+.ftLinks { display: flex; flex-wrap: wrap; gap: 12px 30px; font-size: 13px; letter-spacing: 0.06em; color: var(--mute); }
+.ftLinks a:hover { color: #fff; }
+.ftLegal { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.9; letter-spacing: 0.04em; color: var(--faint); }
+.ftLegal p + p { margin-top: 6px; }
+
+@media (max-width: 767px) {
+  .demo { gap: 10px; padding: 8px 14px; font-size: 11px; }
+  .ftIn { padding: 36px 18px 30px; }
+  .ftTop { flex-direction: column; gap: 22px; }
+  .ftLinks { gap: 12px 22px; }
+  .ftLegal { margin-top: 28px; }
+}

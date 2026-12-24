@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CheckCircle2, Info, Layers } from "lucide-react";
+import s from "./live.module.css";
 
 /**
  * デモ環境である旨の告知とサービス紹介。
@@ -33,69 +35,62 @@ const NEEDS_TOURNAMENT = [
 
 export function PreparingNotice() {
   return (
-    <section aria-labelledby="preparing-heading" className="mx-auto max-w-3xl">
-      <p className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-sm font-medium text-amber-200">
-        デモ環境
-      </p>
+    <section aria-labelledby="preparing-heading" className={s.prep}>
+      <span className="ns-badge" data-tone="closed">デモ環境</span>
 
-      <h2 id="preparing-heading" className="mt-4 text-2xl font-bold sm:text-3xl">
-        VALORANT の大会運営を1か所にまとめるプラットフォームです
-      </h2>
+      <h2 id="preparing-heading">VALORANT の大会運営を1か所にまとめるプラットフォームです</h2>
 
-      <p className="mt-4 text-slate-300">
+      <p className={s.lead}>
         エントリー管理・ブラケット生成・試合結果の記録・成績の集計を、スプレッドシートや
         複数のツールに分散させずに扱えるようにすることを目指しています。
       </p>
 
-      <p className="mt-4 rounded-lg border border-slate-700 bg-slate-900/60 p-4 text-slate-200">
-        <strong className="font-semibold">現在、運営が主催する大会は開催していません。</strong>
-        <br />
-        運営としての参加者の募集も行っていません。
+      <p className={s.status}>
+        <Info aria-hidden />
+        <span>
+          <strong>現在、運営が主催する大会は開催していません。</strong>
+          <br />
+          運営としての参加者の募集も行っていません。
+        </span>
       </p>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-emerald-300">
+      <div className={s.cols}>
+        <div className={`ns-card ${s.col}`} data-tone="ok">
+          <h3>
+            <CheckCircle2 aria-hidden />
             いま試せること
           </h3>
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
+          <ul>
             {AVAILABLE.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span aria-hidden="true" className="text-emerald-400">
-                  ✓
-                </span>
+              <li key={item}>
+                <span aria-hidden="true">✓</span>
                 {item}
               </li>
             ))}
           </ul>
         </div>
 
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+        <div className={`ns-card ${s.col}`} data-tone="later">
+          <h3>
+            <Layers aria-hidden />
             大会を作成すると使える機能
           </h3>
-          <ul className="mt-3 space-y-2 text-sm text-slate-400">
+          <ul>
             {NEEDS_TOURNAMENT.map((item) => (
-              <li key={item} className="flex gap-2">
+              <li key={item}>
                 <span aria-hidden="true">—</span>
                 {item}
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-slate-500">
-            いずれも大会と試合のデータが必要です。
-          </p>
+          <p className={s.note}>いずれも大会と試合のデータが必要です。</p>
         </div>
       </div>
 
-      <p className="mt-8 text-sm text-slate-400">
-        <Link href="/terms" className="underline hover:text-slate-200">
-          利用規約
-        </Link>
+      <p className={s.links}>
+        <Link href="/terms">利用規約</Link>
         {" ・ "}
-        <Link href="/privacy" className="underline hover:text-slate-200">
-          プライバシーポリシー
-        </Link>
+        <Link href="/privacy">プライバシーポリシー</Link>
       </p>
     </section>
   );

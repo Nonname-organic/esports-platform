@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useUnreadCount } from "@/features/notifications/hooks/use-notifications";
 import { useAuthStore } from "@/store/auth-store";
+import s from "./chrome.module.css";
 
 export function NotificationBell() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -14,12 +15,12 @@ export function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className="relative rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+      className={s.iconBtn}
       aria-label="通知"
     >
-      <Bell className="h-5 w-5" />
+      <Bell />
       {unreadCount != null && unreadCount > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
+        <span className={s.cnt}>
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       )}

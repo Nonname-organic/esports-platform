@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
 import type { ApiResponse, TournamentDetail, BracketResponse } from "@/types/tournament";
 import { TournamentHeader } from "./_components/tournament-header";
@@ -14,6 +13,7 @@ import { themeFromRules } from "@/features/tournaments/components/bracket/theme"
 import { StandingsTab } from "./_components/standings-tab";
 import { RulesTab } from "./_components/rules-tab";
 import { AnalyticsTab } from "./_components/analytics-tab";
+import s from "./_components/detail.module.css";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -87,45 +87,43 @@ export default async function TournamentDetailPage({ params, searchParams }: Pro
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      {/* パンくずリスト */}
-      <nav aria-label="パンくずリスト" className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/tournaments" className="hover:text-white transition-colors">
-          大会一覧
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        <span className="truncate text-white">{tournament.name}</span>
-      </nav>
-
-      {/* ヘッダー */}
+    <div>
+      {/* ヘッダー（パンくずリストを含む） */}
       <TournamentHeader tournament={tournament} />
 
-      {/* タブナビゲーション */}
-      <TournamentTabs activeTab={activeTab} id={id} />
+      <div className="ns-pad">
+        {/* タブナビゲーション */}
+        <TournamentTabs activeTab={activeTab} id={id} />
 
-      {/* タブコンテンツ */}
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-          </div>
-        }
-      >
-        {activeTab === "overview" && <OverviewTab tournament={tournament} />}
-        {activeTab === "matches" && (
-          <MatchesTab tournamentId={id} tournament={tournament} />
-        )}
-        {activeTab === "bracket" && (
-          <BracketTab
-            tournamentId={id}
-            initialBracket={initialBracket}
-            theme={themeFromRules(tournament.rules)}
-          />
-        )}
-        {activeTab === "standings" && <StandingsTab tournamentId={id} />}
-        {activeTab === "rules" && <RulesTab tournamentId={id} />}
-        {activeTab === "analytics" && <AnalyticsTab tournament={tournament} />}
-      </Suspense>
+        {/* タブコンテンツ */}
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-24">
+              <Loader2 className="h-8 w-8 animate-spin text-brand-400" />
+            </div>
+          }
+        >
+          {activeTab === "overview" ? (
+            <OverviewTab tournament={tournament} />
+          ) : (
+            <div className={s.tv}>
+              {activeTab === "matches" && (
+                <MatchesTab tournamentId={id} tournament={tournament} />
+              )}
+              {activeTab === "bracket" && (
+                <BracketTab
+                  tournamentId={id}
+                  initialBracket={initialBracket}
+                  theme={themeFromRules(tournament.rules)}
+                />
+              )}
+              {activeTab === "standings" && <StandingsTab tournamentId={id} />}
+              {activeTab === "rules" && <RulesTab tournamentId={id} />}
+              {activeTab === "analytics" && <AnalyticsTab tournament={tournament} />}
+            </div>
+          )}
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Archivo, Zen_Kaku_Gothic_New } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Header } from "@/components/header";
@@ -7,9 +7,19 @@ import { Footer } from "@/components/footer";
 import { DemoBanner } from "@/components/demo-banner";
 import { SITE_URL } from "@/lib/site";
 
-const inter = Inter({
+// 案A NIGHT STAGE の書体: 和文は Zen Kaku Gothic New、英数字の見出しと数字は Archivo（幅の軸も使う）。
+// 和文は字が多いので先読みは latin だけにして、残りは使った文字の分だけ読み込ませる。
+const jp = Zen_Kaku_Gothic_New({
+  weight: ["400", "500", "700", "900"],
   subsets: ["latin"],
-  variable: "--font-inter",
+  display: "swap",
+  variable: "--font-jp",
+});
+const en = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+  variable: "--font-en",
 });
 
 export const metadata: Metadata = {
@@ -41,11 +51,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja" className="dark">
-      <body className={`${inter.variable} font-sans bg-slate-950 text-white antialiased`}>
+      <body className={`${jp.variable} ${en.variable} font-sans antialiased`}>
         <Providers>
           <DemoBanner />
           <Header />
-          <main className="min-h-[calc(100vh-3.5rem)]">{children}</main>
+          <main className="min-h-[calc(100vh-var(--hh))]">{children}</main>
           <Footer />
         </Providers>
       </body>

@@ -33,7 +33,7 @@ function LiveMatchRow({ m }: { m: ImmersionMatch }) {
   return (
     <Link
       href={`/matches/${m.id}`}
-      className="group relative block overflow-hidden rounded-2xl border border-red-500/25 bg-slate-900 p-4 transition-all hover:-translate-y-0.5 hover:border-red-500/50 hover:shadow-[0_10px_30px_-12px_rgba(239,68,68,0.5)]"
+      className="group relative block overflow-hidden rounded-[22px] border border-red-500/25 bg-white/[0.03] p-4 transition-all hover:-translate-y-0.5 hover:border-red-500/50 hover:shadow-[0_10px_30px_-12px_rgba(239,68,68,0.5)]"
     >
       <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-red-500/10 to-transparent animate-shine" />
       <div className="mb-2 flex items-center justify-between text-[11px]">

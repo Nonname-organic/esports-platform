@@ -17,7 +17,7 @@ export function LiveStatusCard({ tournamentId, active }: { tournamentId: string;
   const circ = 2 * Math.PI * r;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
+    <section className="ns-card p-5">
       <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
         <Activity className="h-4 w-4 text-brand-400" /> LIVE STATUS
         {active && data.ongoing_matches > 0 && <LiveDot />}

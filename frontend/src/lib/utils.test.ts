@@ -1,6 +1,7 @@
 import {
   formatDate,
   formatDateShort,
+  formatDay,
   formatTime,
   isSameDayJST,
   getMatchStatusLabel,
@@ -15,6 +16,7 @@ describe("日時のJST固定", () => {
     expect(formatDate("2026-08-24T15:47:00Z")).toBe("2026年8月25日 00:47");
     expect(formatDateShort("2026-08-24T15:47:00Z")).toBe("8/25 0:47");
     expect(formatTime("2026-08-24T15:47:00Z")).toBe("0:47");
+    expect(formatDay("2026-08-24T15:47:00Z")).toBe("2026年8月25日");
   });
 
   it("UTC のまま出していた旧挙動に戻っていない", () => {

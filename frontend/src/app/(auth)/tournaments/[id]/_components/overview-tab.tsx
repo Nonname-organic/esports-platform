@@ -1,10 +1,11 @@
-import { Calendar, Users, Shield, Info, FileText } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { Calendar, Users, FileText, ChevronRight, MessageCircle } from "lucide-react";
+import { formatDate, formatDay, formatTime } from "@/lib/utils";
 import type { TournamentDetail } from "@/types/tournament";
 import { TIER_OPTIONS } from "@/types/tournament-create";
 import { TournamentImmersion } from "@/components/tournament-live/tournament-immersion";
 import { CheckInButton } from "./check-in-button";
 import { EntryPanel } from "./entry-panel";
+import s from "./detail.module.css";
 
 const FORMAT_LABEL: Record<string, string> = {
   single_elimination: "シングルエリミネーション",
@@ -48,40 +49,41 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
     { label: "大会終了", value: tournament.end_at },
   ];
 
+  const fillRate = Math.min((tournament.registered_teams / tournament.max_teams) * 100, 100);
+  const formatFacts = [
+    { label: "形式", value: FORMAT_LABEL[tournament.format] ?? tournament.format },
+    { label: "最大チーム数", value: `${tournament.max_teams} チーム` },
+    { label: "チェックイン", value: tournament.require_check_in ? "あり" : "なし" },
+  ];
+
   return (
-    <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-3">
+    <div className={s.ov}>
       {/* メインコンテンツ */}
-      <div className="space-y-6 lg:col-span-2">
+      <div>
         {/* 没入型ライブ Widget（ADR-0017 / Live=Read Model・WS差し替え可） */}
         <TournamentImmersion tournamentId={String(tournament.id)} status={tournament.status} />
 
         {/* 概要 */}
         {tournament.description && (
-          <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-bold text-white">
-              <Info className="h-4 w-4 text-brand-400" />
-              大会概要
-            </h2>
-            <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-300">
-              {tournament.description}
-            </p>
+          <section className={s.sec}>
+            <p className="ns-eyebrow">ABOUT</p>
+            <h2>大会概要</h2>
+            <p className={s.body}>{tournament.description}</p>
           </section>
         )}
 
         {/* 添付ファイル */}
         {tournament.attachments && tournament.attachments.length > 0 && (
-          <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-bold text-white">
-              <FileText className="h-4 w-4 text-brand-400" />
-              添付ファイル
-            </h2>
-            <ul className="space-y-2">
+          <section className={s.sec}>
+            <p className="ns-eyebrow">FILES</p>
+            <h2>添付ファイル</h2>
+            <ul className={s.files}>
               {tournament.attachments.map((f) => (
                 <li key={f.key}>
-                  <a href={f.url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/3 px-3 py-2.5 text-sm text-slate-300 hover:border-brand-500/40 hover:text-white transition-colors">
-                    <FileText className="h-4 w-4 flex-shrink-0 text-brand-400" />
-                    <span className="truncate">{f.name}</span>
+                  <a href={f.url} target="_blank" rel="noopener noreferrer">
+                    <span className={s.fi}><FileText aria-hidden /></span>
+                    <span>{f.name}</span>
+                    <ChevronRight className={s.go} aria-hidden />
                   </a>
                 </li>
               ))}
@@ -89,40 +91,31 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
           </section>
         )}
 
-        {/* スケジュール */}
-        <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <Calendar className="h-4 w-4 text-brand-400" />
-            スケジュール
-          </h2>
-          <ol className="relative border-l border-white/10 space-y-4 pl-6">
+        {/* スケジュール（大会開始を強調） */}
+        <section className={s.sec}>
+          <p className="ns-eyebrow">SCHEDULE</p>
+          <h2>スケジュール</h2>
+          <ol className={s.tl} style={{ "--n": SCHEDULE.length } as React.CSSProperties}>
             {SCHEDULE.map(({ label, value }) => (
-              <li key={label} className="relative">
-                <span className="absolute -left-[1.6rem] top-1 h-3 w-3 rounded-full border-2 border-brand-500 bg-slate-950" />
-                <p className="text-xs font-medium text-slate-500">{label}</p>
-                <p className="mt-0.5 text-sm font-semibold text-white">
-                  {value ? formatDate(value) : "未定"}
-                </p>
+              <li key={label} data-key={label === "大会開始" ? "" : undefined}>
+                <i aria-hidden />
+                <p className={s.tlL}>{label}</p>
+                <p className={s.tlD}>{formatDay(value)}</p>
+                {value && <p className={s.tlT}>{formatTime(value)}</p>}
               </li>
             ))}
           </ol>
         </section>
 
         {/* 大会形式 */}
-        <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <Shield className="h-4 w-4 text-brand-400" />
-            大会形式
-          </h2>
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            {[
-              { label: "形式", value: FORMAT_LABEL[tournament.format] ?? tournament.format },
-              { label: "最大チーム数", value: `${tournament.max_teams} チーム` },
-              { label: "チェックイン", value: tournament.require_check_in ? "あり" : "なし" },
-            ].map(({ label, value }) => (
+        <section className={s.sec}>
+          <p className="ns-eyebrow">FORMAT</p>
+          <h2>大会形式</h2>
+          <dl className={s.facts} style={{ "--n": formatFacts.length } as React.CSSProperties}>
+            {formatFacts.map(({ label, value }) => (
               <div key={label}>
-                <dt className="text-slate-500">{label}</dt>
-                <dd className="mt-0.5 font-semibold text-white">{value}</dd>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
           </dl>
@@ -156,87 +149,78 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
           if (!hasContent) return null;
 
           return (
-            <section className="rounded-xl border border-white/10 bg-slate-900 p-5 space-y-5">
-              <h2 className="flex items-center gap-2 font-bold text-white">
-                <Shield className="h-4 w-4 text-brand-400" />
-                レギュレーション
-              </h2>
+            <section className={s.sec}>
+              <p className="ns-eyebrow">REGULATION</p>
+              <h2>レギュレーション</h2>
 
               {regItems.length > 0 && (
-                <dl className="grid grid-cols-2 gap-4 text-sm">
+                <dl className={s.facts} style={{ "--n": regItems.length } as React.CSSProperties}>
                   {regItems.map(({ label, value }) => (
                     <div key={label}>
-                      <dt className="text-slate-500">{label}</dt>
-                      <dd className="mt-0.5 font-semibold text-white">{value}</dd>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
                     </div>
                   ))}
                 </dl>
               )}
 
               {mapPool.length > 0 && (
-                <div>
-                  <p className="mb-2 text-sm text-slate-500">マッププール</p>
-                  <div className="flex flex-wrap gap-1.5">
+                <>
+                  <p className={s.subh}>マッププール</p>
+                  <ul className={s.maps}>
                     {mapPool.map((m) => (
-                      <span key={m} className="rounded-lg bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
-                        {m}
-                      </span>
+                      <li key={m}>{m}</li>
                     ))}
-                  </div>
-                </div>
+                  </ul>
+                </>
               )}
 
               {prizes.length > 0 && (
-                <div>
-                  <p className="mb-2 text-sm text-slate-500">賞金</p>
-                  <ul className="space-y-1 text-sm">
+                <>
+                  <p className={s.subh}>賞金</p>
+                  <div className={s.prizes}>
                     {prizes.map((p, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <span className="text-yellow-400">{p.rank_position ?? i + 1}位</span>
-                        <span className="font-semibold text-white">{formatPrizeAmount(p)}</span>
-                      </li>
+                      <div key={i} className={s.pz} data-rank={p.rank_position ?? i + 1}>
+                        <p>{p.rank_position ?? i + 1}位</p>
+                        <p>{formatPrizeAmount(p)}</p>
+                      </div>
                     ))}
-                  </ul>
-                </div>
+                  </div>
+                </>
               )}
 
               {prizeItems.length > 0 && (
-                <div>
-                  <p className="mb-2 text-sm text-slate-500">景品・副賞</p>
-                  <ul className="space-y-1 text-sm">
+                <>
+                  <p className={s.subh}>景品・副賞</p>
+                  <ul className={s.items}>
                     {prizeItems.map((p, i) => (
-                      <li key={i} className="flex items-baseline gap-2">
-                        {p.target && <span className="shrink-0 text-yellow-400">{p.target}</span>}
-                        <span className="font-semibold text-white">{p.content}</span>
+                      <li key={i}>
+                        {p.target && <span>{p.target}</span>}
+                        <b>{p.content}</b>
                       </li>
                     ))}
                   </ul>
-                </div>
+                </>
               )}
 
               {(discordInvite || contact.twitter || contact.discord) && (
-                <div>
-                  <p className="mb-2 text-sm text-slate-500">参加・連絡先</p>
-                  <div className="flex flex-wrap gap-2 text-sm">
+                <>
+                  <p className={s.subh}>参加・連絡先</p>
+                  <div className={s.contact}>
                     {discordInvite && (
-                      <a href={discordInvite} target="_blank" rel="noopener noreferrer"
-                        className="rounded-lg bg-[#5865F2]/15 px-3 py-1.5 font-medium text-[#aab2ff] hover:bg-[#5865F2]/25 transition-colors">
+                      <a href={discordInvite} target="_blank" rel="noopener noreferrer" className={s.dc}>
+                        <MessageCircle aria-hidden />
                         Discordに参加
                       </a>
                     )}
                     {contact.twitter && (
-                      <a href={`https://twitter.com/${String(contact.twitter).replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer"
-                        className="rounded-lg bg-white/5 px-3 py-1.5 text-slate-300 hover:bg-white/10 transition-colors">
+                      <a href={`https://twitter.com/${String(contact.twitter).replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className={s.xh}>
                         @{String(contact.twitter).replace(/^@/, "")}
                       </a>
                     )}
-                    {contact.discord && (
-                      <span className="rounded-lg bg-white/5 px-3 py-1.5 text-slate-300">
-                        Discord: {String(contact.discord)}
-                      </span>
-                    )}
+                    {contact.discord && <span>Discord: {String(contact.discord)}</span>}
                   </div>
-                </div>
+                </>
               )}
             </section>
           );
@@ -244,76 +228,65 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
       </div>
 
       {/* サイドバー */}
-      <div className="space-y-4">
+      <aside className={s.side} aria-label="エントリーと大会情報">
         {/* エントリー（申請と当落の確認） */}
         <EntryPanel tournament={tournament} />
 
         {/* 参加状況カード */}
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <Users className="h-4 w-4 text-brand-400" />
+        <div className={`ns-card ${s.card}`}>
+          <h3>
+            <Users aria-hidden />
             参加状況
           </h3>
-          <div className="mb-2 flex items-end justify-between">
-            <div>
-              <span className="text-3xl font-black text-white">{tournament.registered_teams}</span>
-              <span className="text-slate-400"> / {tournament.max_teams}</span>
-            </div>
-            <span className="text-sm text-slate-500">チーム</span>
+          <div className={s.big}>
+            <b>{tournament.registered_teams}</b>
+            <span>/ {tournament.max_teams}</span>
+            <small>チーム</small>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-brand-500"
-              style={{
-                width: `${Math.min((tournament.registered_teams / tournament.max_teams) * 100, 100)}%`,
-              }}
-            />
+          <div className="ns-bar" data-full={fillRate >= 100 ? "" : undefined}>
+            <i style={{ width: `${fillRate}%` }} />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className={s.left}>
             残り {Math.max(tournament.max_teams - tournament.registered_teams, 0)} 枠
           </p>
         </div>
 
         {/* 開催日程（開始・終了を大きく見やすく） */}
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <Calendar className="h-4 w-4 text-brand-400" />
+        <div className={`ns-card ${s.card}`}>
+          <h3>
+            <Calendar aria-hidden />
             開催日程
           </h3>
-          <div className="space-y-3">
+          <dl className={s.when}>
             <div>
-              <p className="text-xs font-medium text-slate-500">大会開始</p>
-              <p className="mt-0.5 text-lg font-bold text-white">
-                {tournament.start_at ? formatDate(tournament.start_at) : "未定"}
-              </p>
+              <dt>大会開始</dt>
+              <dd>{tournament.start_at ? formatDate(tournament.start_at) : "未定"}</dd>
             </div>
-            <div className="border-t border-white/5 pt-3">
-              <p className="text-xs font-medium text-slate-500">大会終了</p>
-              <p className="mt-0.5 text-lg font-bold text-white">
-                {tournament.end_at ? formatDate(tournament.end_at) : "未定"}
-              </p>
+            <div>
+              <dt>大会終了</dt>
+              <dd>{tournament.end_at ? formatDate(tournament.end_at) : "未定"}</dd>
             </div>
-          </div>
+          </dl>
         </div>
 
         {/* チェックイン（要チェックイン大会のみ・ログイン済み登録チームに表示） */}
         {tournament.require_check_in && <CheckInButton tournamentId={String(tournament.id)} />}
 
         {/* 作成日 */}
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h3 className="mb-3 font-bold text-white text-sm">その他</h3>
-          <dl className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">作成日</dt>
-              <dd className="text-white">{formatDate(tournament.created_at)}</dd>
+        <div className={`ns-card ${s.card}`}>
+          <h3 data-small="">その他</h3>
+          <dl className={s.kv}>
+            <div>
+              <dt>作成日</dt>
+              <dd>{formatDate(tournament.created_at)}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">更新日</dt>
-              <dd className="text-white">{formatDate(tournament.updated_at)}</dd>
+            <div>
+              <dt>更新日</dt>
+              <dd>{formatDate(tournament.updated_at)}</dd>
             </div>
           </dl>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

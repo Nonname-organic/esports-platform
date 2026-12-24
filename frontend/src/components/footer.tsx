@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Trophy } from "lucide-react";
+import s from "./chrome.module.css";
 
 /**
  * 全ページ共通のフッター。
@@ -8,41 +10,32 @@ import Link from "next/link";
  */
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-white/10 bg-slate-950">
-      <div className="mx-auto max-w-7xl px-4 py-10">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+    <footer className={s.ft}>
+      <div className={s.ftIn}>
+        <div className={s.ftTop}>
           <div>
-            <p className="text-sm font-black tracking-wide text-white">AXELIA</p>
-            <p className="mt-1.5 text-xs text-slate-500">
-              VALORANT大会の運営・記録・統計を一元化するプラットフォーム
-            </p>
+            <Link href="/" className={s.logo} aria-label="AXELIA">
+              <Trophy aria-hidden />
+              <span>AXELIA</span>
+            </Link>
+            <p className={s.ftTag}>VALORANT大会の運営・記録・統計を一元化するプラットフォーム</p>
           </div>
 
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
-            <Link href="/terms" className="text-slate-400 transition-colors hover:text-white">
-              利用規約
-            </Link>
-            <Link href="/privacy" className="text-slate-400 transition-colors hover:text-white">
-              プライバシーポリシー
-            </Link>
-            <Link href="/tournaments" className="text-slate-400 transition-colors hover:text-white">
-              大会一覧
-            </Link>
-            <Link href="/contact" className="text-slate-400 transition-colors hover:text-white">
-              お問い合わせ
-            </Link>
+          <nav className={s.ftLinks} aria-label="フッター">
+            <Link href="/terms">利用規約</Link>
+            <Link href="/privacy">プライバシーポリシー</Link>
+            <Link href="/tournaments">大会一覧</Link>
+            <Link href="/contact">お問い合わせ</Link>
           </nav>
         </div>
 
-        <div className="mt-8 space-y-2 border-t border-white/5 pt-6">
-          <p className="text-[11px] leading-relaxed text-slate-600">
+        <div className={s.ftLegal}>
+          <p>
             AXELIA は Riot Games が承認・公認したものではなく、Riot Games または
             その関係者の見解や意見を反映するものではありません。VALORANT および
             Riot Games は Riot Games, Inc. の商標または登録商標です。
           </p>
-          <p className="text-[11px] text-slate-600">
-            © {new Date().getFullYear()} AXELIA
-          </p>
+          <p>© {new Date().getFullYear()} AXELIA</p>
         </div>
       </div>
     </footer>
