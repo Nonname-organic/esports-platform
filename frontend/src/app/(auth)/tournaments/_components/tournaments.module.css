@@ -1,0 +1,83 @@
+/* 案A NIGHT STAGE: 大会一覧（デザイン案 a-list.html と同じ値）。 */
+
+/* ページの見出し: 大会一覧 / {年月}に受付・開催する大会 / ‹ 年月 › すべて */
+.lhero { position: relative; height: 400px; overflow: hidden; isolation: isolate; }
+.lhero .shade { position: absolute; inset: 0; z-index: -1; background:
+  linear-gradient(90deg, rgba(7, 6, 14, 0.95) 0%, rgba(7, 6, 14, 0.8) 32%, rgba(7, 6, 14, 0.3) 62%, rgba(7, 6, 14, 0.42) 100%),
+  linear-gradient(180deg, rgba(7, 6, 14, 0.45) 0%, rgba(7, 6, 14, 0) 30%, rgba(7, 6, 14, 0.08) 62%, var(--bg) 100%); }
+.lheroIn { position: relative; z-index: 2; height: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; padding-bottom: 92px; }
+.lhero h1 { margin-top: 20px; font-size: clamp(40px, 5.3vw, 76px); font-weight: 900; line-height: 1.08; letter-spacing: 0.06em; }
+.sub { margin-top: 16px; font-size: 17px; letter-spacing: 0.08em; color: var(--mute); }
+.mnav { display: flex; flex: none; align-items: center; gap: 12px; }
+.mcap { display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px; border-radius: 999px; background: rgba(18, 14, 38, 0.62); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(18px); }
+.mbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
+.mbtn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.mbtn svg { width: 18px; height: 18px; }
+.mlabel { min-width: 148px; display: flex; align-items: baseline; justify-content: center; gap: 4px; letter-spacing: 0.06em; }
+.mlabel span { font-size: 14px; color: var(--mute); }
+.mlabel b { font-size: 24px; font-weight: 900; }
+.mnav > :global(.ns-btn-ghost) { height: 48px; padding: 0 22px; font-size: 14px; }
+
+/* 絞り込み（検索 + 並び順 / ゲーム / ステータス） */
+.filters { position: relative; z-index: 3; margin-top: -52px; padding: 18px; border-radius: 24px; background: rgba(18, 14, 38, 0.74); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9); }
+.frow { display: flex; gap: 12px; }
+.field { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line2); color: var(--dim); }
+.field:focus-within { border-color: rgba(185, 168, 255, 0.6); }
+.field > svg { width: 18px; height: 18px; flex: none; }
+.field input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 14.5px; letter-spacing: 0.04em; color: var(--ink); }
+.field input::placeholder { color: var(--dim); }
+.field input::-webkit-search-cancel-button { display: none; }
+.field button { display: grid; place-items: center; color: var(--dim); }
+.field button:hover { color: #fff; }
+.sort { position: relative; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line2); color: var(--dim); }
+.sort > svg { width: 18px; height: 18px; flex: none; }
+.sort select { appearance: none; background: none; border: 0; outline: 0; padding-right: 26px; font-size: 14px; letter-spacing: 0.04em; color: var(--ink); cursor: pointer; }
+.sort select option { background: #14102c; }
+.sort .dn { position: absolute; right: 14px; width: 16px; height: 16px; pointer-events: none; }
+.frow2 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 14px; padding: 0 4px; }
+.fg { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.flabel { font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; white-space: nowrap; color: var(--faint); }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+.seg button { height: 34px; padding: 0 16px; border-radius: 999px; font-size: 13px; letter-spacing: 0.06em; white-space: nowrap; color: var(--mute); }
+.seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.fdiv { width: 1px; height: 26px; background: var(--line2); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line2); font-size: 13px; letter-spacing: 0.04em; white-space: nowrap; color: var(--mute); transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.pill:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.pill i[data-pulse] { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pill i[data-pulse] { animation: none; } }
+.pill[aria-pressed="true"] { background: #fff; border-color: #fff; color: #0b0918; font-weight: 700; }
+.reset { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; color: var(--dim); }
+.reset:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.reset svg { width: 14px; height: 14px; }
+
+.count { margin: 34px 0 20px; font-size: 14px; letter-spacing: 0.08em; color: var(--mute); }
+.count b { margin-right: 3px; font-family: var(--en); font-size: 22px; font-weight: 700; color: #fff; }
+.count em { margin-left: 10px; font-style: normal; font-size: 12.5px; color: var(--v2); }
+.list { padding-bottom: 56px; }
+.list[data-fetching] { opacity: 0.6; transition: opacity 0.2s; }
+
+/* ページ送り */
+.pager { margin-top: 36px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 13px; color: var(--dim); }
+.pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media (max-width: 1199px) {
+  .fdiv { display: none; }
+}
+@media (max-width: 767px) {
+  .lhero { height: 300px; }
+  .lheroIn { flex-wrap: wrap; align-content: flex-end; align-items: flex-end; padding-bottom: 72px; }
+  .sub { font-size: 14px; }
+  .mcap { height: 52px; }
+  .mbtn { width: 40px; height: 40px; }
+  .mlabel { min-width: 112px; }
+  .mlabel b { font-size: 20px; }
+  .filters { margin-top: -36px; padding: 14px; border-radius: 20px; }
+  .frow { flex-wrap: wrap; }
+  .field { flex: 1 1 100%; }
+  .frow2 { gap: 12px; }
+  .fg { width: 100%; }
+  .list { padding-bottom: 8px; }
+}

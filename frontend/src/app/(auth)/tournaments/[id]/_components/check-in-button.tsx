@@ -5,6 +5,7 @@ import { Check, Clock, Loader2, LogIn } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { formatDateShort, formatTime, isSameDayJST } from "@/lib/utils";
+import s from "./detail.module.css";
 
 interface CheckInWindow {
   state: "open" | "before" | "after";
@@ -60,11 +61,11 @@ export function CheckInButton({ tournamentId }: { tournamentId: string }) {
   // チェックイン済みは時間帯に関係なく完了表示を維持する
   if (state.checked_in) {
     return (
-      <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-        <div className="flex items-center gap-2">
-          <Check className="h-5 w-5 text-green-400" />
-          <span className="text-sm font-semibold text-green-400">チェックイン済み</span>
-        </div>
+      <div className={`ns-card ${s.card}`}>
+        <p className={s.done}>
+          <Check aria-hidden />
+          チェックイン済み
+        </p>
       </div>
     );
   }
@@ -72,18 +73,15 @@ export function CheckInButton({ tournamentId }: { tournamentId: string }) {
   // 受付前: ボタンは出さず、いつ可能になるかだけ案内する
   if (win?.state === "before") {
     return (
-      <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-        <h3 className="mb-1 flex items-center gap-2 font-bold text-white">
-          <Clock className="h-4 w-4 text-slate-400" />
+      <div className={`ns-card ${s.card}`}>
+        <h3>
+          <Clock aria-hidden />
           チェックイン
         </h3>
-        <p className="text-xs text-slate-400">
-          チェックイン可能時間:{" "}
-          <span className="font-semibold text-white">{windowLabel}</span>
+        <p className={s.ck}>
+          チェックイン可能時間: <b>{windowLabel}</b>
         </p>
-        <p className="mt-1 text-[11px] text-slate-500">
-          時間になるとここにチェックインボタンが表示されます
-        </p>
+        <p className={s.ck2}>時間になるとここにチェックインボタンが表示されます</p>
       </div>
     );
   }
@@ -91,12 +89,12 @@ export function CheckInButton({ tournamentId }: { tournamentId: string }) {
   // 受付終了: 未チェックインのチームには終了した旨を表示する
   if (win?.state === "after") {
     return (
-      <div className="rounded-xl border border-red-500/20 bg-slate-900 p-5">
-        <h3 className="mb-1 flex items-center gap-2 font-bold text-white">
-          <Clock className="h-4 w-4 text-red-400" />
+      <div className={`ns-card ${s.card} border-[rgba(255,122,138,0.3)]`}>
+        <h3>
+          <Clock aria-hidden className="!text-[color:var(--rose)]" />
           チェックイン受付終了
         </h3>
-        <p className="text-xs text-slate-400">
+        <p className={s.ck}>
           受付時間（{windowLabel}）を過ぎました。参加希望の場合は主催者に連絡してください
         </p>
       </div>
@@ -108,7 +106,7 @@ export function CheckInButton({ tournamentId }: { tournamentId: string }) {
     setError(null);
     try {
       await apiClient.post(`/api/v1/tournaments/${tournamentId}/check-in`);
-      setState((s) => (s ? { ...s, checked_in: true } : s));
+      setState((prev) => (prev ? { ...prev, checked_in: true } : prev));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "チェックインに失敗しました");
     } finally {
@@ -117,29 +115,23 @@ export function CheckInButton({ tournamentId }: { tournamentId: string }) {
   };
 
   return (
-    <div className="rounded-xl border border-brand-500/30 bg-slate-900 p-5">
-      <h3 className="mb-1 flex items-center gap-2 font-bold text-white">
-        <LogIn className="h-4 w-4 text-brand-400" />
+    <div className={`ns-card ${s.card} ${s.entry}`}>
+      <h3>
+        <LogIn aria-hidden />
         チェックイン受付中
       </h3>
       {windowLabel ? (
-        <p className="mb-3 text-xs text-slate-400">
-          受付時間: <span className="font-semibold text-white">{windowLabel}</span>
+        <p className={s.ck}>
+          受付時間: <b>{windowLabel}</b>
         </p>
       ) : (
-        <p className="mb-3 text-xs text-slate-400">
-          この大会への参加にはチェックインが必要です
-        </p>
+        <p className={s.ck}>この大会への参加にはチェックインが必要です</p>
       )}
-      <button
-        onClick={handleCheckIn}
-        disabled={loading}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-50 transition-colors"
-      >
+      <button type="button" onClick={handleCheckIn} disabled={loading} className={`ns-btn ${s.cta}`}>
         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
         チェックインする
       </button>
-      {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className={s.err}>{error}</p>}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import { Users, Swords, Coins } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { formatPrize } from "@/lib/utils";
 import { useTournamentStatistics } from "@/features/tournament-live/hooks/use-tournament-live";
 import { AnimatedNumber } from "@/components/live/animated-number";
+import s from "./tournament-live.module.css";
 
 /** Statistics カード: 参加数 / 試合数 / 賞金（CountUp）。 */
 export function TournamentStatisticsCard({ tournamentId }: { tournamentId: string }) {
@@ -12,31 +12,27 @@ export function TournamentStatisticsCard({ tournamentId }: { tournamentId: strin
   if (!data) return null;
 
   const tiles = [
-    { icon: Users, color: "text-brand-400", bg: "bg-brand-500/10", label: "参加チーム", value: data.participants, suffix: `/${data.max_teams}` },
-    { icon: Swords, color: "text-red-400", bg: "bg-red-500/10", label: "試合数", value: data.matches },
+    { icon: Users, sb: "rgba(138,92,255,.16)", sc: "var(--v2)", label: "参加チーム", value: data.participants, suffix: `/${data.max_teams}` },
+    { icon: Swords, sb: "rgba(255,77,157,.14)", sc: "#ffa3cc", label: "試合数", value: data.matches },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className={s.stats}>
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-2xl border border-white/10 bg-slate-900 p-4">
-          <div className={cn("mb-2 inline-flex rounded-xl p-2", t.bg)}>
-            <t.icon className={cn("h-4 w-4", t.color)} />
-          </div>
-          <p className="text-2xl font-black tabular-nums text-white sm:text-3xl">
+        <div key={t.label} className={s.stat} style={{ "--sb": t.sb, "--sc": t.sc } as React.CSSProperties}>
+          <span className={s.si}><t.icon aria-hidden /></span>
+          <b>
             <AnimatedNumber value={t.value} durationMs={1000} />
-            {t.suffix && <span className="text-sm font-normal text-slate-500">{t.suffix}</span>}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">{t.label}</p>
+            {t.suffix && <small>{t.suffix}</small>}
+          </b>
+          <p>{t.label}</p>
         </div>
       ))}
       {/* Prize */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900 p-4">
-        <div className="mb-2 inline-flex rounded-xl bg-yellow-500/10 p-2"><Coins className="h-4 w-4 text-yellow-400" /></div>
-        <p className="text-2xl font-black text-yellow-400 sm:text-3xl">
-          {data.prize_pool && data.prize_pool > 0 ? formatPrize(data.prize_pool, data.prize_currency) : "—"}
-        </p>
-        <p className="mt-0.5 text-xs text-slate-500">賞金総額</p>
+      <div className={s.stat} style={{ "--sb": "rgba(243,201,105,.14)", "--sc": "var(--gold)" } as React.CSSProperties}>
+        <span className={s.si}><Coins aria-hidden /></span>
+        <b>{data.prize_pool && data.prize_pool > 0 ? formatPrize(data.prize_pool, data.prize_currency) : "—"}</b>
+        <p>賞金総額</p>
       </div>
     </div>
   );

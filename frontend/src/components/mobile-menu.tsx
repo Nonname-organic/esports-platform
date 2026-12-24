@@ -7,7 +7,7 @@ import { Medal, Menu, Shield, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { useMyStaffAssignments } from "@/features/tournament-staff/api/staff-api";
 import { ACCOUNT_NAV, ORGANIZER_NAV, PUBLIC_NAV, type NavItem } from "@/components/nav-items";
-import { cn } from "@/lib/utils";
+import s from "./chrome.module.css";
 
 type Section = { title: string | null; items: NavItem[] };
 
@@ -51,33 +51,28 @@ export function MobileMenu() {
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? "メニューを閉じる" : "メニューを開く"}
-        className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+        className={s.pmenuBtn}
       >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {open ? <X /> : <Menu />}
       </button>
       {open && (
         // ヘッダーの下を覆う。リンクの外を押すと閉じる
         <div
-          className="absolute inset-x-0 top-full h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-white/10 bg-slate-950"
+          className={s.pmenu}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
         >
-          <nav id="mobile-menu" aria-label="メニュー" className="mx-auto max-w-7xl space-y-4 p-4">
-            {menuSections(role, isStaff).map((s) => (
-              <div key={s.title ?? "main"} className={cn("space-y-1", s.title && "border-t border-white/10 pt-4")}>
-                {s.title && (
-                  <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600">{s.title}</p>
-                )}
-                {s.items.map(({ href, label, icon: Icon }) => (
+          <nav id="mobile-menu" aria-label="メニュー">
+            {menuSections(role, isStaff).map((sec) => (
+              <div key={sec.title ?? "main"} className={s.pmenuSec}>
+                {sec.title && <p>{sec.title}</p>}
+                {sec.items.map(({ href, label, icon: Icon }) => (
                   <Link
                     key={href}
                     href={href}
                     onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                      pathname === href ? "bg-brand-500/20 text-brand-400" : "text-slate-300 hover:bg-white/5 hover:text-white",
-                    )}
+                    aria-current={pathname === href ? "page" : undefined}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <Icon />
                     {label}
                   </Link>
                 ))}

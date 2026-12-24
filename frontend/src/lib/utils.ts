@@ -68,6 +68,13 @@ export function formatDateShort(date: string | Date | null | undefined): string 
   return `${Number(month)}/${Number(day)} ${Number(hour)}:${minute}`;
 }
 
+/** 「2026年8月25日」。日付と時刻を別の行に出す欄で使う。 */
+export function formatDay(date: string | Date | null | undefined): string {
+  if (!date) return "未定";
+  const { year, month, day } = jstParts(date);
+  return `${year}年${Number(month)}月${Number(day)}日`;
+}
+
 /** 「0:47」。同じ日の中の時刻だけを出す欄で使う。 */
 export function formatTime(date: string | Date | null | undefined): string {
   if (!date) return "未定";
@@ -136,6 +143,15 @@ export function getStatusLabel(status: string): string {
     cancelled: "中止",
   };
   return labels[status] ?? status;
+}
+
+/** 大会ステータスのバッジの色（案A NIGHT STAGE の .ns-badge[data-tone]）。 */
+export function getStatusTone(status: string): "open" | "closed" | "live" | "done" | "cancel" {
+  if (status === "registration_open") return "open";
+  if (status === "registration_closed" || status === "check_in") return "closed";
+  if (status === "ongoing") return "live";
+  if (status === "cancelled") return "cancel";
+  return "done";
 }
 
 /**

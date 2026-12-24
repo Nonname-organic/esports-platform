@@ -36,7 +36,7 @@ export function StreamCard({ tournamentId }: { tournamentId: string }) {
   const embed = embedUrl(stream.url, stream.platform);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900">
+    <section className="overflow-hidden ns-card">
       <div className="flex items-center gap-2 border-b border-white/8 px-4 py-2.5">
         <Radio className="h-4 w-4 text-red-400" />
         <span className="text-sm font-bold text-white">配信</span>

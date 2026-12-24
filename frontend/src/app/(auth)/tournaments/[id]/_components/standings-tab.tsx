@@ -15,7 +15,7 @@ export function StandingsTab({ tournamentId }: StandingsTabProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-2 pt-6">
+      <div className="space-y-2">
         {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className="h-14 animate-pulse rounded-xl bg-white/5" />
         ))}
@@ -25,7 +25,7 @@ export function StandingsTab({ tournamentId }: StandingsTabProps) {
 
   if (isError) {
     return (
-      <div className="py-16 text-center text-slate-400 pt-6">
+      <div className="py-16 text-center text-slate-400">
         順位表の読み込みに失敗しました
       </div>
     );
@@ -33,17 +33,17 @@ export function StandingsTab({ tournamentId }: StandingsTabProps) {
 
   if (!rankings || rankings.length === 0) {
     return (
-      <div className="flex flex-col items-center py-24 text-center pt-6">
-        <ListOrdered className="mb-4 h-12 w-12 text-slate-700" />
-        <p className="font-semibold text-white">順位表はまだありません</p>
-        <p className="mt-1 text-sm text-slate-400">大会終了後に順位が確定します</p>
+      <div className="ns-empty">
+        <ListOrdered aria-hidden />
+        <b>順位表はまだありません</b>
+        <p>大会終了後に順位が確定します</p>
       </div>
     );
   }
 
   return (
-    <div className="pt-6">
-      <div className="overflow-hidden rounded-xl border border-white/10">
+    <div>
+      <div className="overflow-hidden rounded-[22px] border border-white/10">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-white/10 bg-white/5">
@@ -67,7 +67,7 @@ export function StandingsTab({ tournamentId }: StandingsTabProps) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5 bg-slate-900">
+          <tbody className="divide-y divide-white/5 bg-white/[0.02]">
             {rankings.map((entry, idx) => {
               const rank = idx + 1;
               const hasMedal = rank <= 3;

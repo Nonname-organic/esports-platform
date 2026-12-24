@@ -26,7 +26,7 @@ export function BracketTab({ tournamentId, initialBracket, theme }: BracketTabPr
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24 pt-6">
+      <div className="flex items-center justify-center py-24">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
       </div>
     );
@@ -34,18 +34,16 @@ export function BracketTab({ tournamentId, initialBracket, theme }: BracketTabPr
 
   if (isError || !bracket) {
     return (
-      <div className="flex flex-col items-center py-24 text-center pt-6">
-        <Trophy className="mb-4 h-12 w-12 text-slate-700" />
-        <p className="font-semibold text-white">ブラケットがまだありません</p>
-        <p className="mt-1 text-sm text-slate-400">
-          大会が開始されるとブラケットが表示されます
-        </p>
+      <div className="ns-empty">
+        <Trophy aria-hidden />
+        <b>ブラケットがまだありません</b>
+        <p>大会が開始されるとブラケットが表示されます</p>
       </div>
     );
   }
 
   return (
-    <div className="pt-6">
+    <div>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-slate-500">30秒ごとに自動更新</p>
         <button
@@ -57,7 +55,7 @@ export function BracketTab({ tournamentId, initialBracket, theme }: BracketTabPr
           更新
         </button>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-900 p-4">
+      <div className="overflow-x-auto rounded-[22px] border border-white/10 bg-white/[0.02] p-4">
         <BracketView bracket={bracket} theme={theme} />
       </div>
     </div>

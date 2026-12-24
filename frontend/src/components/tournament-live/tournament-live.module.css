@@ -1,0 +1,12 @@
+/* 案A NIGHT STAGE: 大会の詳細の数字カード（デザイン案 a-detail.html の .stats） */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stat { padding: 20px 22px; border-radius: 20px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.1); }
+.si { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--sb); color: var(--sc); }
+.si svg { width: 18px; height: 18px; }
+.stat b { display: block; margin-top: 14px; font-family: var(--en); font-weight: 700; font-stretch: 90%; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat b small { margin-left: 2px; font-size: 16px; color: var(--dim); }
+.stat p { margin-top: 4px; font-size: 12.5px; letter-spacing: 0.06em; color: var(--dim); }
+@media (max-width: 767px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat b { font-size: 26px; }
+}

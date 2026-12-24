@@ -12,7 +12,7 @@ export function UpcomingCard({ tournamentId, active }: { tournamentId: string; a
   if (upcoming.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
+    <section className="ns-card p-5">
       <h2 className="mb-3 flex items-center gap-2 font-bold text-white">
         <CalendarClock className="h-4 w-4 text-brand-400" /> Upcoming
       </h2>

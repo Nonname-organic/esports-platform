@@ -11,18 +11,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // e-sports ブランドカラー
+        // ブランドカラー（案A NIGHT STAGE の紫。500 はグラデーションの始点 #8A5CFF、300 は文字用の --v2）
         brand: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
+          50: "#f4f1ff",
+          100: "#eae4ff",
+          200: "#d7ccff",
+          300: "#b9a8ff",
+          400: "#9d85ff",
+          500: "#8a5cff",
+          600: "#7446ff",
+          700: "#5b34d6",
+          800: "#4527a8",
+          900: "#2e1b70",
         },
         // VALORANT レッド
         valorant: "#ff4655",
@@ -38,7 +38,8 @@ const config: Config = {
         12: "0.12",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-jp)", "system-ui", "sans-serif"],
+        en: ["var(--font-en)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "monospace"],
       },
       // shadcn/ui 変数

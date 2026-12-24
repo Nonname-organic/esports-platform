@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import type { ListResponse, TournamentSummary } from "@/types/tournament";
-import { LiveBadge } from "./live-dot";
 import { TournamentLiveCard } from "./tournament-live-card";
+import s from "./live.module.css";
 
 /** 「開催中(LIVE)」の大会プレビュー。 */
 export function LiveTournamentPreview({ initial }: { initial: TournamentSummary[] }) {
@@ -29,22 +29,22 @@ export function LiveTournamentPreview({ initial }: { initial: TournamentSummary[
   if (tournaments.length === 0) return null;
 
   return (
-    <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          <span className="text-red-400">開催中</span>の大会
-          <LiveBadge />
-        </h2>
-        <Link
-          href="/tournaments?status=ongoing"
-          className="flex items-center gap-1 text-sm text-brand-400 hover:text-brand-300 transition-colors"
-        >
+    <section className={s.onair}>
+      <div className={s.lvHead}>
+        <div>
+          <p className="ns-eyebrow">LIVE NOW</p>
+          <h2>
+            <span><em>開催中</em>の大会</span>
+            <span className="ns-badge" data-tone="live">LIVE</span>
+          </h2>
+        </div>
+        <Link href="/tournaments?status=ongoing" className={s.more}>
           すべて見る
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight aria-hidden />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={s.lvGrid}>
         {tournaments.map((t) => (
           <TournamentLiveCard key={t.id} t={t} mode="live" />
         ))}

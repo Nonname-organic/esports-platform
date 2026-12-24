@@ -75,7 +75,7 @@ export function RosterPanel({ tournament, registrationId, teamId }: {
                     value={e.default_slot}
                     disabled={update.isPending}
                     onChange={(ev) => update.mutate({ entryId: e.id, default_slot: ev.target.value as "starter" | "bench" })}
-                    className="rounded border border-white/10 bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-300"
+                    className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-slate-300"
                   >
                     <option value="starter">スターター</option>
                     <option value="bench">控え</option>
@@ -108,7 +108,7 @@ export function RosterPanel({ tournament, registrationId, teamId }: {
             aria-label="名簿に載せるメンバー"
             value={playerId}
             onChange={(e) => setPlayerId(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-800 px-2 py-1.5 text-xs text-white"
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.06] px-2 py-1.5 text-xs text-white"
           >
             <option value="">メンバーを選ぶ</option>
             {candidates.map((m) => (
@@ -121,7 +121,7 @@ export function RosterPanel({ tournament, registrationId, teamId }: {
             aria-label="既定の役目"
             value={slot}
             onChange={(e) => setSlot(e.target.value as "starter" | "bench")}
-            className="rounded-lg border border-white/10 bg-slate-800 px-2 py-1.5 text-xs text-white"
+            className="rounded-lg border border-white/10 bg-white/[0.06] px-2 py-1.5 text-xs text-white"
           >
             <option value="starter">スターター</option>
             <option value="bench">控え</option>

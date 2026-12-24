@@ -45,7 +45,7 @@ export function MatchesTab({ tournamentId, tournament }: MatchesTabProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-4 pt-6">
+      <div className="space-y-4">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="h-24 animate-pulse rounded-xl bg-white/5" />
         ))}
@@ -55,7 +55,7 @@ export function MatchesTab({ tournamentId, tournament }: MatchesTabProps) {
 
   if (isError) {
     return (
-      <div className="py-16 text-center text-slate-400 pt-6">
+      <div className="py-16 text-center text-slate-400">
         試合情報の読み込みに失敗しました
       </div>
     );
@@ -63,10 +63,10 @@ export function MatchesTab({ tournamentId, tournament }: MatchesTabProps) {
 
   if (!matches || matches.length === 0) {
     return (
-      <div className="flex flex-col items-center py-24 text-center pt-6">
-        <Swords className="mb-4 h-12 w-12 text-slate-700" />
-        <p className="font-semibold text-white">試合がまだありません</p>
-        <p className="mt-1 text-sm text-slate-400">ブラケット生成後に試合が表示されます</p>
+      <div className="ns-empty">
+        <Swords aria-hidden />
+        <b>試合がまだありません</b>
+        <p>ブラケット生成後に試合が表示されます</p>
       </div>
     );
   }
@@ -83,7 +83,7 @@ export function MatchesTab({ tournamentId, tournament }: MatchesTabProps) {
     .sort((a, b) => a - b);
 
   return (
-    <div className="space-y-8 pt-6">
+    <div className="space-y-8">
       {rounds.map((roundNum) => (
         <section key={roundNum}>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-400">
@@ -115,7 +115,7 @@ function MatchCard({ match }: { match: MatchSummary }) {
     <Link
       href={`/matches/${match.id}`}
       className={cn(
-        "block rounded-xl border bg-slate-900 p-4 transition-all cursor-pointer",
+        "ns-card block p-4 transition-all cursor-pointer",
         isOngoing && "border-red-500/30 shadow-sm shadow-red-500/10",
         !isOngoing && "border-white/10 hover:border-brand-500/40",
       )}

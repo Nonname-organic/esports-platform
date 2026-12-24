@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/auth-store";
 import { ACCOUNT_NAV, ORGANIZER_NAV, PUBLIC_NAV } from "@/components/nav-items";
 import { useMyStaffAssignments } from "@/features/tournament-staff/api/staff-api";
 import { cn } from "@/lib/utils";
+import s from "@/components/chrome.module.css";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,7 +29,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   if (!_hasHydrated) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
+      <div className="flex h-[calc(100vh-var(--hh))] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
       </div>
     );
@@ -44,107 +45,76 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       key={href}
       href={href}
       title={collapsed ? label : undefined}
-      className={cn(
-        "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-        collapsed && "justify-center px-0",
-        pathname === href ? "bg-brand-500/20 text-brand-400" : "text-slate-400 hover:bg-white/5 hover:text-white",
-      )}
+      aria-current={pathname === href ? "page" : undefined}
     >
-      <Icon className="h-4 w-4 flex-shrink-0" />
-      {!collapsed && <span className="truncate">{label}</span>}
+      <Icon />
+      {!collapsed && <span>{label}</span>}
     </Link>
   );
 
+  const section = (title: string, links: React.ReactNode) => (
+    <div className={s.sbSec}>
+      {!collapsed && <p>{title}</p>}
+      <nav className={s.sbNav}>{links}</nav>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)]">
-      <aside
-        className={cn(
-          "hidden shrink-0 border-r border-white/10 bg-slate-900/50 transition-[width] duration-200 lg:block",
-          collapsed ? "w-16" : "w-56",
-        )}
-      >
-        <div className="sticky top-14 p-3">
+    <div className="flex min-h-[calc(100vh-var(--hh))]">
+      {/* 左のメニューは lg 以上。狭い幅ではヘッダーのメニューから同じ行き先を開く */}
+      <aside className={cn(s.sb, "hidden lg:block")} data-min={collapsed ? "" : undefined}>
+        <div className={s.sbIn}>
           {/* 折りたたみトグル */}
           <button
+            type="button"
             onClick={toggle}
-            className="mb-3 flex w-full items-center justify-center rounded-lg px-2 py-1.5 text-slate-500 hover:bg-white/5 hover:text-white transition-colors"
+            className={s.sbToggle}
             title={collapsed ? "サイドバーを展開" : "サイドバーを最小化"}
             aria-label={collapsed ? "展開" : "最小化"}
           >
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : (
-              <span className="flex items-center gap-1 text-xs"><ChevronsLeft className="h-4 w-4" /> 最小化</span>
-            )}
+            {collapsed ? <ChevronsRight /> : (<><ChevronsLeft /> 最小化</>)}
           </button>
 
           {/* ユーザー情報 / ログインボタン */}
           {authed ? (
-            <div className={cn("mb-4 rounded-xl bg-white/5", collapsed ? "p-2" : "p-3")}>
-              <div className={cn("flex items-center gap-2.5", collapsed && "justify-center")}>
+            <div className={s.sbUser}>
+              <span className={s.av}>
                 {user!.avatar_url ? (
-                  <img src={user!.avatar_url} alt={user!.username} className="h-8 w-8 rounded-full object-cover" />
+                  <img src={user!.avatar_url} alt={user!.username} />
                 ) : (
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand-500/20">
-                    <span className="text-sm font-bold text-brand-400">{user!.username[0].toUpperCase()}</span>
-                  </div>
+                  user!.username[0].toUpperCase()
                 )}
-                {!collapsed && (
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">{user!.username}</p>
-                    <p className="text-xs text-slate-500">{user!.role}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="mb-4">
-              {collapsed ? (
-                <Link href={`/login?next=${encodeURIComponent(pathname)}`} title="ログイン"
-                  className="flex items-center justify-center rounded-lg bg-brand-500 p-2 text-white hover:bg-brand-600 transition-colors">
-                  <LogIn className="h-4 w-4" />
-                </Link>
-              ) : (
-                <Link href={`/login?next=${encodeURIComponent(pathname)}`}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-sm font-semibold text-brand-400 hover:bg-brand-500/20 transition-colors">
-                  <LogIn className="h-4 w-4" /> ログイン / 新規登録
-                </Link>
+              </span>
+              {!collapsed && (
+                <div>
+                  <b>{user!.username}</b>
+                  <span>{user!.role}</span>
+                </div>
               )}
             </div>
+          ) : (
+            <Link
+              href={`/login?next=${encodeURIComponent(pathname)}`}
+              title={collapsed ? "ログイン" : undefined}
+              className={s.sbLogin}
+            >
+              <LogIn />
+              {!collapsed && "ログイン / 新規登録"}
+            </Link>
           )}
 
           {/* 全体 */}
-          <nav className="space-y-1">{PUBLIC_NAV.map(renderLink)}</nav>
+          <nav className={s.sbNav}>{PUBLIC_NAV.map(renderLink)}</nav>
 
           {/* ログインユーザー向け */}
-          {authed && (
-            <div className="mt-4 space-y-1 border-t border-white/10 pt-4">
-              {!collapsed && (
-                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600">アカウント</p>
-              )}
-              {ACCOUNT_NAV.map(renderLink)}
-            </div>
-          )}
+          {authed && section("アカウント", ACCOUNT_NAV.map(renderLink))}
 
           {/* 大会開催者・Admin向け（大会スタッフにはダッシュボードだけ） */}
-          {(isOrganizer || isStaff) && (
-            <div className="mt-4 space-y-1 border-t border-white/10 pt-4">
-              {!collapsed && (
-                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600">
-                  {isOrganizer ? "主催者" : "大会スタッフ"}
-                </p>
-              )}
-              {(isOrganizer ? ORGANIZER_NAV : ORGANIZER_NAV.slice(0, 1)).map(renderLink)}
-            </div>
-          )}
+          {(isOrganizer || isStaff) &&
+            section(isOrganizer ? "主催者" : "大会スタッフ", (isOrganizer ? ORGANIZER_NAV : ORGANIZER_NAV.slice(0, 1)).map(renderLink))}
 
           {/* Admin限定 */}
-          {isAdmin && (
-            <div className="mt-4 space-y-1 border-t border-white/10 pt-4">
-              {!collapsed && (
-                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-red-800">Admin</p>
-              )}
-              {renderLink({ href: "/admin", label: "Admin Dashboard", icon: Shield })}
-            </div>
-          )}
+          {isAdmin && section("Admin", renderLink({ href: "/admin", label: "Admin Dashboard", icon: Shield }))}
         </div>
       </aside>
 

@@ -69,16 +69,16 @@ export function GlobalSearch() {
   const showRecent = q.trim().length < 2;
 
   return (
-    <div ref={ref} className="relative w-full max-w-xs">
+    <div ref={ref} className="relative w-full max-w-[420px]">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--dim)]" />
         <input
           ref={inputRef}
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder="検索 (⌘K)"
-          className="w-full rounded-lg border border-white/10 bg-white/5 py-1.5 pl-9 pr-8 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500 transition-colors"
+          className="h-[38px] w-full rounded-full border border-[color:var(--line2)] bg-white/5 pl-10 pr-8 text-[13px] tracking-[0.04em] text-[color:var(--ink)] outline-none transition-colors placeholder:text-[color:var(--dim)] focus:border-brand-400"
         />
         {isFetching ? (
           <Loader2 className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-500" />
@@ -91,7 +91,7 @@ export function GlobalSearch() {
       </div>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-2xl">
+        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-[#120e26]/95 shadow-2xl backdrop-blur-xl">
           {showRecent ? (
             <div className="max-h-96 overflow-y-auto p-2">
               {recentlyViewed.length > 0 && (
@@ -154,7 +154,7 @@ function Row({ type, label, sub, image, onClick }: {
   return (
     <button onClick={onClick}
       className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-white/5 transition-colors">
-      <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-slate-800">
+      <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/5">
         {image ? <img src={image} alt="" className="h-full w-full object-contain" /> : <Icon className="h-3.5 w-3.5 text-slate-400" />}
       </div>
       <div className="min-w-0 flex-1">

@@ -21,19 +21,19 @@ export function RulesTab({ tournamentId }: { tournamentId: string }) {
 
   if (sections.length === 0) {
     return (
-      <div className="flex h-48 flex-col items-center justify-center pt-6 text-center">
-        <ScrollText className="mb-3 h-10 w-10 text-slate-700" />
-        <p className="text-sm text-slate-500">ルールはまだ公開されていません。</p>
+      <div className="ns-empty">
+        <ScrollText aria-hidden />
+        <b>ルールはまだ公開されていません。</b>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 pt-6">
+    <div className="max-w-[900px] space-y-4">
       {sections.map((s) => (
-        <section key={s.id} className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-bold text-white">
-            <ScrollText className="h-4 w-4 text-brand-400" />
+        <section key={s.id} className="ns-card px-[30px] py-[26px] max-md:px-5 max-md:py-5">
+          <h2 className="mb-3 flex items-center gap-2.5 text-lg font-black tracking-[0.06em] text-white">
+            <ScrollText className="h-[18px] w-[18px] text-[color:var(--v2)]" aria-hidden />
             {s.title}
           </h2>
           <SimpleMarkdown source={s.body_md} />

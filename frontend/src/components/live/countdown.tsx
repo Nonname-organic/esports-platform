@@ -19,14 +19,14 @@ export function Countdown({
   const c = useCountdown(target);
   if (!target) return null; // 締切未設定は何も表示しない
   if (c.level === "expired") {
-    return <span className="text-sm font-bold text-slate-500">受付終了</span>;
+    return <span className="text-sm font-bold text-[color:var(--dim)]">受付終了</span>;
   }
 
   const lv = c.level;
   const red = lv === "urgent" || lv === "critical" || lv === "final";
   const segCls = cn(
-    "tabular-nums font-black leading-none",
-    size === "lg" ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl",
+    "font-en font-bold leading-none tabular-nums [font-stretch:86%]",
+    size === "lg" ? "text-[30px]" : "text-xl sm:text-2xl",
     red ? "text-red-400" : lv === "soon" ? "text-orange-300" : "text-white",
   );
 
@@ -34,7 +34,7 @@ export function Countdown({
     <div className="inline-flex flex-col items-start gap-1">
       <div
         className={cn(
-          "inline-flex items-end gap-2 rounded-xl px-1 transition-transform",
+          "inline-flex items-start gap-1.5 transition-transform",
           lv === "final" && "animate-live-blink scale-[1.05]",
           lv === "critical" && "animate-shake",
           className,
@@ -68,15 +68,15 @@ export function Countdown({
 
 function Seg({ v, label, cls }: { v: number; label: string; cls: string }) {
   return (
-    <span className="flex flex-col items-center gap-0.5">
+    <span className="flex min-w-[36px] flex-col items-center">
       <span className={cls}>{String(v).padStart(2, "0")}</span>
-      <span className="text-[9px] font-bold tracking-widest text-slate-500">{label}</span>
+      <span className="mt-[5px] font-en text-[9px] font-bold tracking-[0.2em] text-[color:var(--faint)]">{label}</span>
     </span>
   );
 }
 
 function Colon({ size }: { size: "md" | "lg" }) {
   return (
-    <span className={cn("pb-3 font-black text-slate-600", size === "lg" ? "text-2xl" : "text-lg")}>:</span>
+    <span className={cn("font-en leading-[1.15] text-[color:var(--faint)]", size === "lg" ? "text-[22px]" : "text-lg")}>:</span>
   );
 }

@@ -17,7 +17,7 @@ export function AnalyticsTab({ tournament }: AnalyticsTabProps) {
   const topMaps = mapStats?.slice(0, 5) ?? [];
 
   return (
-    <div className="space-y-6 pt-6">
+    <div className="space-y-6">
       {/* サマリーカード */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
@@ -36,7 +36,7 @@ export function AnalyticsTab({ tournament }: AnalyticsTabProps) {
             bg: "bg-yellow-500/10",
           },
         ].map(({ label, value, icon: Icon, color, bg }) => (
-          <div key={label} className="rounded-xl border border-white/10 bg-slate-900 p-4">
+          <div key={label} className="ns-card p-4">
             <div className={cn("mb-2 inline-flex rounded-lg p-2", bg)}>
               <Icon className={cn("h-4 w-4", color)} />
             </div>
@@ -48,7 +48,7 @@ export function AnalyticsTab({ tournament }: AnalyticsTabProps) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* トップチーム */}
-        <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
+        <section className="ns-card p-5">
           <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
             <Users className="h-4 w-4 text-brand-400" />
             チームランキング
@@ -94,7 +94,7 @@ export function AnalyticsTab({ tournament }: AnalyticsTabProps) {
         </section>
 
         {/* マップ統計 */}
-        <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
+        <section className="ns-card p-5">
           <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
             <Map className="h-4 w-4 text-brand-400" />
             {tournament.game} マップ傾向

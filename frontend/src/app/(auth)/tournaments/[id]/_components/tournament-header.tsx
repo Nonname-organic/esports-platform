@@ -1,6 +1,8 @@
-import { Trophy, Zap } from "lucide-react";
-import { cn, formatPrize, getGameColor, getStatusColor, getStatusLabel } from "@/lib/utils";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { formatPrize, getStatusLabel, getStatusTone } from "@/lib/utils";
 import type { TournamentDetail } from "@/types/tournament";
+import s from "./detail.module.css";
 
 const FORMAT_LABEL: Record<string, string> = {
   single_elimination: "シングルエリミネーション",
@@ -14,77 +16,64 @@ interface TournamentHeaderProps {
 }
 
 export function TournamentHeader({ tournament }: TournamentHeaderProps) {
-  const isOngoing = tournament.status === "ongoing";
   const fillRate = Math.min((tournament.registered_teams / tournament.max_teams) * 100, 100);
+  const isFull = fillRate >= 100;
 
   return (
-    <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-slate-900">
-      {/* バナー */}
-      <div className="relative h-52 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-950">
-        {tournament.banner_url ? (
-          <img
-            src={tournament.banner_url}
-            alt={tournament.name}
-            className="h-full w-full object-cover opacity-40"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <Trophy className="h-24 w-24 text-white/5" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent" />
+    <section className={s.dhero}>
+      {/* バナー（無ければ描いた絵） */}
+      {tournament.banner_url ? (
+        <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(tournament.banner_url)})` } as React.CSSProperties} />
+      ) : (
+        <div className="ns-art" />
+      )}
+      <div className={s.shade} />
+      <div className="ns-beam ns-beam-1" />
+      <div className="ns-grain" />
 
-        {/* バッジ群 */}
-        <div className="absolute bottom-4 left-5 flex flex-wrap items-center gap-2">
-          <span className={cn("rounded-full border px-3 py-1 text-xs font-bold", getGameColor(tournament.game))}>
-            {tournament.game}
-          </span>
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", getStatusColor(tournament.status))}>
-            {isOngoing && <Zap className="h-3 w-3" />}
-            {getStatusLabel(tournament.status)}
-          </span>
-          <span className="rounded-full border border-white/10 bg-black/30 px-3 py-1 text-xs text-slate-400">
-            {FORMAT_LABEL[tournament.format] ?? tournament.format}
-          </span>
-        </div>
+      <div className={`ns-pad ${s.dheroIn}`}>
+        {/* パンくずリスト */}
+        <nav aria-label="パンくずリスト" className={s.crumb}>
+          <Link href="/tournaments">大会一覧</Link>
+          <ChevronRight aria-hidden />
+          <span aria-current="page">{tournament.name}</span>
+        </nav>
 
-        {/* 賞金 */}
-        {tournament.prize_pool != null && tournament.prize_pool > 0 && (
-          <div className="absolute bottom-4 right-5 text-right">
-            <p className="text-xs font-medium text-yellow-500/60 uppercase tracking-wider">Prize Pool</p>
-            <p className="text-xl font-black text-yellow-400">{formatPrize(tournament.prize_pool)}</p>
-          </div>
-        )}
-      </div>
-
-      {/* タイトル + stats */}
-      <div className="px-6 py-5">
-        <h1 className="text-2xl font-black text-white">{tournament.name}</h1>
-        {tournament.description && (
-          <p className="mt-2 text-sm leading-relaxed text-slate-400 line-clamp-2">
-            {tournament.description}
-          </p>
-        )}
-
-        {/* 参加状況バー */}
-        <div className="mt-4">
-          <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
-            <span>参加チーム</span>
-            <span>
-              <span className={cn("font-semibold", fillRate >= 100 ? "text-red-400" : "text-white")}>
-                {tournament.registered_teams}
+        <div className={s.bottom}>
+          <div className={s.text}>
+            <div className={s.tags}>
+              <span className="ns-chip" data-game="">{tournament.game}</span>
+              <span className="ns-badge" data-tone={getStatusTone(tournament.status)}>
+                {getStatusLabel(tournament.status)}
               </span>
-              {" / "}{tournament.max_teams}
-            </span>
+              <span className="ns-chip">{FORMAT_LABEL[tournament.format] ?? tournament.format}</span>
+            </div>
+            <h1>{tournament.name}</h1>
+            {tournament.description && <p className={s.desc}>{tournament.description}</p>}
+
+            {/* 参加状況バー */}
+            <div className={s.teams}>
+              <div>
+                <span>参加チーム</span>
+                <span>
+                  <b data-full={isFull ? "" : undefined}>{tournament.registered_teams}</b> / {tournament.max_teams}
+                </span>
+              </div>
+              <div className="ns-bar" data-full={isFull ? "" : undefined}>
+                <i style={{ width: `${fillRate}%` }} />
+              </div>
+            </div>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div
-              className={cn("h-full rounded-full transition-all", fillRate >= 100 ? "bg-red-500" : "bg-brand-500")}
-              style={{ width: `${fillRate}%` }}
-            />
-          </div>
+
+          {/* 賞金 */}
+          {tournament.prize_pool != null && tournament.prize_pool > 0 && (
+            <div className={s.pool}>
+              <p>PRIZE POOL</p>
+              <b>{formatPrize(tournament.prize_pool)}</b>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

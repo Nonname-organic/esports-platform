@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { Search, SlidersHorizontal, Trophy, X, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
+import { Search, SlidersHorizontal, Trophy, X, ChevronLeft, ChevronRight, ChevronDown, AlertCircle } from "lucide-react";
 import { TournamentCard } from "@/features/tournaments/components/tournament-card";
-import { TournamentGridSkeleton } from "@/features/tournaments/components/tournament-skeleton";
+import { TournamentGridSkeleton, TOURNAMENT_GRID } from "@/features/tournaments/components/tournament-skeleton";
 import { useTournamentList } from "@/features/tournaments/hooks/use-tournaments";
-import { cn } from "@/lib/utils";
 import { SELECTABLE_GAMES, type GameType, type TournamentStatus } from "@/types/tournament";
 import type { TournamentSortOrder } from "@/features/tournaments/api/tournament-api";
+import s from "./tournaments.module.css";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
 const GAMES: Array<{ value: GameType | "ALL"; label: string }> = [
@@ -16,44 +16,14 @@ const GAMES: Array<{ value: GameType | "ALL"; label: string }> = [
   ...SELECTABLE_GAMES,
 ];
 
-// ステータスはカードバッジと同じ色系統で統一（受付中=緑 / 開催中=赤LIVE / 終了=グレー / 中止=ローズ）
-const STATUSES: Array<{
-  value: TournamentStatus | "ALL";
-  label: string;
-  dot?: string;
-  active: string;
-}> = [
-  { value: "ALL", label: "すべて", active: "bg-brand-500 text-white shadow-sm" },
-  {
-    value: "registration_open",
-    label: "参加受付中",
-    dot: "bg-green-400",
-    active: "border-green-400/40 bg-green-500/20 text-green-300",
-  },
-  {
-    value: "registration_closed",
-    label: "受付終了",
-    dot: "bg-yellow-400",
-    active: "border-yellow-400/40 bg-yellow-500/20 text-yellow-300",
-  },
-  {
-    value: "ongoing",
-    label: "開催中",
-    dot: "bg-red-400 animate-pulse",
-    active: "border-red-400/40 bg-red-500/20 text-red-300",
-  },
-  {
-    value: "completed",
-    label: "終了済み",
-    dot: "bg-slate-400",
-    active: "border-slate-400/40 bg-slate-500/25 text-slate-200",
-  },
-  {
-    value: "cancelled",
-    label: "中止",
-    dot: "bg-rose-500",
-    active: "border-rose-400/40 bg-rose-500/15 text-rose-300",
-  },
+// ステータスはカードのバッジと同じ色（受付中=ティール / 受付終了=アンバー / 開催中=ピンク / 終了=グレー / 中止=ローズ）
+const STATUSES: Array<{ value: TournamentStatus | "ALL"; label: string; dot?: string; pulse?: boolean }> = [
+  { value: "ALL", label: "すべて" },
+  { value: "registration_open", label: "参加受付中", dot: "var(--teal)" },
+  { value: "registration_closed", label: "受付終了", dot: "var(--amber)" },
+  { value: "ongoing", label: "開催中", dot: "var(--pink)", pulse: true },
+  { value: "completed", label: "終了済み", dot: "rgba(255,255,255,.45)" },
+  { value: "cancelled", label: "中止", dot: "var(--rose)" },
 ];
 
 const SORTS: Array<{ value: TournamentSortOrder; label: string }> = [
@@ -166,232 +136,192 @@ export function TournamentsClient() {
   const isFirstPage = pageIdx === 0;
   const hasNext = data?.meta.has_next ?? false;
 
+  const [ymYear, ymMonth] = month === "ALL" ? ["", ""] : month.split("-");
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      {/* ページヘッダー */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-white">大会一覧</h1>
-          <p className="mt-1 text-slate-400">
-            {month === "ALL" ? "すべての期間の大会" : `${ymLabel(month)}に受付・開催する大会`}
+    <div>
+      {/* ページの見出し */}
+      <section className={s.lhero}>
+        <div className="ns-art" />
+        <div className={s.shade} />
+        <div className="ns-beam ns-beam-1" />
+        <div className="ns-beam ns-beam-2" />
+        <div className="ns-grain" />
+        <div className={`ns-pad ${s.lheroIn}`}>
+          <div>
+            <p className="ns-eyebrow">TOURNAMENTS</p>
+            <h1>大会一覧</h1>
+            <p className={s.sub}>
+              {month === "ALL" ? "すべての期間の大会" : `${ymLabel(month)}に受付・開催する大会`}
+            </p>
+          </div>
+
+          {/* 月ナビゲーション（デフォルト＝当月） */}
+          <div className={s.mnav}>
+            {month === "ALL" ? (
+              <button type="button" onClick={() => setMonth(ymNow())} className="ns-btn-ghost">
+                今月を表示
+              </button>
+            ) : (
+              <>
+                <div className={s.mcap}>
+                  <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className={s.mbtn} aria-label="前の月">
+                    <ChevronLeft />
+                  </button>
+                  <span className={s.mlabel}>
+                    <span>{ymYear}年</span>
+                    <b>{Number(ymMonth)}月</b>
+                  </span>
+                  <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} className={s.mbtn} aria-label="次の月">
+                    <ChevronRight />
+                  </button>
+                </div>
+                <button type="button" onClick={() => setMonth("ALL")} className="ns-btn-ghost">
+                  すべて
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="ns-pad">
+        {/* フィルターバー */}
+        <div className={s.filters}>
+          {/* 検索 + ソート */}
+          <div className={s.frow}>
+            <label className={s.field}>
+              <Search aria-hidden />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="大会名で検索..."
+                aria-label="大会名で検索"
+              />
+              {searchInput && (
+                <button type="button" onClick={() => setSearchInput("")} aria-label="検索をクリア">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
+
+            <label className={s.sort}>
+              <SlidersHorizontal aria-hidden />
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as TournamentSortOrder)}
+                aria-label="並び順"
+              >
+                {SORTS.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <ChevronDown className={s.dn} aria-hidden />
+            </label>
+          </div>
+
+          <div className={s.frow2}>
+            {/* ゲームタブ */}
+            <div className={s.fg}>
+              <span className={s.flabel}>ゲーム</span>
+              <div className={s.seg} role="group" aria-label="ゲーム">
+                {GAMES.map(({ value, label }) => (
+                  <button key={value} type="button" onClick={() => setGame(value)} aria-pressed={game === value}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <span className={s.fdiv} aria-hidden />
+
+            {/* ステータスフィルター（カードのバッジと同じ色） */}
+            <div className={s.fg}>
+              <span className={s.flabel}>ステータス</span>
+              <div className={s.pills} role="group" aria-label="ステータス">
+                {STATUSES.map(({ value, label, dot, pulse }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setStatus(value)}
+                    aria-pressed={status === value}
+                    className={s.pill}
+                  >
+                    {dot && <i style={{ "--c": dot } as React.CSSProperties} data-pulse={pulse ? "" : undefined} />}
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {hasFilters && (
+              <button type="button" onClick={handleReset} className={s.reset}>
+                <X aria-hidden />
+                リセット
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 結果件数 */}
+        {!isLoading && data ? (
+          <p className={s.count}>
+            <b>{data.meta.total != null ? data.meta.total : tournaments.length}</b>件
+            {isFetching && <em>更新中...</em>}
           </p>
-        </div>
+        ) : (
+          <div className={s.count} aria-hidden>&nbsp;</div>
+        )}
 
-        {/* 月ナビゲーション（デフォルト＝当月） */}
-        <div className="flex items-center gap-1.5">
-          {month === "ALL" ? (
-            <button
-              onClick={() => setMonth(ymNow())}
-              className="rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors"
-            >
-              今月を表示
-            </button>
+        {/* コンテンツ */}
+        <div className={s.list} data-fetching={isFetching && !isLoading ? "" : undefined}>
+          {isLoading ? (
+            <TournamentGridSkeleton count={12} />
+          ) : isError ? (
+            <ErrorState onRetry={resetPage} />
+          ) : tournaments.length === 0 ? (
+            <EmptyState hasFilters={!!hasFilters} onReset={handleReset} />
           ) : (
-            <>
-              <button
-                onClick={() => setMonth(shiftMonth(month, -1))}
-                className="rounded-lg border border-white/10 p-2 text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
-                aria-label="前の月"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-[6.5rem] text-center text-sm font-bold text-white">{ymLabel(month)}</span>
-              <button
-                onClick={() => setMonth(shiftMonth(month, 1))}
-                className="rounded-lg border border-white/10 p-2 text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
-                aria-label="次の月"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setMonth("ALL")}
-                className="ml-1 rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
-              >
-                すべて
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* フィルターバー */}
-      <div className="mb-6 space-y-3">
-        {/* 検索 + ソート */}
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="大会名で検索..."
-              className="w-full rounded-lg border border-white/10 bg-white/5 py-2.5 pl-9 pr-4 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500"
-            />
-            {searchInput && (
-              <button
-                onClick={() => setSearchInput("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
-                aria-label="検索をクリア"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 flex-shrink-0 text-slate-500" />
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as TournamentSortOrder)}
-              className="rounded-lg border border-white/10 bg-slate-800 py-2.5 pl-3 pr-8 text-sm text-white outline-none focus:border-brand-500"
-            >
-              {SORTS.map(({ value, label }) => (
-                <option key={value} value={value}>{label}</option>
+            <div className={TOURNAMENT_GRID}>
+              {tournaments.map((t) => (
+                <TournamentCard key={t.id} tournament={t} />
               ))}
-            </select>
-          </div>
-        </div>
+            </div>
+          )}
 
-        {/* ゲームタブ */}
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-          <span className="hidden select-none px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:inline">
-            ゲーム
-          </span>
-          {GAMES.map(({ value, label }) => (
-            <button
-              key={value}
-              onClick={() => setGame(value)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                game === value
-                  ? "bg-brand-500 text-white shadow-sm"
-                  : "text-slate-400 hover:text-white",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* ステータスフィルター（色分けピル: カードバッジと同じ色系統） */}
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-          <span className="hidden select-none px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:inline">
-            ステータス
-          </span>
-          {STATUSES.map(({ value, label, dot, active }) => (
-            <button
-              key={value}
-              onClick={() => setStatus(value)}
-              aria-pressed={status === value}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium transition-colors",
-                status === value ? active : "text-slate-400 hover:text-white",
-              )}
-            >
-              {dot && <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />}
-              {label}
-            </button>
-          ))}
-
-          {hasFilters && (
-            <button
-              onClick={handleReset}
-              className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:text-white transition-colors"
-            >
-              <X className="h-3.5 w-3.5" />
-              リセット
-            </button>
+          {/* ページネーション */}
+          {(hasNext || !isFirstPage) && !isLoading && !isError && (
+            <div className={s.pager}>
+              <button type="button" onClick={handlePrev} disabled={isFirstPage || isFetching} className="ns-btn-ghost ns-btn-sm">
+                <ChevronLeft />
+                前のページ
+              </button>
+              <span>{pageIdx + 1} ページ目</span>
+              <button type="button" onClick={handleNext} disabled={!hasNext || isFetching} className="ns-btn-ghost ns-btn-sm">
+                次のページ
+                <ChevronRight />
+              </button>
+            </div>
           )}
         </div>
       </div>
-
-      {/* 結果件数 */}
-      {!isLoading && data && (
-        <p className="mb-4 text-sm text-slate-500">
-          {data.meta.total != null ? `${data.meta.total}件` : `${tournaments.length}件`}
-          {isFetching && <span className="ml-2 text-brand-400">更新中...</span>}
-        </p>
-      )}
-
-      {/* コンテンツ */}
-      {isLoading ? (
-        <TournamentGridSkeleton count={12} />
-      ) : isError ? (
-        <ErrorState onRetry={resetPage} />
-      ) : tournaments.length === 0 ? (
-        <EmptyState hasFilters={!!hasFilters} onReset={handleReset} />
-      ) : (
-        <div
-          className={cn(
-            "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
-            isFetching && "opacity-60 transition-opacity",
-          )}
-        >
-          {tournaments.map((t) => (
-            <TournamentCard key={t.id} tournament={t} />
-          ))}
-        </div>
-      )}
-
-      {/* ページネーション */}
-      {(hasNext || !isFirstPage) && !isLoading && !isError && (
-        <div className="mt-8 flex items-center justify-center gap-4">
-          <button
-            onClick={handlePrev}
-            disabled={isFirstPage || isFetching}
-            className={cn(
-              "flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium transition-colors",
-              isFirstPage || isFetching
-                ? "cursor-not-allowed text-slate-600"
-                : "text-slate-300 hover:border-white/20 hover:text-white",
-            )}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            前のページ
-          </button>
-
-          <span className="text-sm text-slate-500">
-            {pageIdx + 1} ページ目
-          </span>
-
-          <button
-            onClick={handleNext}
-            disabled={!hasNext || isFetching}
-            className={cn(
-              "flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium transition-colors",
-              !hasNext || isFetching
-                ? "cursor-not-allowed text-slate-600"
-                : "text-slate-300 hover:border-white/20 hover:text-white",
-            )}
-          >
-            次のページ
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }
 
 function EmptyState({ hasFilters, onReset }: { hasFilters: boolean; onReset: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/5">
-        <Trophy className="h-10 w-10 text-slate-600" />
-      </div>
-      <h3 className="text-lg font-semibold text-white">
-        {hasFilters ? "条件に合う大会がありません" : "大会がまだありません"}
-      </h3>
-      <p className="mt-2 max-w-sm text-sm text-slate-400">
+    <div className="ns-empty">
+      <Trophy aria-hidden />
+      <b>{hasFilters ? "条件に合う大会がありません" : "大会がまだありません"}</b>
+      <p>
         {hasFilters
           ? "フィルターを変えて再度お試しください。"
           : "最初の大会が開催されるまでお待ちください。"}
       </p>
       {hasFilters && (
-        <button
-          onClick={onReset}
-          className="mt-4 rounded-lg bg-brand-500/10 px-4 py-2 text-sm font-medium text-brand-400 hover:bg-brand-500/20 transition-colors"
-        >
+        <button type="button" onClick={onReset} className="ns-btn-ghost ns-btn-sm">
           フィルターをリセット
         </button>
       )}
@@ -401,16 +331,11 @@ function EmptyState({ hasFilters, onReset }: { hasFilters: boolean; onReset: () 
 
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-red-500/10">
-        <AlertCircle className="h-10 w-10 text-red-400" />
-      </div>
-      <h3 className="text-lg font-semibold text-white">読み込みに失敗しました</h3>
-      <p className="mt-2 text-sm text-slate-400">ネットワークエラーが発生しました。</p>
-      <button
-        onClick={onRetry}
-        className="mt-4 rounded-lg bg-red-500/10 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors"
-      >
+    <div className="ns-empty" data-error="">
+      <AlertCircle aria-hidden />
+      <b>読み込みに失敗しました</b>
+      <p>ネットワークエラーが発生しました。</p>
+      <button type="button" onClick={onRetry} className="ns-btn-ghost ns-btn-sm">
         再試行
       </button>
     </div>
