@@ -62,4 +62,7 @@
   .hstats { margin-top: 30px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fe, .feSkel { width: 100%; }
   .board { grid-template-columns: minmax(0, 1fr); }
+  /* 2つのボタンを横に並べる（390px 幅で収まる大きさ。より狭いと折り返す） */
+  .ctas { gap: 10px; }
+  .ctas > * { padding: 0 18px; }
 }
