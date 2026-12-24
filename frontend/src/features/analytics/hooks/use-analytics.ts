@@ -98,6 +98,7 @@ export function useAnalyticsMapCompositions(params: {
   tournamentId?: string;
   dateFrom?: string;
   dateTo?: string;
+  agent?: string;
 }) {
   return useQuery({
     queryKey: analyticsKeys.mapCompositions(params),

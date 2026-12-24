@@ -1,10 +1,11 @@
 import re
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.enums import GameType, TournamentFormat, TournamentStatus
+from app.models.enums import BOFormat, GameType, TournamentFormat, TournamentStatus
 
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # CSS の url("…") とキャンバスにそのまま渡すので、空白・引用符・括弧の入った URL は受けない
@@ -55,11 +56,27 @@ def _check_bracket_theme(rules: dict | None) -> dict | None:
     return {**rules, "bracket_theme": theme or None}
 
 
+def _check_bo(rules: dict | None) -> None:
+    """試合の形式は BO5 まで（試合の format 列は BO1・BO3・BO5 しか持てず、BO7 はブラケットの生成で落ちていた）。"""
+    rules = rules or {}
+    overrides = rules.get("bo_overrides")
+    picked = [rules.get("bo_format"), *(overrides.values() if isinstance(overrides, dict) else ())]
+    if any(v and v not in {b.value for b in BOFormat} for v in picked):
+        raise ValueError("BO 形式は BO1・BO3・BO5 から選んでください")
+
+
+class CreateRankPoints(BaseModel):
+    """作成画面のポイント制。キーはランク（作成画面の日本語の表記も可）、値は点数。"""
+
+    points: dict[str, Annotated[int, Field(ge=0, le=1000)]] = Field(..., min_length=1)
+    team_cap: int | None = Field(default=None, ge=0, le=100000)
+
+
 class TournamentCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=200)
     game: GameType
     format: TournamentFormat
-    max_teams: int = Field(default=16, ge=2, le=256)
+    max_teams: int = Field(default=16, ge=2, le=64)
     min_teams: int = Field(default=2, ge=2)
     registration_start_at: datetime | None = None
     registration_end_at: datetime | None = None
@@ -70,7 +87,6 @@ class TournamentCreate(BaseModel):
     rules: dict | None = None
     prize_pool: Decimal | None = Field(default=None, ge=0)
     prize_currency: str = Field(default="JPY", max_length=3)
-    discord_webhook_url: str | None = None
     description: str | None = None
     attachments: list[dict] | None = None
     is_public: bool = True
@@ -82,6 +98,13 @@ class TournamentCreate(BaseModel):
     # RC4: 名簿の大会の出場人数と名簿の上限（VALORANT は空なら 5・7）
     lineup_size: int | None = Field(default=None, ge=1, le=20)
     roster_max: int | None = Field(default=None, ge=1, le=40)
+    # 034: 大会の種類。指定したときだけ、その種類の質問のひな形を入れる（作成画面は必ず送る）。
+    # 指定の無い API の呼び出しは今までどおり質問の無い大会になる（style は competitive）
+    style: str | None = Field(default=None, pattern="^(competitive|streamer)$")
+    # {min_rank, max_rank, rank_type}。ランクのポイントの表はこの範囲のランクを持つ
+    rank_restriction: dict | None = None
+    # 作成画面で「ポイント制」を選んだとき。ランクの質問に点数とチームの上限を付ける（無ければ質問を足す）
+    rank_points: CreateRankPoints | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> "TournamentCreate":
@@ -104,6 +127,7 @@ class TournamentCreate(BaseModel):
     @field_validator("rules")
     @classmethod
     def _bracket_theme(cls, v: dict | None) -> dict | None:
+        _check_bo(v)
         return _check_bracket_theme(v)
 
 
@@ -117,7 +141,7 @@ class TournamentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     status: TournamentStatus | None = None
     format: TournamentFormat | None = None
-    max_teams: int | None = Field(default=None, ge=2, le=256)
+    max_teams: int | None = Field(default=None, ge=2, le=64)
     min_teams: int | None = Field(default=None, ge=2)
     registration_start_at: datetime | None = None
     registration_end_at: datetime | None = None
@@ -128,7 +152,6 @@ class TournamentUpdate(BaseModel):
     rules: dict | None = None
     prize_pool: Decimal | None = None
     prize_currency: str | None = Field(default=None, max_length=3)
-    discord_webhook_url: str | None = None
     description: str | None = None
     attachments: list[dict] | None = None
     is_public: bool | None = None
@@ -156,6 +179,7 @@ class TournamentUpdate(BaseModel):
     @field_validator("rules")
     @classmethod
     def _bracket_theme(cls, v: dict | None) -> dict | None:
+        _check_bo(v)
         return _check_bracket_theme(v)
 
 
@@ -207,10 +231,6 @@ class TournamentDetail(TournamentSummary):
     age_restriction: dict | None = None
     region_restriction: dict | None = None
     rank_restriction: dict | None = None
-    # Webhook URL は返却しない（実質的な認証情報のため常に None）。
-    # 編集画面が「設定済みかどうか」を判別できるようフラグだけ渡す
-    discord_webhook_url: str | None = None
-    discord_webhook_configured: bool = False
     analytics_enabled: bool | None = None
     player_stats_enabled: bool | None = None
     ranking_enabled: bool | None = None
@@ -218,6 +238,7 @@ class TournamentDetail(TournamentSummary):
     # RC4: 大会の方式（読み取り専用）と名簿の固定の時刻
     roster_mode: str | None = None
     roster_locked_at: datetime | None = None
+    style: str | None = None  # 034: competitive / streamer（質問そのものは GET /entry-form）
 
     model_config = {"from_attributes": True}
 
@@ -225,6 +246,9 @@ class TournamentDetail(TournamentSummary):
 class RegistrationRequest(BaseModel):
     team_id: str
     notes: str | None = None
+    # 034: チームへの質問の回答（キーは質問の ID）と、チーム名の読み方（チームに保存する）
+    answers: dict[str, Any] = Field(default_factory=dict)
+    team_name_reading: str | None = Field(default=None, max_length=100)
 
 
 class RegistrationInfo(BaseModel):

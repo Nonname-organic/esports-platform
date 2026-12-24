@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import boto3
 from sqlalchemy import ColumnElement, delete, func, or_, select, true, update
@@ -32,6 +32,7 @@ from app.schemas.match import (
 )
 from app.core.storage import resign_stored_url
 from app.services.membership import formal_clause, formal_consents, grace_deadline, invalidate_player_caches
+from app.services import tournament_staff as staff
 from app.services.roster import (
     CLOSED,
     NO_PLAYER_STATS_GAMES,
@@ -47,8 +48,8 @@ from app.services.roster import (
 LEGACY_LOCKED = "この大会は名簿の無い旧方式（legacy）のため、試合の開始・再開はできません。主催者が名簿の方式に切り替えてください"
 
 
-async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User) -> None:
-    """試合を操作できるのは、その大会の主催者か管理者だけ。
+async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User, perm: str = "matches") -> None:
+    """試合を操作できるのは、その大会の主催者・管理者と、その種類の操作を任されたスタッフだけ。
 
     organizer ロールは誰でも自分で付けられるため、ロールだけで通すと
     他人の大会の試合を開始・採点・確定できてしまう。
@@ -56,7 +57,7 @@ async def ensure_can_manage_match(db: AsyncSession, match: Match, user: User) ->
     if user.role == UserRole.ADMIN:
         return
     tournament = await db.get(Tournament, match.tournament_id)
-    if tournament is None or tournament.organizer_id != user.id:
+    if tournament is None or not await staff.can(db, tournament, user, perm):
         raise ForbiddenError("この大会の試合を操作する権限がありません")
 
 
@@ -71,6 +72,17 @@ async def lock_match(db: AsyncSession, match_id: uuid.UUID) -> Match | None:
         select(Match).where(Match.id == match_id).with_for_update()
         .execution_options(populate_existing=True)
     )).scalar_one_or_none()
+
+
+def own_end_time(t: datetime | None, ends: list[datetime]) -> datetime | None:
+    """マップの終了時刻。ほかのマップと 10 分以内に並ぶ時刻は返さない。
+
+    試合のあとにまとめて入力すると、保存した時刻が並ぶだけでマップの終了時刻ではない
+    （1 マップは 10 分では終わらない。以前の結果送信は全マップに同じ時刻を入れていた）。
+    """
+    if t is None or sum(abs(o - t) < timedelta(minutes=10) for o in ends) > 1:
+        return None
+    return t
 
 
 class MatchService:
@@ -117,7 +129,7 @@ class MatchService:
         return detail
 
     async def require_organizer_authority(
-        self, match_id: uuid.UUID, current_user: User
+        self, match_id: uuid.UUID, current_user: User, perm: str = "matches"
     ) -> None:
         """この試合を運営として操作できるか確かめる（ADMIN か、その大会の主催者）。
 
@@ -130,7 +142,7 @@ class MatchService:
         match = await self._db.get(Match, match_id)
         if not match:
             raise NotFoundError("試合", str(match_id))
-        await ensure_can_manage_match(self._db, match, current_user)
+        await ensure_can_manage_match(self._db, match, current_user, perm)
 
     async def start_match(
         self, match_id: uuid.UUID, current_user: User, *, authorized: bool = False,
@@ -252,6 +264,11 @@ class MatchService:
         admin_fix = closed_tournament_guard(tournament, current_user, data.correction_reason)
         if not is_legacy(tournament) and match.lineup_locked_at is None:
             raise BusinessRuleError("開始していない試合（開始を経ない不戦勝を含む）には、マップ・成績を記録できません")
+        if (match.status == MatchStatus.COMPLETED and await self._series_winner(match)
+                and await self._db.scalar(select(MatchGame.id).where(
+                    MatchGame.match_id == match.id, MatchGame.game_number == game_number)) is None):
+            # 確定後に受け付けるのは保存済みのマップの修正だけ。決着後のマップを足すと BO3 で 3-0 のような記録になる
+            raise BusinessRuleError("勝敗が決まった試合に新しいマップは追加できません。続けて記録するときは試合を再開してください")
         entry_of = await self._check_player_stats(match, data.player_stats, game_number)
 
         winner_id = None
@@ -392,7 +409,7 @@ class MatchService:
             return
 
         tournament = await self._db.get(Tournament, match.tournament_id)
-        if tournament is not None and tournament.organizer_id == current_user.id:
+        if tournament is not None and await staff.can(self._db, tournament, current_user, "matches"):
             return
 
         team = await self._db.get(Team, team_id)
@@ -511,7 +528,6 @@ class MatchService:
                         winner_id=game_stat.winner_id,
                         side_first_team1=game_stat.side_first_team1,
                         duration_seconds=game_stat.duration_seconds,
-                        ended_at=datetime.now(timezone.utc),
                     )
                     if game_stat.player_stats:
                         # 再開後の登録し直しや、マップごとに保存済みの成績と重ならないよう置き換える
@@ -897,6 +913,7 @@ class MatchService:
                     team2_score=g.team2_score,
                     winner_id=str(g.winner_id) if g.winner_id else None,
                     duration_seconds=g.duration_seconds,
+                    ended_at=own_end_time(g.ended_at, [x.ended_at for x in match.games if x.ended_at]),
                     player_stats=[
                         PlayerStatsResponse(
                             player_id=str(ps.player_id),

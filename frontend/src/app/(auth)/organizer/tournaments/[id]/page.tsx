@@ -7,15 +7,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, ChevronRight, ChevronDown, CheckCircle2, XCircle, Clock, Users,
   Settings, Trash2, Zap, BarChart2, AlertCircle, Shield, History,
-  RefreshCw, ExternalLink, FileText, Loader2, ScrollText,
+  RefreshCw, ExternalLink, FileText, Loader2, ScrollText, Palette, UserCog, Table2,
 } from "lucide-react";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
+import { StaffPanel } from "@/features/tournament-staff/components/staff-panel";
+import { EntryFormEditor } from "@/features/participants/components/entry-form-editor";
 import { tournamentApi, type RegistrationInfo } from "@/features/tournaments/api/tournament-api";
 import { rosterApi } from "@/features/rosters/api/roster-api";
 import { useTeamMembers } from "@/features/teams/hooks/use-teams";
 import { useTournamentAudit } from "@/features/audit/hooks/use-audit";
 import { AuditLogTable } from "@/components/audit-log-table";
 import { RulesEditor } from "@/components/rules-editor";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { StatusChangeConfirm } from "@/features/tournaments/components/status-change-confirm";
 import { BracketView } from "@/features/tournaments/components/bracket/bracket-view";
 import { themeFromRules } from "@/features/tournaments/components/bracket/theme";
 import { cn, formatDate, getGameColor, getStatusLabel } from "@/lib/utils";
@@ -241,7 +244,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
   const { id } = use(params);
   const router = useRouter();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"overview" | "registrations" | "bracket" | "rules" | "audit" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "registrations" | "bracket" | "rules" | "audit" | "staff" | "settings">("overview");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   /** 確認ダイアログで保留中のステータス変更（null = 非表示） */
   const [confirmStatus, setConfirmStatus] = useState<TournamentStatus | null>(null);
@@ -252,12 +255,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
     select: (res) => res.data,
   });
 
+  // 主催者・管理者はすべて、大会スタッフは任された種類だけ（判定はサーバーが毎回行う）
+  const perms = useTournamentPermissions(id);
+  const canSeeRegistrations = perms.can("registrations") || perms.can("bracket") || perms.can("status");
+
   const { data: regsRes, refetch: refetchRegs } = useQuery({
     queryKey: ["tournament-registrations", id],
     queryFn: () => tournamentApi.listRegistrations(id),
     select: (res) => res.data,
     // 申請数は確認ダイアログ・ブラケットタブの承認数表示にも必要
-    enabled: activeTab === "registrations" || activeTab === "bracket" || confirmStatus != null,
+    enabled: canSeeRegistrations && (activeTab === "registrations" || activeTab === "bracket" || confirmStatus != null),
   });
 
   const { data: auditItems, isLoading: auditLoading } = useTournamentAudit(id, activeTab === "audit");
@@ -315,7 +322,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
     <div className="mx-auto max-w-4xl px-4 py-8">
       {/* パンくず */}
       <nav className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/dashboard" className="hover:text-white transition-colors">ダッシュボード</Link>
+        <Link href="/dashboard" className="shrink-0 whitespace-nowrap hover:text-white transition-colors">ダッシュボード</Link>
         <ChevronRight className="h-3.5 w-3.5" />
         <span className="truncate text-white">{tournament.name}</span>
       </nav>
@@ -354,7 +361,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       <div className="mb-6 rounded-2xl border border-white/10 bg-slate-900 p-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-bold text-white">ステータス</h2>
-          <span className="text-xs text-slate-500">クリックで変更できます</span>
+          {perms.can("status") && <span className="text-xs text-slate-500">クリックで変更できます</span>}
         </div>
 
         {/* 現在のフロー表示 */}
@@ -381,6 +388,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         </div>
 
         {/* 手動変更ボタン */}
+        {perms.can("status") && (<>
         <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {STATUS_FLOW.map((s) => {
             const isCurrent = tournament.status === s.status;
@@ -418,9 +426,10 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         <p className="mt-3 text-xs text-slate-600">
           ※ 手動で変更すると、日程による自動更新は行われなくなります。
         </p>
+        </>)}
       </div>
 
-      <RosterModeCard tournament={tournament} />
+      {perms.isOwner && <RosterModeCard tournament={tournament} />}
 
       {/* 統計カード */}
       <div className="mb-6 grid grid-cols-3 gap-3">
@@ -439,13 +448,14 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       {/* タブ */}
       <nav className="mb-5 flex border-b border-white/10">
         {[
-          { id: "overview", label: "概要", icon: BarChart2 },
-          { id: "registrations", label: `参加申請${pendingCount > 0 ? ` (${pendingCount})` : ""}`, icon: Users },
-          { id: "bracket", label: "ブラケット", icon: Shield },
-          { id: "rules", label: "ルール", icon: ScrollText },
-          { id: "audit", label: "ログ", icon: History },
-          { id: "settings", label: "設定", icon: Settings },
-        ].map(({ id: tabId, label, icon: Icon }) => (
+          { id: "overview", label: "概要", icon: BarChart2, show: true },
+          { id: "registrations", label: `参加申請${pendingCount > 0 ? ` (${pendingCount})` : ""}`, icon: Users, show: perms.can("registrations") },
+          { id: "bracket", label: "ブラケット", icon: Shield, show: true },
+          { id: "rules", label: "ルール", icon: ScrollText, show: perms.can("info") },
+          { id: "audit", label: "ログ", icon: History, show: perms.isOwner },
+          { id: "staff", label: "スタッフ", icon: UserCog, show: perms.isOwner || perms.role === "staff" },
+          { id: "settings", label: "設定", icon: Settings, show: perms.isOwner || perms.can("info") || perms.can("bracket") },
+        ].filter((tab) => tab.show).map(({ id: tabId, label, icon: Icon }) => (
           <button
             key={tabId}
             onClick={() => setActiveTab(tabId as typeof activeTab)}
@@ -458,6 +468,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
             {label}
           </button>
         ))}
+        {/* 034: 運営用の参加者一覧（横に長い表なので別のページ） */}
+        {(perms.can("registrations") || perms.can("lineups")) && (
+          <Link
+            href={`/organizer/tournaments/${id}/participants`}
+            className="ml-auto flex items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 transition-colors hover:text-white"
+          >
+            <Table2 className="h-4 w-4" />
+            参加者一覧
+          </Link>
+        )}
       </nav>
 
       {/* 概要タブ */}
@@ -509,6 +529,16 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
       {/* 参加申請タブ */}
       {activeTab === "registrations" && (
         <div className="space-y-3">
+          <Link
+            href={`/organizer/tournaments/${id}/participants`}
+            className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-slate-300 transition-colors hover:border-white/20 hover:text-white"
+          >
+            <span className="flex items-center gap-2">
+              <Table2 className="h-4 w-4 text-brand-400" />
+              参加者一覧（表）を開く: 読み方・Riot ID・質問の回答・ポイントを並べて見る、直す、CSV に書き出す
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
           {registrations.length === 0 ? (
             <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-white/10 bg-slate-900">
               <Users className="mb-2 h-8 w-8 text-slate-700" />
@@ -551,6 +581,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
               ブラケット上に「配信」と表示されます。
             </p>
             <div className="flex gap-3">
+              {perms.can("bracket") && (
               <button
                 onClick={() => generateBracket.mutate()}
                 disabled={generateBracket.isPending || !["registration_closed", "check_in", "ongoing"].includes(tournament.status)}
@@ -559,6 +590,7 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
                 <Shield className="h-4 w-4" />
                 {generateBracket.isPending ? "生成中..." : "ブラケット生成"}
               </button>
+              )}
               <Link
                 href={`/tournaments/${id}/bracket`}
                 className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:text-white transition-colors"
@@ -566,6 +598,15 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
                 <ExternalLink className="h-4 w-4" />
                 ブラケットを見る
               </Link>
+              {perms.can("bracket") && (
+              <Link
+                href={`/organizer/tournaments/${id}/edit#bracket-design`}
+                className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-300 hover:text-white transition-colors"
+              >
+                <Palette className="h-4 w-4" />
+                デザインを変更
+              </Link>
+              )}
             </div>
             {generateBracket.isError && (
               <p className="mt-2 text-xs text-red-400">
@@ -597,20 +638,28 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
         </div>
       )}
 
+      {/* スタッフタブ */}
+      {activeTab === "staff" && <StaffPanel tournamentId={id} isOwner={perms.isOwner} />}
+
       {/* 設定タブ */}
       {activeTab === "settings" && (
         <div className="space-y-4">
+          {(perms.can("info") || perms.can("bracket")) && (
           <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
             <h3 className="mb-3 text-sm font-bold text-white">大会設定</h3>
             <Link
-              href={`/organizer/tournaments/${id}/edit`}
+              href={perms.can("info") ? `/organizer/tournaments/${id}/edit` : `/organizer/tournaments/${id}/edit#bracket-design`}
               className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm text-slate-300 hover:border-white/20 hover:text-white transition-colors"
             >
               <Settings className="h-4 w-4" />
-              大会情報を編集
+              {perms.can("info") ? "大会情報を編集" : "トーナメント表のデザインを編集"}
             </Link>
           </div>
+          )}
 
+          {perms.can("info") && <EntryFormEditor tournament={tournament} />}
+
+          {perms.isOwner && (
           <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
             <h3 className="mb-2 text-sm font-bold text-red-400">危険な操作</h3>
             <p className="mb-4 text-xs text-slate-500">大会を削除すると全データが失われ、復元できません。</p>
@@ -644,12 +693,14 @@ export default function TournamentManagePage({ params }: { params: Promise<{ id:
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
       {/* ステータス変更の確認（当落が確定する / 確定後に巻き戻す操作） */}
       <StatusChangeConfirm
         target={confirmStatus}
+        backLabel={STATUS_FLOW.find((s) => s.status === confirmStatus)?.label}
         tournament={tournament}
         registrations={registrations}
         busy={changeStatus.isPending}
@@ -679,86 +730,4 @@ function OrganizerBracket({ tournamentId, theme }: { tournamentId: string; theme
   if (!bracket || Object.keys(bracket.rounds ?? {}).length === 0) return null;
 
   return <BracketView bracket={bracket} theme={theme} />;
-}
-
-/** 受付終了（＝当落確定）と、その巻き戻しに対する確認ダイアログ。 */
-function StatusChangeConfirm({
-  target, tournament, registrations, busy, onConfirm, onCancel,
-}: {
-  target: TournamentStatus | null;
-  tournament: TournamentDetail;
-  registrations: RegistrationInfo[];
-  busy: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  if (!target) return null;
-
-  const mode = tournament.approval_mode ?? "manual";
-  const pending = registrations.filter((r) => r.status === "pending").length;
-  const approved = registrations.filter((r) => r.status === "approved").length;
-  const slots = Math.max(tournament.max_teams - approved, 0);
-
-  // 受付終了へ進む場合
-  if (target === "registration_closed") {
-    const notes: React.ReactNode[] = [];
-    let description: React.ReactNode;
-
-    if (mode === "lottery") {
-      description = (
-        <>
-          受付を終了すると<span className="font-bold text-white">抽選が実行され、参加チームが自動で決まります</span>。
-          この操作で当落が確定します。
-        </>
-      );
-      notes.push(<>申請中の <span className="font-bold text-white">{pending}</span> チームから、
-        残り <span className="font-bold text-white">{slots}</span> 枠を無作為に選びます</>);
-      notes.push("落選したチームは補欠になります（辞退が出たら繰り上げ承認できます）");
-      notes.push("受付中に戻すことはできますが、一度確定した当落は取り消されません");
-    } else if (mode === "auto") {
-      description = <>受付を終了すると、新しい参加申請を受け付けなくなります。</>;
-      notes.push("先着順のため、既に申請済みのチームの当落は決定済みです");
-      notes.push("受付中に戻せば、再び申請を受け付けられます");
-    } else {
-      description = <>受付を終了すると、新しい参加申請を受け付けなくなります。</>;
-      if (pending > 0) {
-        notes.push(<>審査中の <span className="font-bold text-white">{pending}</span> チームは
-          そのまま残ります。参加チームを確定するには個別に承認してください</>);
-      }
-      notes.push("受付中に戻せば、再び申請を受け付けられます");
-    }
-
-    return (
-      <ConfirmDialog
-        open
-        title="参加受付を終了しますか？"
-        description={description}
-        notes={notes}
-        confirmLabel={mode === "lottery" ? "抽選して受付終了" : "受付を終了する"}
-        busy={busy}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />
-    );
-  }
-
-  // 受付終了から巻き戻す場合
-  return (
-    <ConfirmDialog
-      open
-      title="受付終了を取り消しますか？"
-      description={<>ステータスを「{STATUS_FLOW.find((s) => s.status === target)?.label}」に戻します。</>}
-      notes={[
-        <>確定済みの当落（承認済み {approved} チーム）はそのまま維持されます</>,
-        "受付中に戻した場合、新たな申請を受け付けられます",
-        mode === "lottery"
-          ? "再度受付終了にすると、新しく申請されたチームだけを対象に抽選します"
-          : "既に決定済みのチームが取り消されることはありません",
-      ]}
-      confirmLabel="ステータスを戻す"
-      busy={busy}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
 }

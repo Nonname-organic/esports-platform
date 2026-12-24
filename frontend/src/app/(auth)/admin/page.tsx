@@ -21,7 +21,7 @@ function AdminAuditSection() {
       <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
         <History className="h-4 w-4 text-brand-400" /> ログ（全体）
       </h2>
-      <AuditLogTable items={items} isLoading={isLoading} />
+      <AuditLogTable items={items} isLoading={isLoading} showEntity />
     </section>
   );
 }

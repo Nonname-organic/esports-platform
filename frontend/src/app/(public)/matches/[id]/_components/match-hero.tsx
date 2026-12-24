@@ -52,7 +52,7 @@ export function MatchHero({ match, team1Wins, team2Wins }: MatchHeroProps) {
       </div>
 
       {/* メイン: チーム対戦 */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-6 py-8">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-6 sm:gap-6 sm:px-6 sm:py-8">
         {/* Team 1 */}
         <TeamDisplay
           team={match.team1}
@@ -63,9 +63,9 @@ export function MatchHero({ match, team1Wins, team2Wins }: MatchHeroProps) {
 
         {/* スコア */}
         <div className="text-center">
-          <div className="text-5xl font-black tabular-nums text-white">
+          <div className="whitespace-nowrap text-4xl font-black tabular-nums text-white sm:text-5xl">
             {team1Wins}
-            <span className="mx-3 text-slate-600">:</span>
+            <span className="mx-2 text-slate-600 sm:mx-3">:</span>
             {team2Wins}
           </div>
           {match.status === "ongoing" && (
@@ -75,7 +75,7 @@ export function MatchHero({ match, team1Wins, team2Wins }: MatchHeroProps) {
             </div>
           )}
           {isCompleted && winnerTeam && (
-            <div className="mt-2 text-xs font-semibold text-yellow-400">
+            <div className="mx-auto mt-2 max-w-[7rem] text-xs font-semibold text-yellow-400 sm:max-w-none">
               🏆 {winnerTeam.name} 勝利
             </div>
           )}
@@ -130,9 +130,9 @@ function TeamDisplay({
   align: "left" | "right";
 }) {
   return (
-    <div className={cn("flex items-center gap-4", align === "right" && "flex-row-reverse")}>
+    <div className={cn("flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:text-left", align === "right" && "sm:flex-row-reverse sm:text-right")}>
       <div className={cn(
-        "h-16 w-16 flex-shrink-0 overflow-hidden rounded-2xl border-2 bg-slate-800 flex items-center justify-center transition-all",
+        "h-12 w-12 flex-shrink-0 overflow-hidden rounded-2xl sm:h-16 sm:w-16 border-2 bg-slate-800 flex items-center justify-center transition-all",
         isWinner ? "border-yellow-400/50 shadow-lg shadow-yellow-400/10" : "border-white/10",
       )}>
         {team?.logo_url ? (
@@ -141,8 +141,8 @@ function TeamDisplay({
           <Shield className="h-8 w-8 text-slate-600" />
         )}
       </div>
-      <div className={cn(align === "right" && "text-right")}>
-        <p className={cn("text-xl font-black", isWinner ? "text-yellow-400" : "text-white")}>
+      <div className="min-w-0 max-w-full">
+        <p className={cn("break-words text-base font-black sm:text-xl", isWinner ? "text-yellow-400" : "text-white")}>
           {team?.name ?? "TBD"}
         </p>
         <p className="text-xs text-slate-500">[{team?.tag ?? "???"}]</p>

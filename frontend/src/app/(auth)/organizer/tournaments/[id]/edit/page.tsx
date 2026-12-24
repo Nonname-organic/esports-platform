@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ChevronRight, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, Gift, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { ImageUpload } from "@/components/image-upload";
 import { AttachmentUpload } from "@/components/attachment-upload";
 import { cn } from "@/lib/utils";
-import { SUPPORTED_GAMES } from "@/types/tournament-create";
+import { BO_OPTIONS, SUPPORTED_GAMES, TIER_OPTIONS, type PrizeItem } from "@/types/tournament-create";
 import { DEFAULT_COLORS, themeForSave } from "@/features/tournaments/components/bracket/theme";
 import type { BracketTheme, TournamentAttachment } from "@/types/tournament";
 
@@ -30,13 +31,6 @@ function orEmpty(v?: string | null): string {
   return v ?? "";
 }
 
-const TIER_OPTIONS = [
-  { value: "community", label: "Community" },
-  { value: "amateur", label: "Amateur" },
-  { value: "semi_pro", label: "Semi Pro" },
-  { value: "professional", label: "Professional" },
-];
-
 // ブラケットを自動生成できる形式だけを出す（作成画面と同じ）
 const FORMAT_OPTIONS = [
   { value: "single_elimination", label: "シングルエリミネーション" },
@@ -44,7 +38,6 @@ const FORMAT_OPTIONS = [
   { value: "round_robin", label: "ラウンドロビン" },
 ];
 
-const BO_OPTIONS = ["BO1", "BO3", "BO5", "BO7"];
 const VISIBILITY_OPTIONS = [
   { value: "public", label: "公開" },
   { value: "limited", label: "限定公開（URLを知っている人のみ）" },
@@ -80,6 +73,8 @@ interface FormValues {
   approval_mode: string;
   min_age: number | string;
   max_age: number | string;
+  min_rank: string;
+  max_rank: string;
   // 大会形式
   format: string;
   bo_format: string;
@@ -95,17 +90,13 @@ interface FormValues {
   prize_pool: number | string;
   prize_currency: string;
   prizes: PrizeRow[];
+  prize_items: PrizeItem[];
   // 配信
   is_streamed: boolean;
   twitch_url: string;
   youtube_url: string;
   // Discord
   discord_invite_url: string;
-  discord_webhook_url: string;
-  notify_entry: boolean;
-  notify_checkin: boolean;
-  notify_match_start: boolean;
-  notify_match_end: boolean;
   // スポンサー
   sponsors: SponsorRow[];
   // 問い合わせ
@@ -133,11 +124,15 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     queryFn: () => tournamentApi.get(id),
     select: (res) => res.data,
   });
+  // 大会スタッフは任された範囲だけ。デザインだけを任された人にはデザインの欄だけを出し、デザインだけを送る
+  const perms = useTournamentPermissions(id);
+  const full = perms.can("info");
 
   const { register, handleSubmit, reset, control, watch, setValue, formState: { isSubmitting } } =
-    useForm<FormValues>({ defaultValues: { prizes: [], sponsors: [], attachments: [] } });
+    useForm<FormValues>({ defaultValues: { prizes: [], prize_items: [], sponsors: [], attachments: [] } });
 
   const prizeFields = useFieldArray({ control, name: "prizes" });
+  const itemFields = useFieldArray({ control, name: "prize_items" });
   const sponsorFields = useFieldArray({ control, name: "sponsors" });
 
   const update = useMutation({
@@ -150,7 +145,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
 
   // 既存値の読み戻し（拡張項目は rules JSON に入っている）
   useEffect(() => {
-    if (!t) return;
+    // 欄は権限が分かってから描くので、読み戻しもその後に行う（描く前に入れると欄に値が入らない）
+    if (!t || !perms.loaded) return;
     const r = (t.rules ?? {}) as Record<string, any>;
     const gs = (r.game_settings ?? {}) as Record<string, any>;
     const stream = (r.stream ?? {}) as Record<string, any>;
@@ -158,6 +154,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
     const contact = (r.contact ?? {}) as Record<string, any>;
     const analytics = (r.analytics ?? {}) as Record<string, any>;
     const age = (t.age_restriction ?? {}) as Record<string, any>;
+    const rank = (t.rank_restriction ?? {}) as Record<string, any>;
 
     reset({
       name: t.name,
@@ -182,6 +179,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       approval_mode: t.approval_mode ?? "manual",
       min_age: age.min_age ?? "",
       max_age: age.max_age ?? "",
+      min_rank: rank.min_rank ?? "",
+      max_rank: rank.max_rank ?? "",
       format: t.format ?? "single_elimination",
       bo_format: r.bo_format ?? "BO3",
       bo_overrides: (r.bo_overrides as Record<string, string>) ?? {},
@@ -193,16 +192,11 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       prize_pool: (t.prize_pool as number | null) ?? "",
       prize_currency: t.prize_currency ?? "JPY",
       prizes: Array.isArray(r.prizes) ? r.prizes : [],
+      prize_items: Array.isArray(r.prize_items) ? r.prize_items : [],
       is_streamed: stream.is_streamed ?? false,
       twitch_url: orEmpty(stream.twitch_url),
       youtube_url: orEmpty(stream.youtube_url),
       discord_invite_url: orEmpty(discord.invite_url),
-      // Webhookは読み戻さない（APIが返さない）。空欄のまま保存すれば維持される
-      discord_webhook_url: "",
-      notify_entry: discord.notify_entry ?? true,
-      notify_checkin: discord.notify_checkin ?? true,
-      notify_match_start: discord.notify_match_start ?? true,
-      notify_match_end: discord.notify_match_end ?? true,
       sponsors: Array.isArray(r.sponsors) ? r.sponsors : [],
       contact_email: orEmpty(contact.email),
       contact_discord: orEmpty(contact.discord),
@@ -217,9 +211,20 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         ...(r.bracket_theme ?? {}),
       },
     });
-  }, [t, reset]);
+  }, [t, reset, perms.loaded]);
+
+  // ブラケットのタブの「デザインを変更」から来たときは、読み込みの後にデザインの欄まで送る
+  useEffect(() => {
+    if (t && perms.loaded && window.location.hash === "#bracket-design") {
+      document.getElementById("bracket-design")?.scrollIntoView({ block: "start" });
+    }
+  }, [t, perms.loaded]);
 
   const onSubmit = handleSubmit((v) => {
+    if (!full) {
+      update.mutate({ rules: { bracket_theme: themeForSave(v.bracket_theme) } });
+      return;
+    }
     const num = (x: number | string) => (x !== "" && x != null ? Number(x) : undefined);
     update.mutate({
       name: v.name || undefined,
@@ -246,7 +251,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       seeding_type: v.seeding_type,
       prize_pool: num(v.prize_pool),
       prize_currency: v.prize_currency,
-      discord_webhook_url: v.discord_webhook_url,
       visibility: v.visibility,
       is_public: v.is_public,
       analytics_enabled: v.analytics_enabled,
@@ -255,6 +259,12 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       age_restriction: {
         ...(num(v.min_age) != null ? { min_age: num(v.min_age) } : {}),
         ...(num(v.max_age) != null ? { max_age: num(v.max_age) } : {}),
+      },
+      // rank_type など他の項目は残し、「制限なし」の端は消す（ランクのポイントの表はこの範囲を使う）
+      rank_restriction: {
+        ...((t?.rank_restriction ?? {}) as Record<string, unknown>),
+        min_rank: v.min_rank || undefined,
+        max_rank: v.max_rank || undefined,
       },
       // 作成時と同じ構造で rules を差し替える
       rules: {
@@ -277,7 +287,11 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           overtime_rule: v.overtime_rule,
         },
         prizes: v.prizes.map((p) => ({ ...p, amount: Number(p.amount) || 0 })),
-        sponsors: v.sponsors,
+        // 内容の無い景品と名前の無いスポンサーは送らない（どちらも任意）
+        prize_items: v.prize_items
+          .map((p) => ({ target: p.target.trim(), content: p.content.trim() }))
+          .filter((p) => p.content),
+        sponsors: v.sponsors.filter((s) => s.name.trim()),
         stream: {
           is_streamed: v.is_streamed,
           twitch_url: v.twitch_url,
@@ -285,11 +299,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         },
         discord: {
           invite_url: v.discord_invite_url,
-          webhook_url: v.discord_webhook_url,
-          notify_entry: v.notify_entry,
-          notify_checkin: v.notify_checkin,
-          notify_match_start: v.notify_match_start,
-          notify_match_end: v.notify_match_end,
         },
         contact: {
           email: v.contact_email,
@@ -311,14 +320,18 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
   const selectCls = cn(inputCls, "bg-slate-800");
   const dateCls = cn(inputCls, "[color-scheme:dark]");
 
-  if (isLoading) return (
+  if (isLoading || (t && !perms.loaded)) return (
     <div className="flex h-64 items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
     </div>
   );
   if (!t) return <div className="p-8 text-center text-slate-400">大会が見つかりません</div>;
+  if (perms.loaded && !full && !perms.can("bracket")) {
+    return <div className="p-8 text-center text-slate-400">この大会を編集する権限がありません</div>;
+  }
 
   const gameMaps = (SUPPORTED_GAMES as Record<string, { maps?: readonly string[]; servers?: readonly string[] }>)[t.game];
+  const gameRanks = [...((SUPPORTED_GAMES as Record<string, { ranks?: readonly string[] }>)[t.game]?.ranks ?? [])];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -326,7 +339,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
       <nav className="mb-4 flex items-center gap-2 text-sm text-slate-400">
         <Link href={`/organizer/tournaments/${id}`} className="hover:text-white transition-colors">{t.name}</Link>
         <ChevronRight className="h-3.5 w-3.5" />
-        <span className="text-white">大会情報を編集</span>
+        <span className="text-white">{full ? "大会情報を編集" : "トーナメント表のデザインを編集"}</span>
       </nav>
 
       <form onSubmit={onSubmit} className="space-y-5">
@@ -337,6 +350,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           </div>
         )}
 
+        {full && (<>
         {/* 基本情報 */}
         <Section title="基本情報">
           <Field label="大会名">
@@ -386,8 +400,11 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           </Field>
         </Section>
 
+        </>)}
+
         {/* トーナメント表のデザイン */}
-        <Section title="トーナメント表のデザイン">
+        {perms.can("bracket") && (
+        <Section id="bracket-design" title="トーナメント表のデザイン">
           <p className="text-xs text-slate-500">
             サイトのトーナメント表と PNG 出力に使います。空欄・既定の色のままなら今までの見た目です。
           </p>
@@ -425,7 +442,9 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
             色を既定に戻す
           </button>
         </Section>
+        )}
 
+        {full && (<>
         {/* スケジュール */}
         <Section title="スケジュール">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -448,7 +467,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         <Section title="参加条件">
           <div className="grid grid-cols-2 gap-4">
             <Field label="最大チーム数">
-              <input type="number" min={2} max={256} {...register("max_teams")} className={inputCls} />
+              <input type="number" min={2} max={64} {...register("max_teams")} className={inputCls} />
             </Field>
             <Field label="最小チーム数">
               <input type="number" min={2} {...register("min_teams")} className={inputCls} />
@@ -459,6 +478,14 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
             <Field label="最高年齢">
               <input type="number" min={0} {...register("max_age")} className={inputCls} placeholder="制限なし" />
             </Field>
+            {(["min_rank", "max_rank"] as const).map((name) => (
+              <Field key={name} label={name === "min_rank" ? "最低ランク" : "最高ランク"}>
+                <select {...register(name)} className={selectCls}>
+                  <option value="">制限なし</option>
+                  {gameRanks.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </Field>
+            ))}
           </div>
           <Check {...register("require_team_membership")} label="チーム所属を必須にする" />
           <Check {...register("require_check_in")} label="チェックインを必須にする" />
@@ -558,7 +585,8 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
         <Section title="賞金">
           <div className="grid grid-cols-2 gap-4">
             <Field label="賞金総額">
-              <input type="number" min={0} {...register("prize_pool")} className={inputCls} placeholder="0" />
+              <input type="number" min={0} {...register("prize_pool")}
+                className={cn(inputCls, "text-lg font-bold tabular-nums")} placeholder="0" />
             </Field>
             <Field label="通貨">
               <select {...register("prize_currency")} className={selectCls}>
@@ -573,7 +601,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
                 <input type="number" min={1} {...register(`prizes.${i}.rank_position`)}
                   className={cn(inputCls, "w-20")} placeholder="順位" />
                 <input type="number" min={0} {...register(`prizes.${i}.amount`)}
-                  className={cn(inputCls, "flex-1")} placeholder="金額" />
+                  className={cn(inputCls, "flex-1 text-lg font-bold tabular-nums")} placeholder="金額" />
                 <select {...register(`prizes.${i}.currency`)} className={cn(selectCls, "w-24")}>
                   <option value="JPY">JPY</option>
                   <option value="USD">USD</option>
@@ -590,6 +618,26 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
               <Plus className="h-3.5 w-3.5" /> 賞金の順位を追加
             </button>
           </div>
+          <Field label="景品・副賞（任意）">
+            <div className="space-y-2">
+              {itemFields.fields.map((f, i) => (
+                <div key={f.id} className="flex items-center gap-2">
+                  <input {...register(`prize_items.${i}.target`)} maxLength={50} aria-label="対象"
+                    className={cn(inputCls, "w-36")} placeholder="例: 優勝 / MVP" />
+                  <input {...register(`prize_items.${i}.content`)} maxLength={200} aria-label="内容"
+                    className={cn(inputCls, "flex-1")} placeholder="例: ゲーミングマウス（人数分）" />
+                  <button type="button" onClick={() => itemFields.remove(i)} aria-label="削除"
+                    className="rounded-lg p-2 text-slate-500 hover:text-red-400 transition-colors">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={() => itemFields.append({ target: "", content: "" })}
+                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400 hover:text-white transition-colors">
+                <Gift className="h-3.5 w-3.5" /> 景品を追加
+              </button>
+            </div>
+          </Field>
         </Section>
 
         {/* 配信 */}
@@ -610,30 +658,6 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           <Field label="招待URL">
             <input {...register("discord_invite_url")} className={inputCls} placeholder="https://discord.gg/..." />
           </Field>
-          <Field label="Webhook URL（通知送信先）">
-            {/* Webhookは秘密情報のためAPIから返さない。設定済みかどうかだけ表示し、
-                変更したいときだけ新しい値を入力してもらう */}
-            <input
-              {...register("discord_webhook_url")}
-              className={inputCls}
-              placeholder={
-                t?.discord_webhook_configured
-                  ? "設定済み（変更する場合のみ入力）"
-                  : "https://discord.com/api/webhooks/..."
-              }
-            />
-            {t?.discord_webhook_configured && (
-              <p className="mt-1 text-[11px] text-slate-500">
-                空欄のまま保存すると現在の設定が維持されます
-              </p>
-            )}
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Check {...register("notify_entry")} label="エントリー通知" />
-            <Check {...register("notify_checkin")} label="チェックイン通知" />
-            <Check {...register("notify_match_start")} label="試合開始通知" />
-            <Check {...register("notify_match_end")} label="試合終了通知" />
-          </div>
         </Section>
 
         {/* スポンサー */}
@@ -684,6 +708,7 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
           <Check {...register("player_stats_enabled")} label="プレイヤースタッツを記録する" />
           <Check {...register("ranking_enabled")} label="ランキングに反映する" />
         </Section>
+        </>)}
 
         <div className="flex gap-3">
           <button
@@ -705,9 +730,9 @@ export default function TournamentEditPage({ params }: { params: Promise<{ id: s
 }
 
 // ── UI ヘルパー ───────────────────────────────────────────────────────────────
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
+    <div id={id} className="scroll-mt-24 rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
       <h2 className="text-sm font-bold text-white">{title}</h2>
       {children}
     </div>

@@ -17,7 +17,7 @@ from app.models.notification_preference import NotificationPreference
 
 # カテゴリは Notification Matrix 由来（Matrix が源）。チャネルは ChannelRegistry と一致。
 CATEGORIES: tuple[str, ...] = ("tournament", "team", "scout", "match")
-CHANNELS: tuple[str, ...] = ("browser", "email", "discord")
+CHANNELS: tuple[str, ...] = ("browser", "email")
 
 # デフォルト: 明示設定が無いものは ON（後方互換）。email も既定 ON だが Provider が未設定なら no-op。
 _DEFAULT = True

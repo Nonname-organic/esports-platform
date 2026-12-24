@@ -3,38 +3,18 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  LayoutDashboard, BarChart3, Plus, Shield, Users, Trophy, Search, Settings,
-  LogIn, ChevronsLeft, ChevronsRight,
-} from "lucide-react";
+import { Shield, LogIn, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
+import { ACCOUNT_NAV, ORGANIZER_NAV, PUBLIC_NAV } from "@/components/nav-items";
+import { useMyStaffAssignments } from "@/features/tournament-staff/api/staff-api";
 import { cn } from "@/lib/utils";
-
-// 誰でも見える
-const PUBLIC_NAV = [
-  { href: "/tournaments", label: "大会一覧", icon: Trophy },
-  { href: "/scout", label: "スカウト", icon: Search },
-  { href: "/analytics", label: "統計分析", icon: BarChart3 },
-];
-
-// ログインユーザー向け
-const ACCOUNT_NAV = [
-  { href: "/teams", label: "マイチーム", icon: Shield },
-  { href: "/teams/create", label: "チームを作成", icon: Plus },
-  { href: "/players/create", label: "プレイヤー", icon: Users },
-  { href: "/settings", label: "設定", icon: Settings },
-];
-
-// 大会開催者・Admin向け
-const ORGANIZER_NAV = [
-  { href: "/dashboard", label: "ダッシュボード", icon: LayoutDashboard },
-  { href: "/organizer/tournaments/create", label: "大会を作成", icon: Plus },
-];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isAuthenticated, user, _hasHydrated } = useAuthStore();
   const [collapsed, setCollapsed] = useState(false);
+  const canOrganize = isAuthenticated && (user?.role === "organizer" || user?.role === "admin");
+  const { data: staffAssignments } = useMyStaffAssignments(_hasHydrated && isAuthenticated && !!user && !canOrganize);
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("sidebar-collapsed") === "1"); } catch { /* ignore */ }
@@ -56,6 +36,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   const authed = isAuthenticated && !!user;
   const isOrganizer = authed && (user!.role === "organizer" || user!.role === "admin");
+  const isStaff = authed && !isOrganizer && (staffAssignments?.length ?? 0) > 0;
   const isAdmin = authed && user!.role === "admin";
 
   const renderLink = ({ href, label, icon: Icon }: { href: string; label: string; icon: React.ElementType }) => (
@@ -143,13 +124,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </div>
           )}
 
-          {/* 大会開催者・Admin向け */}
-          {isOrganizer && (
+          {/* 大会開催者・Admin向け（大会スタッフにはダッシュボードだけ） */}
+          {(isOrganizer || isStaff) && (
             <div className="mt-4 space-y-1 border-t border-white/10 pt-4">
               {!collapsed && (
-                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600">主催者</p>
+                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+                  {isOrganizer ? "主催者" : "大会スタッフ"}
+                </p>
               )}
-              {ORGANIZER_NAV.map(renderLink)}
+              {(isOrganizer ? ORGANIZER_NAV : ORGANIZER_NAV.slice(0, 1)).map(renderLink)}
             </div>
           )}
 

@@ -8,8 +8,11 @@ import { formatDateShort } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useMyTeams } from "@/features/teams/hooks/use-teams";
 import { useMyRegistration, useRegisterTeam, useWithdrawRegistration } from "@/features/tournaments/hooks/use-tournaments";
-import type { RegistrationState } from "@/features/tournaments/api/tournament-api";
+import type { MyRegistration, RegistrationState } from "@/features/tournaments/api/tournament-api";
 import type { TournamentDetail } from "@/types/tournament";
+import { answersPayload, answerText, type Answers, type Question } from "@/features/participants/api/participants-api";
+import { AnswerFields, participantQuestions } from "@/features/participants/components/answer-fields";
+import { useEntryForm, useUpdateTeamAnswers } from "@/features/participants/hooks/use-participants";
 import { RosterPanel } from "./roster-panel";
 
 const CARD = "rounded-xl border border-white/10 bg-slate-900 p-5";
@@ -73,10 +76,20 @@ export function EntryPanel({ tournament }: EntryPanelProps) {
   const [teamId, setTeamId] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // 034: チーム名の読み方（チームに保存される）とチームへの質問の回答
+  const { data: form } = useEntryForm(tournamentId, authed);
+  const teamQs = participantQuestions(form?.questions, "team");
+  const [reading, setReading] = useState("");
+  const [answers, setAnswers] = useState<Answers>({});
 
   // チーム一覧が届いたら先頭を初期選択にしておく（1チームなら選ぶ手間が消える）
   useEffect(() => {
     if (!teamId && teams && teams.length > 0) setTeamId(String(teams[0].id));
+  }, [teams, teamId]);
+
+  // 選んだチームの読み方を入れておく（保存済みなら入れ直さなくてよい）
+  useEffect(() => {
+    setReading(teams?.find((t) => String(t.id) === teamId)?.name_reading ?? "");
   }, [teams, teamId]);
 
   const isOpen = tournament.status === "registration_open";
@@ -113,6 +126,7 @@ export function EntryPanel({ tournament }: EntryPanelProps) {
           </p>
         )}
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{view.note}</p>
+        <TeamAnswers tournamentId={tournamentId} registration={registration} questions={teamQs} />
         {/* 辞退できるか（申請の状態・大会の段階・オーナーかキャプテンか）はサーバーが判定する */}
         {registration.can_withdraw && (
           <button
@@ -205,8 +219,12 @@ export function EntryPanel({ tournament }: EntryPanelProps) {
     if (!teamId) return;
     setError(null);
     try {
-      await register.mutateAsync({ teamId, notes: notes.trim() || undefined });
+      await register.mutateAsync({
+        teamId, notes: notes.trim() || undefined,
+        answers: answersPayload(teamQs, answers), teamNameReading: reading.trim() || undefined,
+      });
       setNotes("");
+      setAnswers({});
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "エントリーに失敗しました");
     }
@@ -235,6 +253,25 @@ export function EntryPanel({ tournament }: EntryPanelProps) {
         ))}
       </select>
 
+      <label htmlFor="entry-team-reading" className="mt-3 block text-xs font-medium text-slate-400">
+        チーム名の読み方{form?.require_reading ? <span className="text-red-400"> *</span> : "（任意）"}
+      </label>
+      <input
+        id="entry-team-reading"
+        value={reading}
+        onChange={(e) => setReading(e.target.value)}
+        maxLength={100}
+        placeholder="例: あくせりあ"
+        className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500"
+      />
+      <p className="mt-0.5 text-[11px] text-slate-500">実況が読み上げます。チームに保存され、公開されます</p>
+
+      {teamQs.length > 0 && (
+        <div className="mt-3">
+          <AnswerFields questions={teamQs} value={answers} onChange={setAnswers} idPrefix="entry" />
+        </div>
+      )}
+
       <label className="mt-3 block text-xs font-medium text-slate-400">
         主催者への連絡事項（任意）
       </label>
@@ -255,6 +292,67 @@ export function EntryPanel({ tournament }: EntryPanelProps) {
         エントリーする
       </button>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+/** 申請の後: チームへの質問の回答と未回答。名簿の固定まで代表が直せる（サーバーが判定する）。 */
+function TeamAnswers({ tournamentId, registration, questions }: {
+  tournamentId: string; registration: MyRegistration; questions: Question[];
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Answers>({});
+  const save = useUpdateTeamAnswers(tournamentId);
+  if (questions.length === 0 || !registration.registration_id) return null;
+  const answers = (registration.answers ?? {}) as Answers;
+  const missing = registration.missing ?? [];
+
+  const submit = async () => {
+    await save.mutateAsync({ registrationId: registration.registration_id!, answers: answersPayload(questions, draft) });
+    setEditing(false);
+  };
+
+  return (
+    <div className="mt-3 rounded-lg border border-white/8 bg-white/[0.02] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-300">参加の質問への回答</p>
+        {registration.can_edit_answers && !editing && (
+          <button type="button" onClick={() => { setDraft(answers); setEditing(true); }}
+            className="text-xs text-brand-400 hover:underline">
+            {missing.length > 0 ? "回答する" : "回答を直す"}
+          </button>
+        )}
+      </div>
+      {missing.length > 0 && <p className="mt-1 text-xs text-yellow-400">未回答: {missing.join("、")}</p>}
+      {editing ? (
+        <div className="mt-2">
+          <AnswerFields questions={questions} value={draft} onChange={setDraft} idPrefix={`team-${registration.registration_id}`} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={submit} disabled={save.isPending}
+              className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
+              {save.isPending ? "保存中..." : "保存"}
+            </button>
+            <button type="button" onClick={() => setEditing(false)}
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white">
+              やめる
+            </button>
+          </div>
+          {save.isError && (
+            <p role="alert" className="mt-2 text-xs text-red-400">
+              {save.error instanceof Error ? save.error.message : "保存に失敗しました"}
+            </p>
+          )}
+        </div>
+      ) : (
+        <dl className="mt-1 space-y-0.5 text-xs">
+          {questions.map((q) => (
+            <div key={q.id} className="flex gap-2">
+              <dt className="shrink-0 text-slate-500">{q.label}</dt>
+              <dd className="break-all text-white">{answerText(q, q.id ? answers[q.id] : undefined) || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

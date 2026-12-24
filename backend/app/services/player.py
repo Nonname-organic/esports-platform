@@ -54,6 +54,7 @@ class PlayerService:
             id=player.id,
             user_id=player.user_id,
             in_game_name=player.in_game_name,
+            name_reading=player.name_reading,
             riot_id=player.riot_id,
             riot_gamename=player.riot_gamename,
             riot_tagline=player.riot_tagline,
@@ -134,6 +135,7 @@ class PlayerService:
             region=data.region,
             bio=data.bio,
             real_name=data.real_name,
+            name_reading=(data.name_reading or "").strip() or None,
             nationality=data.nationality,
             twitter_handle=data.twitter_handle,
             twitch_handle=data.twitch_handle,
@@ -154,6 +156,8 @@ class PlayerService:
             raise ForbiddenError("他のプレイヤーのプロフィールは編集できません")
 
         updates = data.model_dump(exclude_none=True)
+        if "name_reading" in updates:  # 空文字は消す（repo.update は None を飛ばすので直接入れる）
+            player.name_reading = updates.pop("name_reading").strip() or None
 
         if "riot_id" in updates:
             riot_input = RiotIdInput(riot_id=updates.pop("riot_id"))

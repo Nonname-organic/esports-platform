@@ -9,6 +9,12 @@ from app.models.base import Base
 ModelT = TypeVar("ModelT", bound=Base)
 
 
+def like_contains(q: str) -> str:
+    """ILIKE で「q を含む」を探すパターン。q の中のワイルドカード（% _ \\）は文字として扱う。"""
+    esc = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{esc}%"
+
+
 class BaseRepository(Generic[ModelT]):
     """汎用CRUDリポジトリ。全リポジトリの基底クラス。"""
 

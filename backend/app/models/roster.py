@@ -62,6 +62,8 @@ class TournamentRosterEntry(UUIDMixin, Base):
     removed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     removed_by_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), _fk("users.id", "SET NULL"))
     reason: Mapped[Optional[str]] = mapped_column(Text)
+    # 034: 選手への質問の回答（キーは質問の ID）
+    answers: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
 
 
 class MatchLineupEntry(UUIDMixin, Base):

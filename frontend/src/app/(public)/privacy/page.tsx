@@ -76,6 +76,7 @@ const SECTIONS: { heading: string; body: string[]; list?: string[] }[] = [
     body: [
       "本サービスは AXELIA Community が運営しています。",
       "個人情報の取り扱いに関するご連絡は、AXELIA Community（Discord）、またはメール info@axelia-esports.jp までお願いします。",
+      "お問い合わせフォームで送られたメールアドレス・件名・内容は、回答と対応のためにだけ使い、運営のメールと管理画面に保存します。",
     ],
   },
 ];
@@ -84,7 +85,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-2xl font-black text-white">プライバシーポリシー</h1>
-      <p className="mt-2 text-xs text-slate-500">最終更新日: 2026年8月28日</p>
+      <p className="mt-2 text-xs text-slate-500">最終更新日: 2026年12月22日</p>
 
       <div className="mt-8 space-y-8">
         {SECTIONS.map(({ heading, body, list }) => (

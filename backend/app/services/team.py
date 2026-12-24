@@ -11,7 +11,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.redis import RedisCache
-from app.models.enums import MemberRole
+from app.models.enums import MemberRole, UserRole
 from app.models.player import Player
 from app.models.team import Team, TeamMember
 from app.models.user import User
@@ -69,9 +69,10 @@ class TeamService:
         return await self._repo.list_my_teams(user_id)
 
     async def get_audit(self, team_id: uuid.UUID, current_user: User, *, limit: int = 50, offset: int = 0) -> list[dict]:
-        """チーム監査ログ（owner/captain/Admin のみ / ADR-0012）。"""
-        team = await self.get_team(team_id)
-        await self._require_owner_or_captain(team, current_user)
+        """チーム監査ログ。見られるのは管理者と主催者だけ（チームのオーナー・メンバーには見せない）。"""
+        await self.get_team(team_id)
+        if current_user.role not in (UserRole.ADMIN, UserRole.ORGANIZER):
+            raise ForbiddenError("ログを見られるのは管理者と主催者だけです")
         from app.services.audit_service import AuditService
         return await AuditService(self._db).list(
             entity_type="team", entity_id=team_id, limit=limit, offset=offset,
@@ -93,6 +94,7 @@ class TeamService:
             owner_id=owner.id,
             name=data.name,
             tag=data.tag.upper(),
+            name_reading=(data.name_reading or "").strip() or None,
             game=data.game,
             description=data.description,
             country=data.country,
@@ -129,12 +131,20 @@ class TeamService:
                 raise AlreadyExistsError("このチーム名は既に使用されています")
         if "tag" in updates:
             updates["tag"] = updates["tag"].upper()
+        updates_reading = {}
+        if "name_reading" in updates:  # 空文字は消す（repo.update は None を飛ばすので直接入れる）
+            reading = updates.pop("name_reading").strip() or None
+            if reading != team.name_reading:
+                updates_reading["name_reading"] = (team.name_reading, reading)
+                team.name_reading = reading
 
         before = {k: getattr(team, k, None) for k in updates if isinstance(getattr(team, k, None), (str, int, float, bool, type(None)))}
         team = await self._repo.update(team, **updates)
         after = {k: getattr(team, k, None) for k in before}
+        for k, (old, new) in updates_reading.items():
+            before[k], after[k] = old, new
         await self._emit(Ev.TEAM_UPDATED, team.id, before=before, after=after,
-                         metadata={"fields": list(updates.keys())})
+                         metadata={"fields": list(updates.keys()) + list(updates_reading)})
         return team
 
     async def delete_team(self, team_id: uuid.UUID, current_user: User) -> None:

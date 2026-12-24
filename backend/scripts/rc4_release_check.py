@@ -6,7 +6,7 @@ API のコンテナの中で実行する:
     python scripts/rc4_release_check.py --since 2026-11-11T10:00:00Z
 
 止める条件（1 件でもあれば失敗。切り戻しの手順へ進む）:
-  - DB の版が 032 でない
+  - DB の版が EXPECTED_REVISION（このコードの最新の版）でない
   - --since の後に開始された、名簿の無い旧方式（legacy）の大会の試合（旧コードが動いていた間に始まったもの）
   - 進行中の legacy の大会の試合・開催中の legacy の大会
   - --since の後に作られた legacy の大会（トリガーが効いていない）
@@ -25,7 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # コンテナで�
 
 from sqlalchemy import text  # noqa: E402
 
-EXPECTED_REVISION = "032"
+# マイグレーションを足したら、ここも上げる（上げ忘れると tests/test_rc4_release_check.py が落ちる。
+# 上げないまま反映すると、Deploy の最後のこの確認が失敗する）
+EXPECTED_REVISION = "034"
 
 # (名前, SQL, 止める条件か)
 CHECKS = (

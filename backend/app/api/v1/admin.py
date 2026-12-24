@@ -9,14 +9,15 @@ from app.events import Ev, EventEnvelope, EventService
 from app.models.enums import UserRole
 from app.schemas.common import Response
 from app.services.audit_service import AuditService
-from sqlalchemy import or_, select, func, text
+from sqlalchemy import join, literal_column, or_, select, func, text, update
+from sqlalchemy.orm import aliased
 from app.models.user import User
-from app.models.tournament import Tournament, TournamentRegistration
+from app.models.tournament import Notification, Tournament, TournamentRegistration
 from app.models.match import Match
 from app.models.team import Team
 from app.models.player import Player
 from app.models.domain_event import DomainEvent
-from app.models.enums import MatchStatus, RegistrationStatus
+from app.models.enums import MatchStatus, RegistrationStatus, TournamentStatus
 import datetime
 from typing import Any, Optional
 
@@ -33,7 +34,7 @@ async def get_audit_log(
 ):
     """全体監査ログ（Admin限定 / ADR-0012）。"""
     items = await AuditService(db).list(
-        entity_type=entity_type, action=action, limit=limit, offset=offset,
+        entity_type=entity_type, action=action, limit=limit, offset=offset, include_ip=True,
     )
     return Response(data=items, meta=None)
 
@@ -110,7 +111,6 @@ async def get_dashboard(db: DBSession, current_user: AdminUser):
     いった作った数字を返していた。運営が判断に使う画面なので実データで出す。
     算出元が無いものは 0 や空のまま返し、それらしい値を作らない。
     """
-    from app.models.tournament import TournamentStatus
 
     now = datetime.datetime.now(datetime.timezone.utc)
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -216,8 +216,7 @@ async def get_dashboard(db: DBSession, current_user: AdminUser):
                 "cancelled_rate": round(cancelled / total_tournaments, 4)
                 if total_tournaments else 0.0,
             },
-            # 月次推移と活動履歴は集計の置き場がまだ無い。埋めずに空で返す
-            "monthly_trends": [],
+            "monthly_trends": await _monthly_trends(db, now),
             "growth_metrics": [
                 {"label": "ユーザー", "current": total_users,
                  "previous": users_prev, "growth_rate": growth(total_users, users_prev),
@@ -231,22 +230,156 @@ async def get_dashboard(db: DBSession, current_user: AdminUser):
                  "growth_rate": growth(total_matches, matches_prev),
                  "unit": "試合"},
             ],
-            "recent_activities": [],
-            "notifications": [],
+            "recent_activities": await _recent_activities(db),
+            "notifications": [],  # 通知パネルは /admin/notifications から読む
         }
     }
 
 
+_JST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+async def _monthly_trends(db, now: datetime.datetime, months: int = 6) -> list[dict]:
+    """直近 months か月（日本時間の月）の推移。古い月から並べる。
+
+    大会数と参加率は、その月に開催した大会（下書き・中止を除き、開始日時で数える）。試合数はその月に
+    終わった試合、稼働ユーザーは MAU と同じく domain_events の操作した人、新規チームは作成日で数える。
+    """
+    local = now.astimezone(_JST)
+    y, m = local.year, local.month
+    starts: list[datetime.datetime] = []
+    for _ in range(months):
+        starts.append(datetime.datetime(y, m, 1))
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    starts.reverse()
+    since = starts[0].replace(tzinfo=_JST)
+
+    async def per_month(value, col, *conds, frm=None) -> dict:
+        # 定数をバインドにすると SELECT と GROUP BY が別の式に見えるため、リテラルで書く
+        month = func.date_trunc(literal_column("'month'"), func.timezone(literal_column("'Asia/Tokyo'"), col))
+        stmt = select(month, value)
+        if frm is not None:
+            stmt = stmt.select_from(frm)
+        rows = (await db.execute(stmt.where(col >= since, *conds).group_by(month))).all()
+        return {k: v or 0 for k, v in rows}
+
+    held = (Tournament.status.notin_([TournamentStatus.DRAFT, TournamentStatus.CANCELLED]),)
+    tournaments = await per_month(func.count(Tournament.id), Tournament.start_at, *held)
+    matches = await per_month(func.count(Match.id), Match.ended_at, Match.status == MatchStatus.COMPLETED)
+    active = await per_month(func.count(func.distinct(DomainEvent.actor_id)), DomainEvent.created_at,
+                             DomainEvent.actor_id.isnot(None))
+    new_teams = await per_month(func.count(Team.id), Team.created_at)
+    capacity = await per_month(func.sum(Tournament.max_teams), Tournament.start_at, *held, Tournament.max_teams > 0)
+    filled = await per_month(
+        func.count(TournamentRegistration.id), Tournament.start_at, *held, Tournament.max_teams > 0,
+        TournamentRegistration.status == RegistrationStatus.APPROVED,
+        frm=join(TournamentRegistration, Tournament, Tournament.id == TournamentRegistration.tournament_id),
+    )
+    return [{
+        "month": f"{s.year}/{s.month:02d}",
+        "tournaments": int(tournaments.get(s, 0)),
+        "matches": int(matches.get(s, 0)),
+        "active_users": int(active.get(s, 0)),
+        "new_teams": int(new_teams.get(s, 0)),
+        "participation_rate": round(filled.get(s, 0) / capacity[s] * 100, 1) if capacity.get(s) else 0.0,
+    } for s in starts]
+
+
+async def _recent_activities(db, limit: int = 15) -> list[dict]:
+    """最近の動き。大会・参加申請・試合・ユーザーの表から新しい順に取り、時刻順にまとめて limit 件。"""
+    found: list[tuple[datetime.datetime, dict]] = []
+
+    def add(kind: str, at, title: str, description: str, entity_type: str, entity_id, **names) -> None:
+        if at is None:
+            return
+        found.append((at, {
+            "id": f"{kind}:{entity_id}:{at.isoformat()}", "type": kind, "title": title, "description": description,
+            "user_name": names.get("user_name"), "team_name": names.get("team_name"),
+            "tournament_name": names.get("tournament_name"),
+            "entity_id": str(entity_id), "entity_type": entity_type, "created_at": at.isoformat(),
+        }))
+
+    for tid, name, at, organizer in (await db.execute(
+        select(Tournament.id, Tournament.name, Tournament.created_at, User.username)
+        .join(User, User.id == Tournament.organizer_id)
+        .order_by(Tournament.created_at.desc()).limit(limit)
+    )).all():
+        add("tournament_created", at, name, f"{organizer} が作成", "tournament", tid,
+            user_name=organizer, tournament_name=name)
+
+    for tid, etype, at, name in (await db.execute(
+        select(DomainEvent.entity_id, DomainEvent.type, DomainEvent.created_at, Tournament.name)
+        .join(Tournament, Tournament.id == DomainEvent.entity_id)
+        .where(or_(DomainEvent.type == Ev.TOURNAMENT_COMPLETED,
+                   (DomainEvent.type == Ev.TOURNAMENT_STATUS_CHANGED)
+                   & (DomainEvent.after["status"].astext == TournamentStatus.CANCELLED.value)))
+        .order_by(DomainEvent.created_at.desc()).limit(limit)
+    )).all():
+        if etype == Ev.TOURNAMENT_COMPLETED:
+            add("tournament_completed", at, name, "大会が終わりました", "tournament", tid, tournament_name=name)
+        else:
+            add("tournament_cancelled", at, name, "大会が中止になりました", "tournament", tid, tournament_name=name)
+
+    for at, team, tour, tid in (await db.execute(
+        select(TournamentRegistration.registered_at, Team.name, Tournament.name, Tournament.id)
+        .join(Team, Team.id == TournamentRegistration.team_id)
+        .join(Tournament, Tournament.id == TournamentRegistration.tournament_id)
+        .order_by(TournamentRegistration.registered_at.desc()).limit(limit)
+    )).all():
+        add("team_registered", at, team, f"{tour} に参加を申し込み", "tournament", tid,
+            team_name=team, tournament_name=tour)
+
+    t1, t2, winner = aliased(Team), aliased(Team), aliased(Team)
+    for mid, at, a, b, w, tour in (await db.execute(
+        select(Match.id, Match.ended_at, t1.name, t2.name, winner.name, Tournament.name)
+        .join(Tournament, Tournament.id == Match.tournament_id)
+        .outerjoin(t1, t1.id == Match.team1_id).outerjoin(t2, t2.id == Match.team2_id)
+        .outerjoin(winner, winner.id == Match.winner_id)
+        .where(Match.status == MatchStatus.COMPLETED, Match.ended_at.isnot(None))
+        .order_by(Match.ended_at.desc()).limit(limit)
+    )).all():
+        add("match_completed", at, f"{a or '未定'} vs {b or '未定'}", f"{tour}・{w} の勝ち" if w else tour,
+            "match", mid, tournament_name=tour)
+
+    for uid, uname, at in (await db.execute(
+        select(User.id, User.username, User.created_at).order_by(User.created_at.desc()).limit(limit)
+    )).all():
+        add("user_joined", at, uname, "ユーザー登録", "user", uid, user_name=uname)
+
+    found.sort(key=lambda x: x[0], reverse=True)
+    return [item for _, item in found[:limit]]
+
+
+# ── 通知（今はお問い合わせだけ。宛先のユーザーを持たない通知を管理者宛てとして扱う） ─────────
+_ADMIN_INBOX = Notification.user_id.is_(None)
+
+
+def _admin_notification(n: Notification) -> dict:
+    extra = n.extra_data or {}
+    lines = [f"送信者: {extra.get('email') or '—'}", "", n.body]
+    if not extra.get("mail_sent"):
+        lines += ["", "※ この問い合わせはメールでは届いていません（メール送信の設定を確認してください）"]
+    return {
+        "id": str(n.id), "type": "info", "title": f"お問い合わせ: {n.title}", "message": "\n".join(lines),
+        "is_read": n.is_read, "action_url": None, "created_at": n.created_at.isoformat(),
+    }
+
+
 @router.get("/notifications")
-async def get_notifications(current_user: AdminUser):
-    return {"data": []}
+async def get_notifications(db: DBSession, current_user: AdminUser):
+    rows = (await db.execute(
+        select(Notification).where(_ADMIN_INBOX).order_by(Notification.created_at.desc()).limit(50)
+    )).scalars().all()
+    return {"data": [_admin_notification(n) for n in rows]}
 
 
 @router.patch("/notifications/{notification_id}/read")
-async def mark_notification_read(notification_id: str, current_user: AdminUser):
+async def mark_notification_read(notification_id: uuid.UUID, db: DBSession, current_user: AdminUser):
+    await db.execute(update(Notification).where(_ADMIN_INBOX, Notification.id == notification_id).values(is_read=True))
     return {"data": None}
 
 
 @router.patch("/notifications/read-all")
-async def mark_all_read(current_user: AdminUser):
+async def mark_all_read(db: DBSession, current_user: AdminUser):
+    await db.execute(update(Notification).where(_ADMIN_INBOX, Notification.is_read.is_(False)).values(is_read=True))
     return {"data": None}

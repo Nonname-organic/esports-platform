@@ -1,6 +1,7 @@
 import { Calendar, Users, Shield, Info, FileText } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import type { TournamentDetail } from "@/types/tournament";
+import { TIER_OPTIONS } from "@/types/tournament-create";
 import { TournamentImmersion } from "@/components/tournament-live/tournament-immersion";
 import { CheckInButton } from "./check-in-button";
 import { EntryPanel } from "./entry-panel";
@@ -134,6 +135,8 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
           const mapPool: string[] = Array.isArray(gs.map_pool) ? gs.map_pool : [];
           const prizes: Array<{ rank_position?: number; amount?: number; currency?: string }> =
             Array.isArray(r.prizes) ? r.prizes : [];
+          const prizeItems: Array<{ target?: string; content?: string }> =
+            Array.isArray(r.prize_items) ? r.prize_items.filter((p: { content?: string } | null) => p?.content) : [];
           const contact = (r.contact ?? {}) as Record<string, any>;
           const discordInvite: string | undefined =
             (r.discord && typeof r.discord.invite_url === "string" && r.discord.invite_url) || undefined;
@@ -145,10 +148,10 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
             regItems.push({ label: "Ban/Pick", value: BANPICK_LABEL[gs.ban_pick_format] ?? gs.ban_pick_format });
           if (gs.overtime_rule)
             regItems.push({ label: "オーバータイム", value: OVERTIME_LABEL[gs.overtime_rule] ?? gs.overtime_rule });
-          if (r.tier) regItems.push({ label: "ティア", value: String(r.tier) });
+          if (r.tier) regItems.push({ label: "ティア", value: TIER_OPTIONS.find((o) => o.value === r.tier)?.label ?? String(r.tier) });
 
           const hasContent =
-            regItems.length > 0 || mapPool.length > 0 || prizes.length > 0 ||
+            regItems.length > 0 || mapPool.length > 0 || prizes.length > 0 || prizeItems.length > 0 ||
             discordInvite || contact.twitter || contact.discord;
           if (!hasContent) return null;
 
@@ -191,6 +194,20 @@ export function OverviewTab({ tournament }: OverviewTabProps) {
                       <li key={i} className="flex items-center gap-2">
                         <span className="text-yellow-400">{p.rank_position ?? i + 1}位</span>
                         <span className="font-semibold text-white">{formatPrizeAmount(p)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {prizeItems.length > 0 && (
+                <div>
+                  <p className="mb-2 text-sm text-slate-500">景品・副賞</p>
+                  <ul className="space-y-1 text-sm">
+                    {prizeItems.map((p, i) => (
+                      <li key={i} className="flex items-baseline gap-2">
+                        {p.target && <span className="shrink-0 text-yellow-400">{p.target}</span>}
+                        <span className="font-semibold text-white">{p.content}</span>
                       </li>
                     ))}
                   </ul>

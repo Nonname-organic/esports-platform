@@ -4,10 +4,14 @@ import type { ApiResponse } from "@/types/tournament";
 export interface AuditLogItem {
   id: string;
   action: string;
+  action_label?: string; // Japanese name of the action
+  summary?: string | null; // what changed, in Japanese, with players shown by Riot ID
+  entity_label?: string | null; // the team / tournament / match / user the row is about
   actor_id: string | null;
   actor_name: string | null;
+  actor_label?: string | null; // Riot ID when the actor has one, otherwise the username
   actor_type: string;
-  actor_ip: string | null;
+  actor_ip?: string | null; // only the admin-wide feed carries it: an IP is personal data
   entity_type: string;
   entity_id: string;
   before: Record<string, unknown> | null;

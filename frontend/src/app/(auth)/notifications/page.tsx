@@ -228,7 +228,7 @@ function NotificationCard({
                 onClick={(e) => e.stopPropagation()}
                 className="rounded-lg border border-white/15 px-3 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/5"
               >
-                大会ページを開く
+                ページを開く
               </Link>
             )}
           </div>

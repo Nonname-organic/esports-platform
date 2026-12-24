@@ -47,15 +47,6 @@ export function useMyRosterInvitations(enabled = true) {
   });
 }
 
-export function useRespondRoster() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ entryId, action }: { entryId: string; action: "accept" | "decline" | "withdraw" }) =>
-      rosterApi.respond(entryId, action),
-    onSuccess: () => qc.invalidateQueries({ queryKey: rosterKeys.all }),
-  });
-}
-
 export function useLineups(matchId: string, enabled = true) {
   return useQuery({
     queryKey: rosterKeys.lineups(matchId),

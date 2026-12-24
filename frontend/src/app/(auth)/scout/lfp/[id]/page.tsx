@@ -8,6 +8,7 @@ import { useLFP, useDeleteLFP } from "@/features/lfp/hooks/use-lfp";
 import { useAuthStore } from "@/store/auth-store";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 
 
 const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
@@ -58,6 +59,7 @@ export default function LFPDetailPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <BackLink />
       {/* パンくず */}
       <div className="mb-6 flex items-center gap-2 text-sm text-slate-400">
         <Link href="/scout" className="hover:text-white">Scout</Link>

@@ -95,6 +95,7 @@ class PlayerCreate(BaseModel):
     region: Optional[str] = Field(None, max_length=20)
     bio: Optional[str] = Field(None, max_length=1000)
     real_name: Optional[str] = Field(None, max_length=100)
+    name_reading: Optional[str] = Field(None, max_length=100)
     nationality: Optional[str] = Field(None, max_length=50)
     twitter_handle: Optional[str] = Field(None, max_length=100)
     twitch_handle: Optional[str] = Field(None, max_length=100)
@@ -116,6 +117,7 @@ class PlayerUpdate(BaseModel):
     region: Optional[str] = Field(None, max_length=20)
     bio: Optional[str] = Field(None, max_length=1000)
     real_name: Optional[str] = Field(None, max_length=100)
+    name_reading: Optional[str] = Field(None, max_length=100)
     nationality: Optional[str] = Field(None, max_length=50)
     twitter_handle: Optional[str] = Field(None, max_length=100)
     twitch_handle: Optional[str] = Field(None, max_length=100)
@@ -132,6 +134,7 @@ class PlayerSchema(BaseModel):
     id: uuid.UUID
     user_id: Optional[uuid.UUID]
     in_game_name: str
+    name_reading: Optional[str] = None
     riot_id: Optional[str]
     riot_gamename: Optional[str]
     riot_tagline: Optional[str]
@@ -179,6 +182,7 @@ class PlayerPublicSchema(BaseModel):
 
     id: uuid.UUID
     in_game_name: str
+    name_reading: Optional[str] = None
     riot_id: Optional[str]
     riot_gamename: Optional[str]
     riot_tagline: Optional[str]

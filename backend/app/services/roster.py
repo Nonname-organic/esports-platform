@@ -26,6 +26,8 @@ from app.models.roster import (
 from app.models.team import Team, TeamMember
 from app.models.tournament import Tournament, TournamentRegistration
 from app.models.user import User
+from app.services import entry_form as ef
+from app.services import tournament_staff as staff
 from app.services.membership import (
     CONSENTED,
     MembershipService,
@@ -70,8 +72,9 @@ def require_roster_mode(t: Tournament) -> None:
         raise ConflictError("この大会は名簿の無い旧方式（legacy）です。名簿の方式に切り替えてから操作してください")
 
 
-def is_organizer(t: Tournament, user: User) -> bool:
-    return user.role == UserRole.ADMIN or t.organizer_id == user.id
+async def is_organizer(db: AsyncSession, t: Tournament, user: User) -> bool:
+    """主催者・管理者と、「出場登録と交代」を任されたスタッフ（運営として名簿・出場登録・交代を扱う）。"""
+    return await staff.can(db, t, user, "lineups")
 
 
 def closed_tournament_guard(t: Tournament, user: User, reason: str | None) -> bool:
@@ -155,7 +158,7 @@ async def approval_errors(db: AsyncSession, entries: list[MatchLineupEntry],
         if reg_status != RegistrationStatus.APPROVED:
             errors[e.id] = "参加登録が承認されていません"
         elif roster_status != "accepted":
-            errors[e.id] = "本人が名簿への参加を承認していません"
+            errors[e.id] = "大会の名簿に載っていません"
         elif consent not in formal:
             errors[e.id] = "チームへの所属が正式な所属ではありません"
         elif require_active and left_at is not None:
@@ -242,11 +245,11 @@ class RosterService:
         if closed_tournament_guard(t, user, reason):
             return "admin"
         if t.roster_locked_at is None:
-            if is_organizer(t, user):
+            if await is_organizer(self._db, t, user):
                 return "organizer"
             await MembershipService(self._db, self._cache).require_team_manager(team, user)
             return "team"
-        if not is_organizer(t, user):
+        if not await is_organizer(self._db, t, user):
             raise ConflictError("名簿は固定されています。変更は大会の主催者に依頼してください")
         if not (reason or "").strip():
             raise BusinessRuleError("固定の後の名簿の変更には理由が必要です")
@@ -254,7 +257,7 @@ class RosterService:
 
     async def can_view(self, t: Tournament, team: Team, user: User) -> bool:
         """D18: 名簿は参加チームの正式な所属者・オーナー・主催者・管理者だけ。"""
-        if is_organizer(t, user) or team.owner_id == user.id:
+        if await is_organizer(self._db, t, user) or team.owner_id == user.id:
             return True
         return bool(await self._db.scalar(
             select(TeamMember.id).join(Player, Player.id == TeamMember.player_id).where(
@@ -287,7 +290,7 @@ class RosterService:
             raise ConflictError(f"名簿は {roster_max} 人までです")
         entry = TournamentRosterEntry(
             id=uuid.uuid4(), tournament_id=t.id, registration_id=reg.id, team_id=team.id, player_id=player_id,
-            membership_id=member.id, default_slot=default_slot, status="invited", invited_by_user_id=user.id,
+            membership_id=member.id, default_slot=default_slot, status="accepted", invited_by_user_id=user.id,
             reason=(reason or None) if scope != "team" else None,
         )
         try:
@@ -296,13 +299,17 @@ class RosterService:
         except IntegrityError:
             raise ConflictError("この選手は、この大会のどこかのチームの名簿に既に載っています（D10）") from None
         await _emit(self._db, Ev.TOURNAMENT_ROSTER_CHANGED, "tournament", t.id,
-                    after={"entry_id": str(entry.id), "action": "invited", "scope": scope})
+                    after={"entry_id": str(entry.id), "action": "added", "scope": scope})
         if scope == "admin":
             await record_correction(self._db, kind="roster_change", reason=reason, actor=user, tournament_id=t.id,
-                                    before={}, after={"entry_id": str(entry.id), "status": "invited"})
-        await _notify(self._db, self._cache, await _user_id_of(self._db, player_id), "大会の名簿への参加の依頼",
-                      f"{team.name} が {t.name} の名簿にあなたを載せました。参加を承認してください",
-                      "/tournaments/roster-invitations", {"entry_id": str(entry.id), "tournament_id": str(t.id)})
+                                    before={}, after={"entry_id": str(entry.id), "status": "accepted"})
+        player_user_id = await _user_id_of(self._db, player_id)
+        if player_user_id != user.id:  # 自分を載せたときは知らせない
+            ask = any(q["answered_by"] == "participant" for q in ef.questions(t.entry_form, "member")) \
+                or (t.entry_form or {}).get("require_reading")
+            await _notify(self._db, self._cache, player_user_id, "大会の名簿に載りました",
+                          f"{team.name} が {t.name} の名簿にあなたを載せました" + ("。大会の質問に答えてください" if ask else ""),
+                          "/tournaments/roster-invitations", {"entry_id": str(entry.id), "tournament_id": str(t.id)})
         return entry
 
     async def update_entry(self, tournament_id, registration_id, entry_id, *, default_slot: str | None,
@@ -347,44 +354,6 @@ class RosterService:
             .where(TournamentRosterEntry.player_id == player.id,
                    TournamentRosterEntry.status.in_(ACTIVE_ROSTER))
             .order_by(TournamentRosterEntry.invited_at.desc()))).all())
-
-    async def respond(self, entry_id: uuid.UUID, action: str, user: User) -> TournamentRosterEntry:
-        """本人だけ: accept・decline・withdraw（取り下げは固定の前だけ）。"""
-        entry = (await self._db.execute(select(TournamentRosterEntry).where(
-            TournamentRosterEntry.id == entry_id).with_for_update())).scalar_one_or_none()
-        player = await self._db.scalar(select(Player).where(Player.user_id == user.id))
-        if entry is None:
-            raise NotFoundError("名簿の行", str(entry_id))
-        if player is None or entry.player_id != player.id:
-            raise ForbiddenError("名簿への参加に返事ができるのは本人だけです")
-        t = await self._db.get(Tournament, entry.tournament_id)
-        if t.status in CLOSED:
-            raise ConflictError("完了・中止した大会の名簿には返事ができません")
-        if action in ("accept", "decline"):
-            if entry.status != "invited":
-                raise ConflictError("返事待ちの名簿の行だけに返事ができます")
-            if action == "accept":
-                reg = await self._db.get(TournamentRegistration, entry.registration_id)
-                member = await self._db.get(TeamMember, entry.membership_id)
-                if reg is None or reg.status not in ROSTER_PREP_REGISTRATION:
-                    raise ConflictError("この参加登録は辞退・却下されています")
-                if member is None or member.left_at is not None or member.consent not in CONSENTED:
-                    raise ConflictError("チームへの所属を承諾してから名簿への参加を承認してください")
-            entry.status = "accepted" if action == "accept" else "declined"
-        elif action == "withdraw":
-            if entry.status != "accepted":
-                raise ConflictError("承認した名簿の行だけを取り下げられます")
-            if t.roster_locked_at is not None:
-                raise ConflictError("名簿の固定の後は取り下げられません。主催者に連絡してください")
-            entry.status = "withdrawn"
-        else:
-            raise BusinessRuleError("不明な操作です")
-        entry.responded_at = utcnow()
-        await self._db.flush()
-        await _emit(self._db, Ev.TOURNAMENT_ROSTER_CHANGED, "tournament", t.id,
-                    after={"entry_id": str(entry.id), "action": entry.status, "scope": "self"})
-        await invalidate_player_caches(self._cache, [entry.player_id])
-        return entry
 
 
 # ── 出場登録 ─────────────────────────────────────────────────────────────
@@ -446,13 +415,13 @@ class LineupService:
             raise ConflictError("開始を経ずに決着した試合には、出場登録を作れません")
         if not admin_fix:
             if match.lineup_locked_at is None and match.status == MatchStatus.SCHEDULED:
-                if not is_organizer(t, user):
+                if not await is_organizer(self._db, t, user):
                     await MembershipService(self._db, self._cache).require_team_manager(
                         await self._db.get(Team, team_id), user)
             elif match.lineup_locked_at is None:
                 raise ConflictError("開始を経ずに決着した試合には、出場登録を作れません")
             else:
-                if not is_organizer(t, user):
+                if not await is_organizer(self._db, t, user):
                     raise ConflictError("出場登録は固定されています。変更は大会の主催者に依頼してください")
                 if not (reason or "").strip():
                     raise BusinessRuleError("固定の後の出場登録の変更には理由が必要です")
@@ -467,10 +436,10 @@ class LineupService:
         wanted = {pid: "starter" for pid in starters} | {pid: "bench" for pid in bench}
         missing = [pid for pid in wanted if pid not in roster]
         if missing:
-            raise BusinessRuleError("出場登録できるのは、本人が名簿への参加を承認した選手だけです")
+            raise BusinessRuleError("出場登録できるのは、大会の名簿に載っている選手だけです")
         current = await self.active_entries(match.id, team_id)
         now = utcnow()
-        source = "admin" if admin_fix else ("team" if match.lineup_locked_at is None and not is_organizer(t, user)
+        source = "admin" if admin_fix else ("team" if match.lineup_locked_at is None and not await is_organizer(self._db, t, user)
                                             else "organizer")
         removed = [e for e in current if wanted.get(e.player_id) != e.slot]
         if match.lineup_locked_at is not None and removed:
@@ -591,7 +560,7 @@ class SubstitutionService:
         if kind == "mid_map" and not (reason or "").strip():
             raise BusinessRuleError("マップの途中の交代には理由が必要です")
         admin_fix = closed_tournament_guard(t, user, reason)
-        direct = admin_fix or is_organizer(t, user)
+        direct = admin_fix or await is_organizer(self._db, t, user)
         if not direct:
             if match.status != MatchStatus.ONGOING:
                 raise ConflictError("完了した試合の交代は、主催者が記録してください")
@@ -619,7 +588,7 @@ class SubstitutionService:
 
     async def decide(self, match: Match, sub_id, approve: bool, user: User) -> MatchSubstitution:
         t = await self._db.get(Tournament, match.tournament_id)
-        if not is_organizer(t, user):
+        if not await is_organizer(self._db, t, user):
             raise ForbiddenError("交代を承認・却下できるのは大会の主催者と管理者だけです")
         if t.status in CLOSED:
             raise ConflictError("完了・中止した大会の交代は、管理者の記録で行ってください")

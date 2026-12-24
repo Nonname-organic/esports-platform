@@ -26,6 +26,21 @@ async def test_create_tournament_success(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("extra", [
+    {"max_teams": 65},  # 作成画面で選べるのは 64 チームまで
+    {"rules": {"bo_format": "BO7"}},  # 試合の format は BO5 まで。BO7 はブラケットの生成で落ちていた
+    {"rules": {"bo_format": "BO3", "bo_overrides": {"final": "BO7"}}},
+])
+async def test_create_tournament_rejects_over_64_teams_and_bo7(client: AsyncClient, organizer_token: str, extra):
+    response = await client.post(
+        "/api/v1/tournaments",
+        json={"name": "Limit Cup", "game": "VALORANT", "format": "single_elimination", **extra},
+        headers={"Authorization": f"Bearer {organizer_token}"},
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_create_tournament_unauthorized(client: AsyncClient):
     response = await client.post(
         "/api/v1/tournaments",

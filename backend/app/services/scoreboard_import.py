@@ -228,6 +228,16 @@ class ScoreboardImportService:
 
         hint_to_team = self._resolve_team_hints(parsed.rows, roster, match)
 
+        # スコアは画面の (左, 右)。左は撮影した人のチーム（緑の行）なので、緑が team2 なら入れ替える
+        round_score = parsed.detected_score
+        if round_score and hint_to_team.get("green") == match.team2_id:
+            round_score = (round_score[1], round_score[0])
+        if round_score:
+            warnings.append(
+                f"ラウンドスコアを {round_score[0]} - {round_score[1]} と読み取りました。"
+                "大きな装飾文字は誤読しやすいため必ず確認してください"
+            )
+
         used: set[uuid.UUID] = set()
         rows: list[dict] = []
         for row in parsed.rows:
@@ -265,9 +275,7 @@ class ScoreboardImportService:
         return {
             "rows": rows,
             "warnings": warnings,
-            "detected_score": (
-                list(parsed.detected_score) if parsed.detected_score else None
-            ),
+            "detected_score": list(round_score) if round_score else None,
             "teams": await self._load_team_options(match, roster),
         }
 

@@ -13,6 +13,7 @@ import { useTeamAudit } from "@/features/audit/hooks/use-audit";
 import { AuditLogTable } from "@/components/audit-log-table";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 import type { TeamMember } from "@/types/team";
 
 const ROLES = [
@@ -97,6 +98,7 @@ export default function TeamMembersPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <BackLink fallback="/teams" />
       {/* パンくず */}
       <nav className="mb-4 flex items-center gap-2 text-sm text-slate-400">
         <Link href={`/teams/${id}`} className="hover:text-white transition-colors">{team.name}</Link>
@@ -255,8 +257,8 @@ export default function TeamMembersPage({ params }: { params: Promise<{ id: stri
         )}
       </div>
 
-      {/* 監査ログ（owner/captain/Admin のみ / ADR-0012） */}
-      {isOwnerOrCaptain && <TeamAuditSection teamId={id} />}
+      {/* ログは管理者と主催者だけ（ADR-0012）。チームのオーナー・メンバーには出さない */}
+      {(user?.role === "admin" || user?.role === "organizer") && <TeamAuditSection teamId={id} />}
     </div>
   );
 }
@@ -264,7 +266,7 @@ export default function TeamMembersPage({ params }: { params: Promise<{ id: stri
 function TeamAuditSection({ teamId }: { teamId: string }) {
   const { data: items, isLoading } = useTeamAudit(teamId);
   return (
-    <section className="mt-8">
+    <section id="log" className="mt-8 scroll-mt-20">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
         <History className="h-4 w-4 text-brand-400" /> ログ
       </h2>

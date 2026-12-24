@@ -138,28 +138,31 @@ async def _roster_world(db, *, lineup_size=1, roster_max=2, consent="invitation"
 
 class TestRoster:
     @pytest.mark.asyncio
-    async def test_チームが名簿に載せ_本人が承認する(self, client: AsyncClient, db):
+    async def test_チームが名簿に載せるとそのまま参加になり_本人に知らせる(self, client: AsyncClient, db):
         w = await _roster_world(db)
         stranger = await f.make_user(db)
         res = await client.post(w["url"], headers=_h(stranger), json={"player_id": str(w["player"].id)})
         assert res.status_code == 403, res.text
         # 参加登録が承認待ち（pending）でも名簿は作れる（D25）
         res = await client.post(w["url"], headers=_h(w["owner"]), json={"player_id": str(w["player"].id)})
-        assert res.status_code == 201 and res.json()["data"]["status"] == "invited", res.text
+        assert res.status_code == 201 and res.json()["data"]["status"] == "accepted", res.text
         entry_id = res.json()["data"]["id"]
         mine = (await client.get(f"{API}/tournaments/{w['tour'].id}/my-registration", headers=_h(w["owner"]))).json()["data"]
         assert (mine["registration_id"], mine["can_manage_roster"]) == (str(w["reg"].id), True)
 
         assert (await client.get(w["url"], headers=_h(stranger))).status_code == 403  # D18
         assert len((await client.get(w["url"], headers=_h(w["owner"]))).json()["data"]) == 1
-        assert (await client.post(f"{API}/roster-entries/{entry_id}/accept", headers=_h(w["owner"]))).status_code == 403
-        res = await client.post(f"{API}/roster-entries/{entry_id}/accept", headers=_h(w["user"]))
-        assert res.status_code == 200 and res.json()["data"]["status"] == "accepted", res.text
+        notes = (await client.get(f"{API}/notifications", headers=_h(w["user"]))).json()["data"]
+        assert [n["title"] for n in notes] == ["大会の名簿に載りました"]
+        mine = (await client.get(f"{API}/me/roster-invitations", headers=_h(w["user"]))).json()["data"]
+        assert [(r["id"], r["status"]) for r in mine] == [(entry_id, "accepted")]
+        # 本人の返事（承認・辞退・取り下げ）は無い
+        assert (await client.post(f"{API}/roster-entries/{entry_id}/withdraw", headers=_h(w["user"]))).status_code in (404, 405)
 
-        # 名簿の固定の後は本人も取り下げられない
+        # 名簿の固定の後は、チームは外せない（主催者だけが理由を付けて変える）
         w["tour"].roster_locked_at = _now()
         await db.flush()
-        res = await client.post(f"{API}/roster-entries/{entry_id}/withdraw", headers=_h(w["user"]))
+        res = await client.patch(f"{w['url']}/{entry_id}", headers=_h(w["owner"]), json={"remove": True})
         assert res.status_code == 409, res.text
 
     @pytest.mark.asyncio

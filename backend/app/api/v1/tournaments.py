@@ -13,6 +13,7 @@ from app.core.exceptions import BusinessRuleError, ForbiddenError, NotFoundError
 from app.core.storage import sign_attachments, resign_stored_url
 from app.models.enums import GameType, RegistrationStatus, TournamentStatus
 from app.models.tournament import Tournament
+from app.repositories.tournament import TournamentSort
 from app.schemas.common import ListResponse, Meta, Response
 from app.schemas.rules import ApplyTemplateRequest, RulesDocRequest
 from app.schemas.tournament import (
@@ -25,6 +26,8 @@ from app.schemas.tournament import (
     TournamentSummary,
     TournamentUpdate,
 )
+from app.services import entry_form as ef
+from app.services.roster import CLOSED as ROSTER_CLOSED
 from app.services.tournament import LIVE_REGISTRATION, WITHDRAWABLE_STAGES, TournamentService
 
 router = APIRouter(prefix="/tournaments", tags=["大会管理"])
@@ -37,7 +40,7 @@ def _public_rules(rules):
     大会詳細は未認証でも取得できるため、rules から秘密情報を落とす。
 
     Discord Webhook URL は、知られると誰でもそのチャンネルへ投稿できてしまう
-    実質的な認証情報。設定済みかどうかだけを別フィールドで伝える。
+    実質的な認証情報。Discord への通知はやめたが、前に保存された値が残っていることがあるので返さない。
     """
     if not isinstance(rules, dict):
         return rules
@@ -90,12 +93,6 @@ def _build_detail(tournament, count: int) -> TournamentDetail:
         age_restriction=tournament.age_restriction,
         region_restriction=tournament.region_restriction,
         rank_restriction=tournament.rank_restriction,
-        # Webhook URL自体は返さない（実質的な認証情報のため）
-        discord_webhook_url=None,
-        discord_webhook_configured=bool(
-            (tournament.discord_webhook_url or "").strip()
-            or ((tournament.rules or {}).get("discord") or {}).get("webhook_url")
-        ),
         analytics_enabled=tournament.analytics_enabled,
         player_stats_enabled=tournament.player_stats_enabled,
         ranking_enabled=tournament.ranking_enabled,
@@ -104,6 +101,7 @@ def _build_detail(tournament, count: int) -> TournamentDetail:
         roster_max=tournament.roster_max,
         roster_mode=tournament.roster_mode,
         roster_locked_at=tournament.roster_locked_at,
+        style=tournament.style,
     )
 
 
@@ -116,6 +114,12 @@ async def list_tournaments(
     cursor: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     month: str | None = Query(default=None, description="YYYY-MM。指定月に受付/開催する大会のみ"),
+    q: str | None = Query(default=None, max_length=100, description="大会名の部分一致（大文字・小文字は区別しない）"),
+    # 省略時は従来どおり開催日の新しい順（並び順を送らない呼び出し元の結果を変えないため）
+    sort: TournamentSort = Query(
+        default="start_at_desc",
+        description="start_at_asc=開催日が近い順 / start_at_desc=開催日が遠い順 / created_at_desc=作成日が新しい順",
+    ),
 ):
     from_at = to_at = None
     if month:
@@ -128,7 +132,8 @@ async def list_tournaments(
 
     service = TournamentService(db, cache)
     tournaments, has_next = await service._repo.list_by_game_status(
-        game=game, status=status, limit=limit, cursor=cursor, from_at=from_at, to_at=to_at
+        game=game, status=status, limit=limit, cursor=cursor, from_at=from_at, to_at=to_at,
+        q=(q or "").strip() or None, sort=sort,
     )
 
     items = []
@@ -223,7 +228,7 @@ async def update_tournament(
 @router.patch("/{tournament_id}/status", response_model=Response[TournamentDetail])
 async def change_tournament_status(
     tournament_id: uuid.UUID, data: StatusChangeRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """大会ステータス変更（ドラフト→受付開始→受付終了→開催中→完了）"""
     service = TournamentService(db, cache)
@@ -258,7 +263,7 @@ async def get_tournament_rules(tournament_id: uuid.UUID, db: DBSession, cache: C
 @router.put("/{tournament_id}/rules", response_model=Response[dict])
 async def update_tournament_rules(
     tournament_id: uuid.UUID, data: RulesDocRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """ルールを差し替え保存（organizer/Admin のみ）。"""
     service = TournamentService(db, cache)
@@ -268,7 +273,7 @@ async def update_tournament_rules(
 @router.post("/{tournament_id}/rules/apply-template", response_model=Response[dict])
 async def apply_tournament_rules_template(
     tournament_id: uuid.UUID, data: ApplyTemplateRequest,
-    db: DBSession, cache: Cache, current_user: OrganizerUser,
+    db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """テンプレートを適用（organizer/Admin のみ）。"""
     service = TournamentService(db, cache)
@@ -306,7 +311,7 @@ async def get_tournament_report(tournament_id: uuid.UUID, db: DBSession, cache: 
 
 @router.post("/{tournament_id}/report/generate", status_code=202)
 async def generate_tournament_report(
-    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: OrganizerUser,
+    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """レポート生成を要求（同期生成しない・Workerが非同期生成）。"""
     service = TournamentService(db, cache)
@@ -316,7 +321,7 @@ async def generate_tournament_report(
 
 @router.get("/{tournament_id}/registrations", response_model=Response[list[RegistrationInfo]])
 async def list_registrations(
-    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: OrganizerUser,
+    tournament_id: uuid.UUID, db: DBSession, cache: Cache, current_user: CurrentUser,
 ):
     """大会への参加申請一覧（主催者専用）"""
     service = TournamentService(db, cache)
@@ -345,7 +350,7 @@ async def update_registration(
     reason: str | None = Query(default=None, max_length=1000, description="完了した大会の訂正の理由（管理者）"),
     db: DBSession = ...,
     cache: Cache = ...,
-    current_user: OrganizerUser = ...,
+    current_user: CurrentUser = ...,
 ):
     """参加申請を承認・却下"""
     service = TournamentService(db, cache)
@@ -378,6 +383,7 @@ async def register_team(
     service = TournamentService(db, cache)
     status = await service.register_team(
         tournament_id, uuid.UUID(data.team_id), data.notes, current_user,
+        answers=data.answers, team_name_reading=data.team_name_reading,
     )
     return Response(data={"status": status.value}, meta=None)
 
@@ -460,6 +466,11 @@ async def my_registration(
         "can_withdraw": can_withdraw,
         # RC4: 名簿の欄を出すか（チームのオーナー・正式な所属のキャプテン）
         "can_manage_roster": manager,
+        # 034: チームへの質問の回答（運営の欄は公開のものだけ）と、未回答の必須の質問
+        "answers": ef.visible_answers(tournament.entry_form, "team", reg.answers, staff=False),
+        "missing": ef.missing(tournament.entry_form, "team", reg.answers),
+        "can_edit_answers": manager and reg.status in LIVE_REGISTRATION
+        and tournament.roster_locked_at is None and tournament.status not in ROSTER_CLOSED,
     }}
 
 

@@ -1,4 +1,4 @@
-"""RC4 第 2 段の API: 大会の名簿、名簿への参加の承認、大会の方式の切り替え、出場の異議。"""
+"""RC4 第 2 段の API: 大会の名簿、大会の方式の切り替え、出場の異議。名簿は載せた時点で参加（本人の承認は無い）。"""
 import uuid
 from typing import Any
 
@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 
 from app.core.dependencies import Cache, CurrentUser, DBSession
 from app.schemas.common import Response
+from app.services import entry_form as ef
+from app.services.participants import ParticipantService
 from app.services.roster import DisputeService, RosterService
 from app.services.tournament import TournamentService
 
@@ -63,18 +65,30 @@ async def patch_roster_entry(tournament_id: uuid.UUID, registration_id: uuid.UUI
 async def my_roster_invitations(db: DBSession, cache: Cache, current_user: CurrentUser):
     rows = await RosterService(db, cache).my_invitations(current_user)
     return Response(data=[{**_entry(e), "tournament_name": t.name, "team_name": team.name,
-                           "roster_locked_at": t.roster_locked_at} for e, t, team in rows])
+                           "roster_locked_at": t.roster_locked_at, **_my_answers(t, e)} for e, t, team in rows])
 
 
-@router.post("/roster-entries/{entry_id}/{action}", response_model=Response[dict[str, Any]])
-async def respond_roster_entry(entry_id: uuid.UUID, action: str, db: DBSession, cache: Cache,
-                               current_user: CurrentUser):
-    """本人だけ: accept（参加を承認）・decline（辞退）・withdraw（固定の前の取り下げ）。"""
-    from app.core.exceptions import ValidationError
-    if action not in ("accept", "decline", "withdraw"):
-        raise ValidationError("accept・decline・withdraw のどれかを指定してください")
-    entry = await RosterService(db, cache).respond(entry_id, action, current_user)
-    return Response(data=_entry(entry))
+def _my_answers(t, e) -> dict[str, Any]:
+    """034: 選手が答える質問と、自分の回答（運営の欄は公開のものだけ）。"""
+    form = ef.visible_form(t.entry_form, staff=False)
+    return {"form": {"require_reading": form.get("require_reading", False),
+                     "questions": ef.questions(form, "member"), "rank_points": form.get("rank_points")},
+            "answers": ef.visible_answers(t.entry_form, "member", e.answers, staff=False),
+            "missing": ef.missing(t.entry_form, "member", e.answers),
+            "points": ef.points_of(t.entry_form, e.answers)}
+
+
+class AnswersBody(BaseModel):
+    answers: dict[str, Any] = Field(default_factory=dict)
+    name_reading: str | None = Field(default=None, max_length=100)  # 本人だけ。プロフィールに残す
+
+
+@router.put("/roster-entries/{entry_id}/answers", response_model=Response[dict[str, Any]])
+async def put_member_answers(entry_id: uuid.UUID, data: AnswersBody, db: DBSession, cache: Cache,
+                             current_user: CurrentUser):
+    """選手への質問の回答を直す。本人は名簿の固定まで、`registrations` のスタッフはいつでも。"""
+    return Response(data=await ParticipantService(db, cache).update_member_answers(
+        entry_id, data.answers, current_user, name_reading=data.name_reading))
 
 
 @router.post("/tournaments/{tournament_id}/roster-mode", response_model=Response[dict[str, Any]])

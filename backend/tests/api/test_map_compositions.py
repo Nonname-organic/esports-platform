@@ -13,8 +13,8 @@ STANDARD = ("Jett", "Omen", "Killjoy", "Sova", "KAY/O")
 DOUBLE_INIT = ("Raze", "Brimstone", "Cypher", "Skye", "Viper")
 
 
-@pytest.mark.asyncio
-async def test_マップごとに5体の構成を数え_欠けた構成と非公開の大会は数えない(client: AsyncClient, db):
+async def _seed(db):
+    """Ascent で 2 試合、Bind で 4 人ぶんしか無い構成を含む 1 試合と、非公開の大会の 1 試合。"""
     owner = await f.make_user(db)
     a = await f.make_team(db, owner=owner)
     b = await f.make_team(db, owner=owner)
@@ -48,10 +48,20 @@ async def test_マップごとに5体の構成を数え_欠けた構成と非公
     await play(public, ascent, b, [(a, STANDARD), (b, STANDARD)])
     await play(public, bind, b, [(a, STANDARD[:4]), (b, DOUBLE_INIT)])  # a は 4 人ぶんしか無い
     await play(private, bind, a, [(a, STANDARD), (b, STANDARD)])  # 一覧に載らない大会
+    return ascent, bind
+
+
+def _mine(res, ascent, bind):
+    return [m for m in res.json()["data"] if m["map_id"] in (str(ascent.id), str(bind.id))]
+
+
+@pytest.mark.asyncio
+async def test_マップごとに5体の構成を数え_欠けた構成と非公開の大会は数えない(client: AsyncClient, db):
+    ascent, bind = await _seed(db)
 
     res = await client.get("/api/v1/analytics/maps/compositions?game=VALORANT")
     assert res.status_code == 200
-    mine = [m for m in res.json()["data"] if m["map_id"] in (str(ascent.id), str(bind.id))]
+    mine = _mine(res, ascent, bind)
     assert [(m["map_name"], m["team_games"]) for m in mine] == [(ascent.display_name, 4), (bind.display_name, 1)]
     assert [(c["agents"], c["games"], c["wins"], c["win_rate"], c["pick_rate"])
             for c in mine[0]["compositions"]] == [
@@ -60,3 +70,21 @@ async def test_マップごとに5体の構成を数え_欠けた構成と非公
     ]
     assert [(c["agents"], c["games"], c["wins"]) for c in mine[1]["compositions"]] == [
         (sorted(DOUBLE_INIT), 1, 1)]
+
+
+@pytest.mark.asyncio
+async def test_エージェントで絞ると_そのエージェントを含む構成だけを出す(client: AsyncClient, db):
+    ascent, bind = await _seed(db)
+
+    res = await client.get("/api/v1/analytics/maps/compositions", params={"game": "VALORANT", "agent": "Raze"})
+    assert res.status_code == 200
+    # 延べチーム数と使用率の母数は、絞っても各マップ全体のまま
+    assert [(m["map_name"], m["team_games"], [(c["agents"], c["games"], c["pick_rate"]) for c in m["compositions"]])
+            for m in _mine(res, ascent, bind)] == [
+        (ascent.display_name, 4, [(sorted(DOUBLE_INIT), 1, 0.25)]),
+        (bind.display_name, 1, [(sorted(DOUBLE_INIT), 1, 1.0)]),
+    ]
+
+    # Bind の Jett は 4 人ぶんしか無い構成なので数えず、Jett を含む構成が無い Bind は出ない
+    res = await client.get("/api/v1/analytics/maps/compositions", params={"game": "VALORANT", "agent": "Jett"})
+    assert [m["map_name"] for m in _mine(res, ascent, bind)] == [ascent.display_name]

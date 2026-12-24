@@ -8,7 +8,7 @@ interface TimelineTabProps {
 
 interface TimelineEvent {
   id: string;
-  time: string;
+  time: string | null; // 時刻の記録が無いもの（古いマップ）は時刻を出さない
   label: string;
   detail?: string;
   icon: React.ElementType;
@@ -46,7 +46,7 @@ export function TimelineTab({ match }: TimelineTabProps) {
       const winTeam = game.winner_id === match.team1?.id ? match.team1 : match.team2;
       events.push({
         id: `game-${game.game_number}`,
-        time: match.started_at ?? match.scheduled_at ?? new Date().toISOString(),
+        time: game.ended_at ?? null,
         label: `Game ${game.game_number} 終了`,
         detail: `${match.team1?.tag} ${game.team1_score} - ${game.team2_score} ${match.team2?.tag} | ${winTeam?.name} WIN${game.map_name ? ` (${game.map_name})` : ""}`,
         icon: Trophy,
@@ -63,7 +63,7 @@ export function TimelineTab({ match }: TimelineTabProps) {
       id: "ended",
       time: match.ended_at,
       label: "試合終了",
-      detail: winner ? `${winner.name} 優勝 (${Math.max(t1Wins, t2Wins)}-${Math.min(t1Wins, t2Wins)})` : "試合終了",
+      detail: winner ? `${winner.name} 勝利 (${Math.max(t1Wins, t2Wins)}-${Math.min(t1Wins, t2Wins)})` : "試合終了",
       icon: Square,
       color: "text-brand-400 bg-brand-400/10",
     });
@@ -88,10 +88,12 @@ export function TimelineTab({ match }: TimelineTabProps) {
             <div className="rounded-lg border border-white/8 bg-slate-900 p-3">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold text-white">{event.label}</p>
-                <span className="flex-shrink-0 text-[10px] text-slate-600">
-                  <Clock className="inline h-3 w-3 mr-0.5" />
-                  {new Date(event.time).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}
-                </span>
+                {event.time && (
+                  <span className="flex-shrink-0 text-[10px] text-slate-600">
+                    <Clock className="inline h-3 w-3 mr-0.5" />
+                    {new Date(event.time).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                )}
               </div>
               {event.detail && <p className="mt-0.5 text-xs text-slate-400">{event.detail}</p>}
             </div>

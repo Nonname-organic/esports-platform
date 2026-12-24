@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { Mail, Loader2, Check, X } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyTeamInvitations, useRespondInvitation } from "@/features/teams/hooks/use-teams";
 
 const ROLE_LABEL: Record<string, string> = {
   captain: "キャプテン", player: "プレイヤー", substitute: "補欠", coach: "コーチ", analyst: "アナリスト",
 };
+
 
 /** 届いたチームへの招待。承認したときだけチームのメンバーになる（RC4） */
 export default function TeamInvitationsPage() {
@@ -19,6 +21,7 @@ export default function TeamInvitationsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      <BackLink fallback="/teams" />
       <div className="mb-6 flex items-center gap-3">
         <div className="rounded-xl bg-brand-500/10 p-2.5">
           <Mail className="h-6 w-6 text-brand-400" />

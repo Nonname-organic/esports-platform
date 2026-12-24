@@ -31,6 +31,8 @@ export interface MatchGame {
   team2_score: number;
   winner_id: string | null;
   duration_seconds: number | null;
+  /** マップの勝敗が決まった時刻（記録が無い古いマップは null） */
+  ended_at?: string | null;
   player_stats: PlayerStat[];
 }
 

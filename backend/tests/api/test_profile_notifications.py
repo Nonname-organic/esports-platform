@@ -66,9 +66,12 @@ class TestNotificationsDelivery:
     async def test_SMTP設定時は送信処理へ宛先と件名が渡る(self, monkeypatch):
         calls = []
         monkeypatch.setattr(mailer.settings, "SMTP_HOST", "smtp.example.invalid")
-        monkeypatch.setattr(mailer, "_send_sync", lambda to, subject, body: calls.append((to, subject)))
+        monkeypatch.setattr(mailer, "_send_sync",
+                            lambda to, subject, body, reply_to=None: calls.append((to, subject, reply_to)))
         assert await mailer.send_email("to@example.com", "件名", "本文") is True
-        assert calls == [("to@example.com", "件名")]
+        # お問い合わせは、返信先を送った人にする
+        assert await mailer.send_email("to@example.com", "件名", "本文", reply_to="from@example.com") is True
+        assert calls == [("to@example.com", "件名", None), ("to@example.com", "件名", "from@example.com")]
 
     @pytest.mark.asyncio
     async def test_Discord通知はWebhookへ送りそれ以外の宛先には送らない(self, monkeypatch):

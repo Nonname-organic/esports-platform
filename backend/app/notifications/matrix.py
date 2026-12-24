@@ -16,7 +16,7 @@ from app.events.registry import Ev
 @dataclass(frozen=True)
 class NotifRule:
     category: str                       # 通知設定の分類（③のON/OFFキー）
-    channels: tuple[str, ...]           # 配信先: "browser" / "discord" / "email"
+    channels: tuple[str, ...]           # 配信先: "browser" / "email"（Discord へは送らない）
     recipients: str                     # 受信者解決キー（resolver）
     subtype: str                        # NotificationService の subtype（既存enumマップ用）
     title: str
@@ -26,18 +26,11 @@ class NotifRule:
 
 # ── Matrix（SSOT） ─────────────────────────────────────────────────────────
 MATRIX: dict[str, NotifRule] = {
-    Ev.TOURNAMENT_REGISTRATION_APPROVED: NotifRule(
-        category="tournament",
-        channels=("browser", "discord"),
-        recipients="registered_team",
-        subtype="application_approved",
-        title="参加が承認されました",
-        body_template="「{tournament_name}」への参加が承認されました",
-        action_url_template="/tournaments/{tournament_id}",
-    ),
+    # 参加の承認（主催者の承認・先着・抽選の当選・繰り上げ）は載せない。registration_notifier が
+    # 「参加確定のお知らせ」をチームのオーナーと全員へ送るので、ここにも載せると同じ人へ 2 通届く
     Ev.TOURNAMENT_REGISTRATION_REJECTED: NotifRule(
         category="tournament",
-        channels=("browser", "discord"),
+        channels=("browser",),
         recipients="registered_team",
         subtype="application_rejected",
         title="参加が却下されました",

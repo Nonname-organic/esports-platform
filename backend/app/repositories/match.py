@@ -102,6 +102,10 @@ class MatchRepository(BaseRepository[Match]):
         else:
             for k, v in kwargs.items():
                 setattr(game, k, v)
+        # マップの勝敗が初めて決まった時刻を、そのマップの終了時刻にする（後の訂正では動かさない）。
+        # タイムラインはこれでマップごとの時刻を出す
+        if game.winner_id is not None and game.ended_at is None:
+            game.ended_at = datetime.now(timezone.utc)
         await self._db.flush()
         await self._db.refresh(game)
         return game

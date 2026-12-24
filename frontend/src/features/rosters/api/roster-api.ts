@@ -1,7 +1,8 @@
 import { apiClient } from "@/lib/api-client";
 import type { ApiResponse } from "@/types/tournament";
+import type { Answers, Question, RankPoints } from "@/features/participants/api/participants-api";
 
-/** 大会の名簿の行（チームが載せ、本人が承認する。RC4） */
+/** 大会の名簿の行（チームが載せた時点で参加。本人の承認は無い） */
 export interface RosterEntry {
   id: string;
   tournament_id: string;
@@ -20,6 +21,11 @@ export interface MyRosterInvitation extends RosterEntry {
   tournament_name: string;
   team_name: string;
   roster_locked_at: string | null;
+  /** 034: 選手への質問（運営の欄は公開のものだけ）と自分の回答・未回答・点数 */
+  form: { require_reading: boolean; questions: Question[]; rank_points: RankPoints | null };
+  answers: Answers;
+  missing: string[];
+  points: number | null;
 }
 
 export interface LineupEntry {
@@ -80,9 +86,6 @@ export const rosterApi = {
 
   myInvitations: (): Promise<ApiResponse<MyRosterInvitation[]>> =>
     apiClient.get("/api/v1/me/roster-invitations"),
-
-  respond: (entryId: string, action: "accept" | "decline" | "withdraw"): Promise<ApiResponse<RosterEntry>> =>
-    apiClient.post(`/api/v1/roster-entries/${entryId}/${action}`),
 
   /** 旧方式（legacy）の未開始の大会を名簿の方式に切り替える（主催者・管理者。一方向） */
   switchToRoster: (tournamentId: string): Promise<ApiResponse<{ id: string; roster_mode: string }>> =>

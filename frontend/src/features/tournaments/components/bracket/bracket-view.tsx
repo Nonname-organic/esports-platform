@@ -7,6 +7,7 @@ import { ZoomIn, ZoomOut, RotateCcw, Calendar, Radio, X, ExternalLink, Download,
 import { matchApi } from "@/features/matches/api/match-api";
 import { MatchOverviewTab } from "@/features/matches/components/match-overview-tab";
 import { useAuthStore } from "@/store/auth-store";
+import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { cn, formatDate } from "@/lib/utils";
 import { downloadBlob, renderBracketPng } from "./export-png";
 import { getRoundLabel } from "./round-label";
@@ -209,15 +210,15 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
   return (
     <div className={cn("relative flex flex-col", className)}>
       {/* ── ズームコントロール ── */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="text-xs text-slate-500">
             {bracket.format === "double_elimination" ? "ダブルエリミネーション" : "シングルエリミネーション"}
           </span>
-          <span className="text-xs text-slate-600">•</span>
-          <span className="text-xs text-slate-500">Ctrl+スクロールでズーム</span>
+          <span className="hidden text-xs text-slate-600 sm:inline">•</span>
+          <span className="hidden text-xs text-slate-500 sm:inline">Ctrl+スクロールでズーム</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {([
             [false, "PNG（透過）", "背景を透過したPNGとして保存します（配信のオーバーレイ向け）"],
             [true, "PNG（背景あり）", "主催者の背景画像（無ければ画面と同じ地の色）を敷いたPNGとして保存します"],
@@ -226,7 +227,7 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
               key={label}
               onClick={() => exportPng(withBackground)}
               disabled={exporting}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
               title={hint}
             >
               <Download className="h-3.5 w-3.5" />
@@ -305,7 +306,7 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
 
       {/* ── マッチ詳細パネル ── */}
       {selected && (
-        <MatchDetailPanel match={selected} onClose={() => setSelected(null)} />
+        <MatchDetailPanel match={selected} tournamentId={bracket.tournament_id} onClose={() => setSelected(null)} />
       )}
     </div>
   );
@@ -612,15 +613,18 @@ function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset }: ZoomControlsProps)
 // ── マッチ詳細パネル ──────────────────────────────────────────────────────────
 interface MatchDetailPanelProps {
   match: BracketMatch;
+  tournamentId: string;
   onClose: () => void;
 }
 
-function MatchDetailPanel({ match, onClose }: MatchDetailPanelProps) {
+function MatchDetailPanel({ match, tournamentId, onClose }: MatchDetailPanelProps) {
   const isCompleted = match.status === "completed";
   const isOngoing = match.status === "ongoing";
-  // 管理導線はロールで出し分ける。実際の可否はサーバー側（主催者本人か）で
-  // 判定するので、ここは見せるかどうかだけの判断。
-  const canManage = useAuthStore((st) => st.hasRole("admin", "organizer"));
+  // 管理導線は、この大会の主催者・管理者と、試合の運営か出場登録を任されたスタッフに出す。
+  // 実際の可否はサーバー側で判定するので、ここは見せるかどうかだけの判断。
+  const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
+  const perms = useTournamentPermissions(tournamentId, isAuthenticated);
+  const canManage = perms.can("matches") || perms.can("lineups");
 
   const STATUS_LABEL: Record<string, string> = {
     scheduled: "予定",

@@ -117,7 +117,7 @@ async def test_主催者とチームの一連の流れ(journey_client: AsyncClie
         assert res.status_code == 200, res.text
         assert res.json()["data"]["status"] == "approved"
 
-    # ── RC4: 名簿（キャプテンが自分を載せ、本人が参加を承認する） ─────────────
+    # ── RC4: 名簿（キャプテンが自分を載せる。載せた時点で参加） ─────────────
     for r in regs:
         headers = cap_a if r["team_id"] == team_a else cap_b
         me = (await client.get(f"/api/v1/teams/{r['team_id']}/members")).json()["data"][0]
@@ -125,9 +125,7 @@ async def test_主催者とチームの一連の流れ(journey_client: AsyncClie
         res = await client.post(f"/api/v1/tournaments/{tid}/registrations/{r['id']}/roster", headers=headers,
                                 json={"player_id": me["player_id"]})
         assert res.status_code == 201, res.text
-        assert res.json()["data"]["status"] == "invited"
-        res = await client.post(f"/api/v1/roster-entries/{res.json()['data']['id']}/accept", headers=headers)
-        assert res.status_code == 200 and res.json()["data"]["status"] == "accepted", res.text
+        assert res.json()["data"]["status"] == "accepted"
 
     # ── 受付終了 → ブラケット生成 ──────────────────────────────────────
     assert (await _set_status(client, org, tid, "registration_closed")).status_code == 200

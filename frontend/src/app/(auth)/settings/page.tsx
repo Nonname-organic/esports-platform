@@ -195,11 +195,11 @@ export default function SettingsPage() {
         <ChevronRight className="h-4 w-4 text-slate-600" />
       </Link>
 
-      {/* RC4: 所属と大会の名簿は、本人の承諾で決まる */}
+      {/* RC4: 所属は本人の承諾で決まる。大会の名簿はチームが載せた時点で参加（質問への回答だけ本人がする） */}
       {[
         { href: "/settings/memberships", icon: ShieldCheck, title: "所属の確認", note: "本人未確認の所属の確認・否認" },
         { href: "/teams/invitations", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
-        { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "大会の名簿への参加", note: "名簿に載せられた大会への返事" },
+        { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "参加する大会", note: "チームが名簿に載せた大会と、大会の質問への回答" },
       ].map(({ href, icon: Icon, title, note }) => (
         <Link key={href} href={href}
           className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 p-5 hover:border-white/20 transition-colors">

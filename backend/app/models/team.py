@@ -21,6 +21,7 @@ class Team(UUIDMixin, TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     tag: Mapped[str] = mapped_column(String(10), nullable=False)
+    name_reading: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # 実況が読むチーム名の読み方
     game: Mapped[GameType] = mapped_column(pg_enum(GameType, name="game_type"), nullable=False)
     logo_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     banner_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
