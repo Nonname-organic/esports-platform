@@ -1,4 +1,4 @@
-"""ログ（監査ログ）を日本語で、人は Riot ID で出す。チームのログは管理者と主催者だけが見られる。"""
+"""ログ（監査ログ）を日本語で、人は Riot ID で出す。チームのログは管理者と、申請先の大会の主催者だけが見られる。"""
 import pytest
 from httpx import AsyncClient
 
@@ -16,7 +16,7 @@ def _h(user) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_チームのログは管理者と主催者だけが見られ_選手はRiot_IDで出る(client: AsyncClient, db):
+async def test_チームのログは管理者と申請先の主催者だけが見られ_選手はRiot_IDで出る(client: AsyncClient, db):
     owner = await f.make_user(db)
     await f.make_player(db, user=owner, in_game_name="OwnerIgn", riot_gamename="Boss", riot_tagline="JP1")
     invitee = await f.make_user(db)
@@ -32,10 +32,12 @@ async def test_チームのログは管理者と主催者だけが見られ_選�
     res = await client.delete(f"{API}/teams/{team.id}/invitations/{res.json()['data']['id']}", headers=_h(owner))
     assert res.status_code in (200, 204), res.text
 
-    for who in (owner, captain_user, invitee):
+    unrelated_org = await f.make_user(db, role=UserRole.ORGANIZER)
+    for who in (owner, captain_user, invitee, unrelated_org):
         assert (await client.get(f"{API}/teams/{team.id}/audit", headers=_h(who))).status_code == 403
 
     org = await f.make_user(db, role=UserRole.ORGANIZER)
+    await f.register_team(db, tournament=await f.make_tournament(db, organizer=org), team=team)
     admin = await f.make_user(db, role=UserRole.ADMIN)
     for who in (org, admin):
         res = await client.get(f"{API}/teams/{team.id}/audit", headers=_h(who))

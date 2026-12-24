@@ -13,6 +13,7 @@ import { useTeamAudit } from "@/features/audit/hooks/use-audit";
 import { AuditLogTable } from "@/components/audit-log-table";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/api-client";
 import { BackLink } from "@/components/back-link";
 import type { TeamMember } from "@/types/team";
 
@@ -257,14 +258,16 @@ export default function TeamMembersPage({ params }: { params: Promise<{ id: stri
         )}
       </div>
 
-      {/* ログは管理者と主催者だけ（ADR-0012）。チームのオーナー・メンバーには出さない */}
+      {/* ログは管理者と、このチームが申請した大会の主催者だけ（ADR-0012）。チームのオーナー・メンバーには出さない */}
       {(user?.role === "admin" || user?.role === "organizer") && <TeamAuditSection teamId={id} />}
     </div>
   );
 }
 
 function TeamAuditSection({ teamId }: { teamId: string }) {
-  const { data: items, isLoading } = useTeamAudit(teamId);
+  const { data: items, isLoading, error } = useTeamAudit(teamId);
+  // 主催者でも、このチームが申請した大会の主催者でなければ 403。欄ごと出さない
+  if (error instanceof ApiError && error.status === 403) return null;
   return (
     <section id="log" className="mt-8 scroll-mt-20">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">

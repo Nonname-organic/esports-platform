@@ -1,6 +1,6 @@
 # ADR-0012: Audit Log Viewing（監査ログの閲覧）
 
-- **Status**: Accepted
+- **Status**: Accepted（2026-12-22・12-24 に改訂。末尾の「改訂」を参照）
 - **Date**: 2026-07-04
 - **Deciders**: Solo developer
 
@@ -53,3 +53,7 @@
 - 監査を Activity と同一エンドポイントで visibility 切替: フィルタ漏れで internal 漏洩。→ 却下（別経路）。
 - before/after を一般公開: 機密漏洩。→ 却下（権限者のみ）。
 - 生 domain_events を返す: 内部表現が API に固定化。→ 却下（DTO 契約）。
+
+## 改訂
+- **2026-12-22（RC5）**: `actor_ip` は全体監査（`GET /admin/audit`）だけに返し、Team・Tournament 監査には返さない（IP は個人の情報）。Team 監査は owner/captain に見せず、管理者と主催者だけにした。
+- **2026-12-24**: Team 監査の「主催者」を、**そのチームが参加申請した大会の主催者**に限る（申請の状態・大会の状態は問わない）。主催者のロールは本人が設定で切り替えられるので、ロールだけで通すと、ログインした人なら誰でも全チームの監査を読めた。

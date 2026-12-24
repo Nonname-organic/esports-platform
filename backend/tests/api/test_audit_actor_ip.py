@@ -1,13 +1,16 @@
 """監査ログの IP アドレスは、管理者の全体監査だけに返す回帰テスト。
 
-チームのログ（管理者と主催者が読める）と大会のログ（その大会の主催者が読める）に、
+チームのログ（管理者と、申請先の大会の主催者が読める）と大会のログ（その大会の主催者が読める）に、
 操作した人（他のメンバーや管理者も含む）の IP アドレスまで返していた。
 """
+import uuid
+
 import pytest
 from httpx import AsyncClient
 
 from app.core.security import issue_tokens
 from app.models.enums import UserRole
+from app.models.team import Team
 from tests import factories as f
 from tests.conftest import auth_headers
 
@@ -29,6 +32,8 @@ class TestAuditLogActorIp:
         team_id = res.json()["data"]["id"]
 
         org = await f.make_user(db, role=UserRole.ORGANIZER)
+        team = await db.get(Team, uuid.UUID(team_id))
+        await f.register_team(db, tournament=await f.make_tournament(db, organizer=org), team=team)
         res = await client.get(f"/api/v1/teams/{team_id}/audit", headers=_h(org))
         assert res.status_code == 200, res.text
         log = res.json()["data"]
