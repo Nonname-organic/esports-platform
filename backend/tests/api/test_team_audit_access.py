@@ -1,13 +1,14 @@
-"""チームのログ（GET /teams/{id}/audit）は、管理者と、そのチームが参加申請した大会の主催者だけが読める。
+"""チームのログ（GET /teams/{id}/audit）は管理者だけが読める（2026-12-25 の決定）。
 
 主催者のロールは設定（PATCH /auth/me/organizer）で誰でも自分で切り替えられるので、
-ロールだけで通すと、ログインした人なら誰でも他のチームのログを読めてしまっていた。
+ロールで通すと、ログインした人なら誰でも他のチームのログを読めてしまっていた（RC5）。
+チームが参加申請した大会の主催者にも、チームのオーナーにも見せない。
 """
 import pytest
 from httpx import AsyncClient
 
 from app.core.security import issue_tokens
-from app.models.enums import RegistrationStatus, TournamentStatus, UserRole
+from app.models.enums import UserRole
 from tests import factories as f
 from tests.conftest import auth_headers
 
@@ -36,20 +37,14 @@ async def test_主催者に切り替えただけの人は関係の無いチー�
 
 
 @pytest.mark.asyncio
-async def test_申請先の大会の主催者は読め_申請の状態と大会の状態は問わない(client: AsyncClient, db):
+async def test_申請先の大会の主催者もオーナーも読めず_管理者だけが読める(client: AsyncClient, db):
     owner = await f.make_user(db)
     team = await f.make_team(db, owner=owner, name="LILY")
     org = await f.make_user(db, role=UserRole.ORGANIZER)
-    other_team = await f.make_team(db, owner=await f.make_user(db), name="IRIS", tag="IRS")
-    tour = await f.make_tournament(db, organizer=org, status=TournamentStatus.COMPLETED)
-    await f.register_team(db, tournament=tour, team=other_team)
+    await f.register_team(db, tournament=await f.make_tournament(db, organizer=org), team=team)
 
-    # 自分の大会があっても、このチームが申請していなければ読めない
     assert await _status(client, team, org) == 403
-
-    # 取り下げた申請でも、終わった大会でも、申請先の主催者なら読める
-    await f.register_team(db, tournament=tour, team=team, status=RegistrationStatus.WITHDRAWN)
-    assert await _status(client, team, org) == 200
+    assert await _status(client, team, owner) == 403
 
     admin = await f.make_user(db, role=UserRole.ADMIN)
     assert await _status(client, team, admin) == 200
