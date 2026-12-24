@@ -1,9 +1,11 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
 import { BackLink } from "@/components/back-link";
+import { cn } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 import type { Team, TeamStats } from "@/types/team";
 import type { ApiResponse } from "@/types/tournament";
 import { TeamHeader } from "./_components/team-header";
@@ -90,41 +92,48 @@ export default async function TeamDetailPage({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <BackLink />
-      {/* パンくずリスト（チームの階層: チーム名 > 公開ページ） */}
-      <nav
-        aria-label="パンくずリスト"
-        className="mb-6 flex items-center gap-2 text-sm text-slate-400"
-      >
-        <span className="truncate text-white">{team.name}</span>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        <span className="text-slate-400">公開ページ</span>
-      </nav>
+    <>
+      {/* 帯（バナー画像。無ければ描いた背景）とパンくず（チーム名 > 公開ページ） */}
+      <section className={cn("ns-phero", p.heroTop)} style={{ "--ph": "320px" } as CSSProperties}>
+        {team.banner_url ? (
+          <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(team.banner_url)})`, "--pos": "center 40%" } as CSSProperties} />
+        ) : (
+          <div className="ns-art" />
+        )}
+        <div className="ns-phero-shade" />
+        <div className="ns-grain" />
+        <div className="ns-wrap ns-phero-in">
+          <BackLink />
+          <nav aria-label="パンくずリスト" className="ns-crumb">
+            <span className="truncate">{team.name}</span>
+            <ChevronRight aria-hidden />
+            <span aria-current="page">公開ページ</span>
+          </nav>
+        </div>
+      </section>
 
-      {/* ヘッダー */}
-      <TeamHeader team={team} stats={stats} />
+      <div className="ns-wrap">
+        <TeamHeader team={team} stats={stats} />
+        <TeamLogLink id={id} />
+        <TeamTabs activeTab={activeTab} id={id} />
 
-      <TeamLogLink id={id} />
-
-      {/* タブナビゲーション */}
-      <TeamTabs activeTab={activeTab} id={id} />
-
-      {/* タブコンテンツ */}
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-          </div>
-        }
-      >
-        {activeTab === "overview" && <OverviewTab team={team} stats={stats} />}
-        {activeTab === "career" && <CareerTab teamId={id} />}
-        {activeTab === "players" && <PlayersTab teamId={id} />}
-        {activeTab === "rivals" && <RivalsTab teamId={id} />}
-        {activeTab === "matches" && <MatchesTab teamId={id} />}
-        {activeTab === "analytics" && <AnalyticsTab teamId={id} />}
-      </Suspense>
-    </div>
+        <div className={p.tabc}>
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-24">
+                <Loader2 className="h-8 w-8 animate-spin text-brand-400" />
+              </div>
+            }
+          >
+            {activeTab === "overview" && <OverviewTab team={team} stats={stats} />}
+            {activeTab === "career" && <CareerTab teamId={id} />}
+            {activeTab === "players" && <PlayersTab teamId={id} />}
+            {activeTab === "rivals" && <RivalsTab teamId={id} />}
+            {activeTab === "matches" && <MatchesTab teamId={id} />}
+            {activeTab === "analytics" && <AnalyticsTab teamId={id} />}
+          </Suspense>
+        </div>
+      </div>
+    </>
   );
 }

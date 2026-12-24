@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LayoutDashboard, Users, Swords, BarChart2, Trophy, Crosshair } from "lucide-react";
-import { cn } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 
 export type TeamTabId = "overview" | "career" | "players" | "rivals" | "matches" | "analytics";
 
@@ -20,29 +20,13 @@ interface TeamTabsProps {
 
 export function TeamTabs({ activeTab, id }: TeamTabsProps) {
   return (
-    <nav
-      className="flex overflow-x-auto border-b border-white/10 scrollbar-none"
-      aria-label="チーム詳細タブ"
-    >
-      {TABS.map(({ id: tabId, label, icon: Icon }) => {
-        const isActive = activeTab === tabId;
-        return (
-          <Link
-            key={tabId}
-            href={`/teams/${id}?tab=${tabId}`}
-            className={cn(
-              "flex flex-shrink-0 items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors",
-              isActive
-                ? "border-brand-500 text-brand-400"
-                : "border-transparent text-slate-500 hover:text-slate-300",
-            )}
-            aria-current={isActive ? "page" : undefined}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </Link>
-        );
-      })}
+    <nav className={p.ptabs} aria-label="チーム詳細タブ">
+      {TABS.map(({ id: tabId, label, icon: Icon }) => (
+        <Link key={tabId} href={`/teams/${id}?tab=${tabId}`} aria-current={activeTab === tabId ? "page" : undefined}>
+          <Icon aria-hidden />
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

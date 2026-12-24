@@ -1,6 +1,8 @@
 "use client";
 
 import { Award } from "lucide-react";
+import { cn } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 import { useSponsors } from "@/features/sponsors/hooks/use-sponsors";
 
 export function TeamSponsors({ teamId }: { teamId: string }) {
@@ -8,22 +10,18 @@ export function TeamSponsors({ teamId }: { teamId: string }) {
   if (!sponsors || sponsors.length === 0) return null;
 
   return (
-    <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-      <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
-        <Award className="h-4 w-4 text-brand-400" /> スポンサー
-      </h2>
-      <div className="flex flex-wrap gap-3">
+    <section className={cn("ns-panel", p.mt20)}>
+      <h2 className={p.h2i} data-jp><Award aria-hidden /> スポンサー</h2>
+      <div className={p.spn}>
         {sponsors.map((s) => {
           const inner = (
-            <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/3 px-3 py-2 transition-colors hover:border-white/20">
-              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-slate-800">
-                {s.logo_url ? <img src={s.logo_url} alt={s.name} className="h-full w-full object-contain" /> : <span className="text-[10px] font-bold text-slate-500">{s.name.slice(0, 2)}</span>}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">{s.name}</p>
-                {s.sponsor_type && <p className="text-[10px] uppercase tracking-wide text-slate-500">{s.sponsor_type}</p>}
-              </div>
-            </div>
+            <>
+              <span className={p.sl}>{s.logo_url ? <img src={s.logo_url} alt={s.name} /> : s.name.slice(0, 2)}</span>
+              <span>
+                <b>{s.name}</b>
+                {s.sponsor_type && <small>{s.sponsor_type}</small>}
+              </span>
+            </>
           );
           return s.url ? (
             <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{inner}</a>

@@ -169,6 +169,144 @@
 }
 @keyframes ns-pulse { 50% { opacity: 0.35; } }
 
+/* ── 2回目以降の画面の共通部品（デザイン案 pages.css と同じ値。ns- で始まる名前） ── */
+@layer components {
+  /* ページ上部の帯（写真か描いた背景。--ph で高さ、--h1 で見出しの大きさ） */
+  .ns-phero { position: relative; height: var(--ph, 330px); overflow: hidden; isolation: isolate; }
+  .ns-phero > .ns-photo { inset: -2%; background-position: var(--pos, center 35%); filter: saturate(1.15) contrast(1.06); }
+  .ns-phero > .ns-photo::after { background: linear-gradient(135deg, #7446ff 0%, #3a28b8 45%, #110a36 100%); opacity: 0.84; }
+  .ns-phero-shade { position: absolute; inset: 0; z-index: -1; background:
+      linear-gradient(90deg, rgba(7, 6, 14, 0.95) 0%, rgba(7, 6, 14, 0.78) 36%, rgba(7, 6, 14, 0.32) 66%, rgba(7, 6, 14, 0.45) 100%),
+      linear-gradient(180deg, rgba(7, 6, 14, 0.5) 0%, rgba(7, 6, 14, 0) 30%, rgba(7, 6, 14, 0.1) 62%, var(--bg) 100%); }
+  .ns-phero-in { position: relative; z-index: 2; height: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 56px; }
+  .ns-phero h1 { margin-top: 16px; font-size: var(--h1, 60px); font-weight: 900; line-height: 1.1; letter-spacing: 0.06em; }
+  .ns-phero h1[data-lat] { font-family: var(--en); font-weight: 800; font-stretch: 112%; letter-spacing: 0.08em; }
+  .ns-phero-sub { margin-top: 14px; font-size: 16px; color: var(--mute); letter-spacing: 0.08em; }
+  .ns-acts { display: flex; gap: 10px; flex: none; }
+  /* 作業用の画面（フォーム・設定）の見出し: 写真なし、上に淡い光 */
+  .ns-pplain { position: relative; padding: 44px 0 30px; isolation: isolate; }
+  .ns-pplain::before { content: ""; position: absolute; inset: -64px 0 0; z-index: -1; pointer-events: none; background: radial-gradient(60% 120% at 12% 0%, rgba(138, 92, 255, 0.22), transparent 70%), radial-gradient(40% 90% at 92% 0%, rgba(58, 160, 255, 0.12), transparent 70%); }
+  .ns-pplain h1 { margin-top: 12px; display: flex; align-items: center; gap: 14px; font-size: 38px; font-weight: 900; letter-spacing: 0.05em; line-height: 1.25; }
+  .ns-pplain-sub { margin-top: 8px; font-size: 14.5px; color: var(--mute); letter-spacing: 0.06em; }
+  .ns-hi { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; flex: none; background: rgba(138, 92, 255, 0.16); border: 1px solid rgba(185, 168, 255, 0.3); color: var(--v2); }
+  .ns-hi svg { width: 22px; height: 22px; }
+  .ns-crumb { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mute); letter-spacing: 0.06em; }
+  .ns-crumb a:hover, .ns-back:hover { color: #fff; }
+  .ns-crumb svg { width: 14px; height: 14px; flex: none; color: var(--faint); }
+  .ns-crumb [aria-current] { color: #fff; }
+  .ns-back { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); letter-spacing: 0.06em; }
+  .ns-back svg { width: 15px; height: 15px; }
+
+  /* 板と、その見出し（アイコン・題・説明・右の操作） */
+  .ns-panel { border-radius: 22px; padding: 24px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .ns-panel[data-glass] { background: rgba(18, 14, 38, 0.72); border-color: rgba(255, 255, 255, 0.12); backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9); }
+  .ns-panel[data-tight] { padding: 18px 20px; }
+  .ns-sh { display: flex; align-items: center; gap: 12px; }
+  .ns-sh-i { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--sb, rgba(138, 92, 255, 0.16)); color: var(--sc, var(--v2)); }
+  .ns-sh-i svg { width: 18px; height: 18px; }
+  .ns-sh h2, .ns-sh h3 { font-size: 19px; font-weight: 900; letter-spacing: 0.04em; line-height: 1.35; }
+  .ns-sh p { font-size: 12.5px; color: var(--dim); letter-spacing: 0.06em; line-height: 1.5; }
+  .ns-sh-r { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .ns-num { font-family: var(--en); font-weight: 700; letter-spacing: 0.02em; }
+
+  /* 切り替え（aria-pressed か aria-current） */
+  .ns-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+  .ns-seg > button, .ns-seg > a { height: 34px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 13px; color: var(--mute); letter-spacing: 0.06em; white-space: nowrap; }
+  .ns-seg > [aria-pressed="true"], .ns-seg > [aria-current] { background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+  .ns-seg[data-lg] > button, .ns-seg[data-lg] > a { height: 40px; padding: 0 22px; font-size: 14px; }
+  .ns-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ns-pill { height: 36px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid var(--line2); font-size: 13px; color: var(--mute); letter-spacing: 0.04em; white-space: nowrap; }
+  .ns-pill:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+  .ns-pill[aria-pressed="true"], .ns-pill[aria-current] { background: #fff; color: #0b0918; border-color: #fff; font-weight: 700; }
+  .ns-pill[data-en] { font-family: var(--en); font-size: 12px; letter-spacing: 0.14em; }
+  .ns-flabel { font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; color: var(--faint); white-space: nowrap; }
+
+  /* 入力 */
+  .ns-fl > label, .ns-fl > .ns-lb { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: rgba(236, 232, 255, 0.86); letter-spacing: 0.06em; }
+  .ns-fl > label small, .ns-fl > .ns-lb small { font-weight: 500; color: var(--dim); letter-spacing: 0.02em; }
+  .ns-req { color: #ff9db0; margin-left: 2px; }
+  .ns-inp, .ns-selw > select, .ns-tarea { width: 100%; height: 50px; padding: 0 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line2); font-size: 14.5px; color: var(--ink); outline: 0; letter-spacing: 0.03em; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+  .ns-inp::placeholder, .ns-tarea::placeholder { color: var(--faint); }
+  .ns-inp:focus, .ns-selw > select:focus, .ns-tarea:focus { border-color: rgba(185, 168, 255, 0.7); background: rgba(138, 92, 255, 0.07); box-shadow: 0 0 0 4px rgba(138, 92, 255, 0.14); }
+  .ns-inp[aria-invalid="true"], .ns-tarea[aria-invalid="true"] { border-color: rgba(255, 122, 138, 0.6); }
+  .ns-inp:disabled, .ns-selw > select:disabled, .ns-tarea:disabled { opacity: 0.55; cursor: not-allowed; }
+  .ns-tarea { height: auto; min-height: 120px; padding: 13px 16px; line-height: 1.75; resize: vertical; }
+  .ns-inp[type="date"], .ns-inp[type="datetime-local"], .ns-inp[type="time"] { color-scheme: dark; }
+  .ns-selw { position: relative; }
+  .ns-selw > select { appearance: none; padding-right: 42px; cursor: pointer; }
+  .ns-selw > svg { position: absolute; right: 14px; top: 50%; margin-top: -8px; width: 16px; height: 16px; color: var(--dim); pointer-events: none; }
+  .ns-hint { margin-top: 7px; font-size: 12px; color: var(--dim); line-height: 1.7; letter-spacing: 0.03em; }
+  .ns-ferr { margin-top: 7px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; letter-spacing: 0.03em; color: #ff9db0; }
+  .ns-ferr svg { width: 14px; height: 14px; flex: none; }
+  /* お知らせの帯（data-tone: err / ok / warn。無しは紫） */
+  .ns-msg { display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px; border-radius: 14px; font-size: 13.5px; line-height: 1.7; letter-spacing: 0.03em; background: rgba(138, 92, 255, 0.1); border: 1px solid rgba(185, 168, 255, 0.3); color: #dcd3ff; }
+  .ns-msg > svg { width: 17px; height: 17px; margin-top: 2px; flex: none; }
+  .ns-msg[data-tone="err"] { background: rgba(255, 77, 110, 0.1); border-color: rgba(255, 122, 138, 0.35); color: #ffc2cb; }
+  .ns-msg[data-tone="ok"] { background: rgba(45, 212, 191, 0.1); border-color: rgba(45, 212, 191, 0.35); color: #a9f5e8; }
+  .ns-msg[data-tone="warn"] { background: rgba(255, 181, 71, 0.09); border-color: rgba(255, 181, 71, 0.32); color: #ffdda6; }
+  /* チェックボックスとスイッチ */
+  .ns-chk { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--mute); line-height: 1.6; cursor: pointer; }
+  .ns-chk input { appearance: none; width: 20px; height: 20px; flex: none; margin-top: 1px; border-radius: 6px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.05); display: grid; place-items: center; cursor: pointer; }
+  .ns-chk input:checked { background: var(--grad); border-color: transparent; }
+  .ns-chk input:checked::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg); }
+  .ns-chk input:focus-visible { outline: 2px solid var(--v2); outline-offset: 2px; }
+  .ns-sw { position: relative; width: 46px; height: 26px; flex: none; border-radius: 999px; background: rgba(255, 255, 255, 0.14); transition: background 0.2s; }
+  .ns-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+  .ns-sw[aria-checked="true"] { background: var(--grad); }
+  .ns-sw[aria-checked="true"]::after { transform: translateX(20px); }
+  .ns-sw:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* 控えめなボタンと、取り消し・削除のボタン */
+  .ns-btn-line, .ns-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; transition: color 0.2s, background 0.2s, border-color 0.2s; }
+  .ns-btn-line { border: 1px solid var(--line2); color: var(--mute); }
+  .ns-btn-line:hover { color: #fff; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.3); }
+  .ns-btn-danger { border: 1px solid rgba(255, 122, 138, 0.45); background: rgba(255, 77, 110, 0.08); color: #ffb3bd; }
+  .ns-btn-danger:hover { background: rgba(255, 77, 110, 0.16); }
+  .ns-btn-line svg, .ns-btn-danger svg { width: 16px; height: 16px; flex: none; }
+  .ns-btn-line[data-small], .ns-btn-danger[data-small] { height: 32px; padding: 0 13px; font-size: 12px; }
+  .ns-btn-line:disabled, .ns-btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* 表 */
+  .ns-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ns-tbl th { height: 40px; padding: 0 12px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; color: var(--faint); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ns-tbl td { height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); color: rgba(245, 243, 255, 0.86); }
+  .ns-tbl tr:last-child td { border-bottom: 0; }
+  .ns-tbl tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+  /* 頭文字（ロゴが無いとき） */
+  .ns-tav { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; flex: none; overflow: hidden; background: linear-gradient(135deg, rgba(138, 92, 255, 0.4), rgba(58, 160, 255, 0.3)); font-family: var(--en); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; color: #fff; }
+  .ns-tav > img { width: 100%; height: 100%; object-fit: cover; }
+  /* ランクの帯（--t に Tier の色） */
+  .ns-tier { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px 0 9px; border-radius: 999px; background: color-mix(in srgb, var(--t) 14%, transparent); border: 1px solid color-mix(in srgb, var(--t) 55%, transparent); color: color-mix(in srgb, var(--t) 60%, #fff); font-family: var(--en); font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; white-space: nowrap; }
+  .ns-tier::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 2px; transform: rotate(45deg); background: var(--t); box-shadow: 0 0 8px var(--t); }
+  /* 小さなタグ（data-tone: v / t / p / a） */
+  .ns-tg { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-size: 12px; color: var(--mute); letter-spacing: 0.04em; white-space: nowrap; }
+  .ns-tg[data-en] { font-family: var(--en); font-size: 11.5px; letter-spacing: 0.08em; }
+  .ns-tg[data-tone="v"] { background: rgba(138, 92, 255, 0.14); border-color: rgba(185, 168, 255, 0.3); color: #dcd3ff; }
+  .ns-tg[data-tone="t"] { background: rgba(45, 212, 191, 0.1); border-color: rgba(45, 212, 191, 0.32); color: #a9f5e8; }
+  .ns-tg[data-tone="p"] { background: rgba(255, 77, 157, 0.1); border-color: rgba(255, 77, 157, 0.32); color: #ffc0dc; }
+  .ns-tg[data-tone="a"] { background: rgba(255, 181, 71, 0.1); border-color: rgba(255, 181, 71, 0.32); color: #ffdda6; }
+  /* 色つきのタグ（--c に色。無ければ紫） */
+  .ns-ttag { height: 24px; padding: 0 10px; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; background: color-mix(in srgb, var(--c, #8a5cff) 14%, transparent); color: color-mix(in srgb, var(--c, #8a5cff) 70%, #fff); border: 1px solid color-mix(in srgb, var(--c, #8a5cff) 40%, transparent); }
+  /* 項目と値の並び */
+  .ns-kv > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font-size: 13.5px; border-bottom: 1px solid var(--line); }
+  .ns-kv > div:last-child { border-bottom: 0; }
+  .ns-kv dt { color: var(--dim); letter-spacing: 0.04em; }
+  .ns-kv dd { text-align: right; font-weight: 700; }
+
+  @media (max-width: 767px) {
+    .ns-phero { height: auto; min-height: 220px; }
+    .ns-phero h1 { font-size: min(var(--h1, 60px), 32px); }
+    .ns-phero-in { min-height: inherit; flex-wrap: wrap; align-content: flex-end; gap: 16px; padding-top: 40px; padding-bottom: 40px; }
+    .ns-phero-in > * { min-width: 0; max-width: 100%; }
+    .ns-acts { flex-wrap: wrap; }
+    .ns-pplain h1 { font-size: 30px; }
+    .ns-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .ns-seg > * { flex: none; }
+    .ns-tbl { display: block; max-width: 100%; overflow-x: auto; }
+    .ns-crumb > * { flex: none; white-space: nowrap; }
+  }
+}
+
 /* ── Live Experience（ライブ感）用モーション ─────────────────────────────── */
 @layer utilities {
   /* LIVEドット: ゆっくり点滅 + 外側の波紋 */

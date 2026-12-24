@@ -50,12 +50,12 @@ export function WinRateChart({ data }: WinRateChartProps) {
       <AreaChart data={formatted} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="winRateGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+            <stop offset="5%" stopColor="#34d399" stopOpacity={0.3} />
+            <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
           </linearGradient>
           <linearGradient id="ratingGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#a78bfa" stopOpacity={0.2} />
-            <stop offset="95%" stopColor="#a78bfa" stopOpacity={0} />
+            <stop offset="5%" stopColor="#9b7bff" stopOpacity={0.2} />
+            <stop offset="95%" stopColor="#9b7bff" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -63,7 +63,7 @@ export function WinRateChart({ data }: WinRateChartProps) {
 
         <XAxis
           dataKey="month"
-          tick={{ fill: "#64748b", fontSize: 11 }}
+          tick={{ fill: "rgba(236,232,255,0.45)", fontSize: 11 }}
           axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
           tickLine={false}
         />
@@ -71,7 +71,7 @@ export function WinRateChart({ data }: WinRateChartProps) {
         <YAxis
           yAxisId="rate"
           domain={[0, 100]}
-          tick={{ fill: "#64748b", fontSize: 11 }}
+          tick={{ fill: "rgba(236,232,255,0.45)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v) => `${v}%`}
@@ -81,7 +81,7 @@ export function WinRateChart({ data }: WinRateChartProps) {
         <YAxis
           yAxisId="rating"
           orientation="right"
-          tick={{ fill: "#64748b", fontSize: 11 }}
+          tick={{ fill: "rgba(236,232,255,0.45)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           width={48}
@@ -90,7 +90,7 @@ export function WinRateChart({ data }: WinRateChartProps) {
         <Tooltip content={<CustomTooltip />} />
 
         <Legend
-          wrapperStyle={{ fontSize: 11, color: "#64748b", paddingTop: 8 }}
+          wrapperStyle={{ fontSize: 11, color: "rgba(236,232,255,0.6)", paddingTop: 8 }}
           formatter={(value) =>
             value === "win_rate_pct" ? "勝率 (%)" : "レーティング"
           }
@@ -101,11 +101,11 @@ export function WinRateChart({ data }: WinRateChartProps) {
           type="monotone"
           dataKey="win_rate_pct"
           name="win_rate_pct"
-          stroke="#3b82f6"
+          stroke="#34d399"
           strokeWidth={2}
           fill="url(#winRateGrad)"
-          dot={{ r: 3, fill: "#3b82f6", strokeWidth: 0 }}
-          activeDot={{ r: 5, fill: "#3b82f6" }}
+          dot={{ r: 3, fill: "#34d399", strokeWidth: 0 }}
+          activeDot={{ r: 5, fill: "#34d399" }}
         />
 
         <Area
@@ -113,7 +113,7 @@ export function WinRateChart({ data }: WinRateChartProps) {
           type="monotone"
           dataKey="rating"
           name="rating"
-          stroke="#a78bfa"
+          stroke="#9b7bff"
           strokeWidth={1.5}
           strokeDasharray="4 2"
           fill="url(#ratingGrad)"
