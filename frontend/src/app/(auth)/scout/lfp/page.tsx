@@ -7,6 +7,9 @@ import { Users, ChevronRight, Plus, Shield, Clock, MapPin, Star } from "lucide-r
 import { useLFPList } from "@/features/lfp/hooks/use-lfp";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import sc from "@/components/night/scout.module.css";
 import type { LFPPost } from "@/features/lfp/api/lfp-api";
 import { ScoutFilterBar, type ScoutStatusOption } from "../_components/scout-filter-bar";
 
@@ -15,18 +18,18 @@ const RANKS = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascen
 const REGIONS = ["全国", "北海道", "東北", "関東", "中部", "関西", "中国", "四国", "九州", "海外", "オンラインのみ"];
 
 
-const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
-  open: { label: "募集中", cls: "bg-green-500/10 text-green-400" },
-  paused: { label: "一時停止", cls: "bg-yellow-500/10 text-yellow-400" },
-  closed: { label: "募集終了", cls: "bg-white/5 text-slate-500" },
+const STATUS_LABEL: Record<string, string> = {
+  open: "募集中",
+  paused: "一時停止",
+  closed: "募集終了",
 };
 
 // フィルタピル配色はカードバッジ(STATUS_LABEL)と同系統
 const FILTER_STATUSES: ScoutStatusOption[] = [
-  { value: "", label: "すべて", activeCls: "bg-brand-500 text-white shadow-sm" },
-  { value: "open", label: "募集中", dot: "bg-green-400", activeCls: "border-green-400/40 bg-green-500/20 text-green-300" },
-  { value: "paused", label: "一時停止", dot: "bg-yellow-400", activeCls: "border-yellow-400/40 bg-yellow-500/20 text-yellow-300" },
-  { value: "closed", label: "募集終了", dot: "bg-slate-400", activeCls: "border-slate-400/40 bg-slate-500/25 text-slate-200" },
+  { value: "", label: "すべて" },
+  { value: "open", label: "募集中", color: "#34d399" },
+  { value: "paused", label: "一時停止", color: "#facc15" },
+  { value: "closed", label: "募集終了", color: "#94a3b8" },
 ];
 
 export default function LFPListPage() {
@@ -46,131 +49,118 @@ export default function LFPListPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/scout" className="text-slate-500 hover:text-white transition-colors">Scout</Link>
-          <ChevronRight className="h-4 w-4 text-slate-600" />
-          <h1 className="text-xl font-black text-white">チーム募集 (LFP)</h1>
-        </div>
-        {isAuthenticated && (
-          <Link href="/scout/lfp/new"
-            className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 transition-colors">
-            <Plus className="h-4 w-4" /> 募集を作成
+    <div className={sc.page} data-k="lfp">
+      <PageHero
+        className={sc.band}
+        height={330}
+        img={PHOTO.arena}
+        imgPos="center 40%"
+        crumb={
+          <nav aria-label="パンくずリスト" className="ns-crumb">
+            <Link href="/scout">Scout</Link>
+            <ChevronRight aria-hidden />
+            <span aria-current="page">チーム募集 (LFP)</span>
+          </nav>
+        }
+        eyebrow="LFP · LOOKING FOR PLAYERS"
+        title={<>チーム募集<span className={sc.lat}>(LFP)</span></>}
+        sub="メンバーを募集しているチームを見つける掲示板。"
+        actions={isAuthenticated && (
+          <Link href="/scout/lfp/new" className="ns-btn">
+            <Plus aria-hidden /> 募集を作成
           </Link>
         )}
-      </div>
-
-      {/* フィルター */}
-      <ScoutFilterBar
-        statusOptions={FILTER_STATUSES}
-        status={filterStatus}
-        onStatus={setFilterStatus}
-        role={filterRole}
-        onRole={setFilterRole}
-        roles={ROLES}
-        rankMin={filterRankMin}
-        onRankMin={setFilterRankMin}
-        rankMax={filterRankMax}
-        onRankMax={setFilterRankMax}
-        ranks={RANKS}
-        region={filterRegion}
-        onRegion={setFilterRegion}
-        regions={REGIONS}
       />
 
-      {/* 結果 */}
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-white/5" />
-          ))}
-        </div>
-      ) : !posts || posts.length === 0 ? (
-        <div className="flex flex-col items-center py-20 text-center">
-          <Users className="mb-3 h-12 w-12 text-slate-700" />
-          <p className="text-sm text-slate-500">条件に合う募集がありません</p>
-          {isAuthenticated && (
-            <Link href="/scout/lfp/new" className="mt-4 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-600 transition-colors">
-              最初の募集を作成
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {posts.map((p) => <LFPCard key={p.id} post={p} />)}
-        </div>
-      )}
+      <div className="ns-pad">
+        {/* フィルター */}
+        <ScoutFilterBar
+          statusOptions={FILTER_STATUSES}
+          status={filterStatus}
+          onStatus={setFilterStatus}
+          role={filterRole}
+          onRole={setFilterRole}
+          roles={ROLES}
+          rankMin={filterRankMin}
+          onRankMin={setFilterRankMin}
+          rankMax={filterRankMax}
+          onRankMax={setFilterRankMax}
+          ranks={RANKS}
+          region={filterRegion}
+          onRegion={setFilterRegion}
+          regions={REGIONS}
+        />
+
+        {/* 結果 */}
+        {isLoading ? (
+          <div className={sc.board}>
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className={sc.skel} />)}
+          </div>
+        ) : !posts || posts.length === 0 ? (
+          <div className={cn("ns-empty", sc.none)}>
+            <Users aria-hidden />
+            <b>条件に合う募集がありません</b>
+            {isAuthenticated && (
+              <Link href="/scout/lfp/new" className="ns-btn">最初の募集を作成</Link>
+            )}
+          </div>
+        ) : (
+          <div className={sc.board}>
+            {posts.map((p) => <LFPCard key={p.id} post={p} />)}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 function LFPCard({ post }: { post: LFPPost }) {
-  const st = STATUS_LABEL[post.status] ?? STATUS_LABEL.open;
+  const status = STATUS_LABEL[post.status] ? post.status : "open";
   return (
-    <Link href={`/scout/lfp/${post.id}`}
-      className="block rounded-xl border border-white/8 bg-slate-900 p-4 hover:border-brand-500/40 transition-colors">
-      <div className="flex items-start gap-4">
-        {/* チームロゴ */}
-        <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-800 flex items-center justify-center">
-          {post.team_logo_url
-            ? <img src={post.team_logo_url} alt="" className="h-full w-full object-contain" />
-            : <Shield className="h-6 w-6 text-slate-600" />}
+    <Link href={`/scout/lfp/${post.id}`} className={sc.pc}>
+      {/* チームロゴ */}
+      <span className={sc.pav} data-logo={post.team_logo_url ? "" : undefined}>
+        {post.team_logo_url ? <img src={post.team_logo_url} alt="" /> : <Shield aria-hidden />}
+      </span>
+
+      <div className={sc.bd}>
+        <div className={sc.tp}>
+          <div>
+            <div className={sc.nm}>
+              <span className={sc.st} data-s={status}>{STATUS_LABEL[status]}</span>
+              <span className={sc.tm}>{post.team_name} [{post.team_tag}]</span>
+            </div>
+            <h3>{post.title}</h3>
+          </div>
+          <div className={sc.rt}>
+            {/* チームの大会実績（AXELIA競技ランキング） */}
+            {post.tier_label && post.rp != null && post.rp > 0 && (
+              <span
+                className={sc.rb}
+                style={{ color: post.tier_color ?? undefined, borderColor: `${post.tier_color}66` }}
+                title={`大会実績: ${post.rp} RP${post.ranking ? ` / 総合${post.ranking}位` : ""}`}
+              >
+                {post.tier_label} · {post.rp}RP
+              </span>
+            )}
+            <span className={sc.ln}>
+              {(post.championships ?? 0) > 0 && <span className={sc.mvp}>🏆×{post.championships}</span>}
+              <span className={cn(sc.rk, rankColor(post.min_rank))}>{post.min_rank}〜</span>
+              <span>· {post.headcount}名募集</span>
+            </span>
+          </div>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", st.cls)}>{st.label}</span>
-                <span className="text-xs text-slate-500">{post.team_name} [{post.team_tag}]</span>
-              </div>
-              <h3 className="mt-0.5 text-sm font-bold text-white">{post.title}</h3>
-            </div>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {/* チームの大会実績（AXELIA競技ランキング） */}
-              {post.tier_label && post.rp != null && post.rp > 0 && (
-                <span
-                  className="rounded-full border px-2 py-0.5 text-[10px] font-bold"
-                  style={{ color: post.tier_color ?? undefined, borderColor: `${post.tier_color}66` }}
-                  title={`大会実績: ${post.rp} RP${post.ranking ? ` / 総合${post.ranking}位` : ""}`}
-                >
-                  {post.tier_label} · {post.rp}RP
-                </span>
-              )}
-              {(post.championships ?? 0) > 0 && (
-                <span className="text-[10px] font-bold text-yellow-400">🏆×{post.championships}</span>
-              )}
-              <span className={cn("text-xs font-bold", rankColor(post.min_rank))}>
-                {post.min_rank}〜
-              </span>
-              <span className="text-xs text-slate-500">· {post.headcount}名募集</span>
-            </div>
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {post.roles.map((r) => (
-              <span key={r} className="rounded-md bg-brand-500/10 px-2 py-0.5 text-[10px] font-semibold text-brand-400">{r}</span>
-            ))}
-            {post.region && (
-              <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                <MapPin className="h-3 w-3" />{post.region}
-              </span>
-            )}
-            {post.activity_level && (
-              <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                <Star className="h-3 w-3" />{post.activity_level}
-              </span>
-            )}
-            {post.activity_time.length > 0 && (
-              <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                <Clock className="h-3 w-3" />{post.activity_time.slice(0, 2).join(" / ")}
-              </span>
-            )}
-            {post.deadline && (
-              <span className="ml-auto text-[10px] text-slate-600">期限: {post.deadline}</span>
-            )}
-          </div>
+        <div className={sc.meta}>
+          {post.roles.map((r) => (
+            <span key={r} className="ns-tg" data-en data-tone="v">{r}</span>
+          ))}
+          {post.region && <span><MapPin aria-hidden />{post.region}</span>}
+          {post.activity_level && <span><Star aria-hidden />{post.activity_level}</span>}
+          {post.activity_time.length > 0 && (
+            <span><Clock aria-hidden />{post.activity_time.slice(0, 2).join(" / ")}</span>
+          )}
+          {post.deadline && <span className={sc.dl}>期限: {post.deadline}</span>}
         </div>
       </div>
     </Link>

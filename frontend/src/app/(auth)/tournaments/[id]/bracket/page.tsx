@@ -88,7 +88,7 @@ export default async function BracketPage({ params }: Props) {
             <nav aria-label="パンくずリスト" className="ns-crumb">
               <Link href="/tournaments">大会一覧</Link>
               <ChevronRight aria-hidden />
-              <Link href={`/tournaments/${id}`} className="min-w-0 truncate">{tournamentName}</Link>
+              <Link href={`/tournaments/${id}`} className="min-w-0 shrink truncate">{tournamentName}</Link>
               <ChevronRight aria-hidden />
               <span aria-current="page">ブラケット</span>
             </nav>

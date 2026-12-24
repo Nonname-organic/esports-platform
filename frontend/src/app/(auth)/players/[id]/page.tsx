@@ -116,7 +116,7 @@ export default async function PlayerDetailPage({ params, searchParams }: Props) 
                 <ChevronRight aria-hidden />
               </>
             )}
-            <span aria-current="page" className="truncate">{player.in_game_name}</span>
+            <span aria-current="page" className="min-w-0 shrink truncate">{player.in_game_name}</span>
           </nav>
         </div>
       </section>
