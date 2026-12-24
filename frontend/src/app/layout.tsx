@@ -8,11 +8,13 @@ import { DemoBanner } from "@/components/demo-banner";
 import { SITE_URL } from "@/lib/site";
 
 // 案A NIGHT STAGE の書体: 和文は Zen Kaku Gothic New、英数字の見出しと数字は Archivo（幅の軸も使う）。
-// 和文は字が多いので先読みは latin だけにして、残りは使った文字の分だけ読み込ませる。
+// 和文は先読みしない: 先読みすると数十ファイル分の Link ヘッダー（約6KB）が付き、
+// nginx の既定の上限（4KB）を超えて 502 になる。使った文字の分だけ後から読み込まれる。
 const jp = Zen_Kaku_Gothic_New({
   weight: ["400", "500", "700", "900"],
   subsets: ["latin"],
   display: "swap",
+  preload: false,
   variable: "--font-jp",
 });
 const en = Archivo({
