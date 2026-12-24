@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import m from "@/components/night/match.module.css";
 import type { MatchDetail, PlayerStat } from "@/types/match";
 
 interface PlayerStatsTabProps {
@@ -78,70 +78,54 @@ export function PlayerStatsTab({ match }: PlayerStatsTabProps) {
   const maxACS = Math.max(...stats.map((s) => s.acs), 1);
 
   const renderTable = (players: AggStat[], teamName: string) => (
-    <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-900">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <p className="text-sm font-bold text-white">{teamName}</p>
-      </div>
-      <table className="w-full min-w-max text-xs">
-        <thead>
-          <tr className="border-b border-white/8 text-slate-500">
-            <th className="px-4 py-2.5 text-left">プレイヤー</th>
-            <th className="px-3 py-2.5 text-center font-medium">ACS</th>
-            <th className="px-3 py-2.5 text-center font-medium">K</th>
-            <th className="px-3 py-2.5 text-center font-medium">D</th>
-            <th className="px-3 py-2.5 text-center font-medium">A</th>
-            <th className="px-3 py-2.5 text-center font-medium">KDA</th>
-            <th className="px-3 py-2.5 text-center font-medium">FB</th>
-            <th className="px-3 py-2.5 text-center font-medium">FB%</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-white/5">
-          {players.map((p, i) => {
-            const acsBar = (p.acs / maxACS) * 100;
-            return (
-              <tr key={p.player_id} className={cn(
-                "hover:bg-white/3 transition-colors",
-                i === 0 && "bg-yellow-500/3",
-              )}>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    {p.agent && <span className="rounded bg-white/5 px-1.5 text-[9px] text-slate-400 whitespace-nowrap shrink-0">{p.agent}</span>}
-                    <div>
-                      <p className="font-semibold text-white">{p.player_name}</p>
-                      {/* ACSバー */}
-                      <div className="mt-0.5 h-1 w-24 overflow-hidden rounded-full bg-white/10">
-                        <div className="h-full rounded-full bg-brand-500/60" style={{ width: `${acsBar}%` }} />
-                      </div>
-                    </div>
-                    {i === 0 && <span className="ml-1 rounded-full bg-yellow-500/10 px-1.5 py-0.5 text-[9px] font-bold text-yellow-400">TOP</span>}
-                  </div>
+    <div className={m.pss}>
+      <p className={m.pssHd}>{teamName}</p>
+      <div className={m.pssBd}>
+        <table className="ns-tbl" style={{ minWidth: 640 }}>
+          <thead>
+            <tr>
+              <th>プレイヤー</th>
+              <th data-r="">ACS</th>
+              <th data-r="">K</th>
+              <th data-r="">D</th>
+              <th data-r="">A</th>
+              <th data-r="">KDA</th>
+              <th data-r="">FB</th>
+              <th data-r="">FB%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {players.map((p, i) => (
+              <tr key={p.player_id} data-top={i === 0 ? "" : undefined}>
+                <td>
+                  {p.agent && <span className={m.ag3}>{p.agent}</span>}
+                  <span className={m.pn2}>
+                    <b>{p.player_name}</b>
+                    {i === 0 && <span className={m.topTag}>TOP</span>}
+                    <span className={m.acsb} aria-hidden="true"><i style={{ width: `${(p.acs / maxACS) * 100}%` }} /></span>
+                  </span>
                 </td>
-                <td className="px-3 py-3 text-center font-black text-white">{p.acs}</td>
-                <td className="px-3 py-3 text-center font-semibold text-green-400">{p.kills}</td>
-                <td className="px-3 py-3 text-center font-semibold text-red-400">{p.deaths}</td>
-                <td className="px-3 py-3 text-center font-semibold text-blue-400">{p.assists}</td>
-                <td className={cn("px-3 py-3 text-center font-bold", p.kda >= 3 ? "text-green-400" : p.kda >= 1.5 ? "text-white" : "text-red-400")}>
-                  {p.kda.toFixed(2)}
-                </td>
-                <td className="px-3 py-3 text-center font-semibold text-orange-400">{p.first_bloods}</td>
-                <td className="px-3 py-3 text-center text-slate-300">{p.fbRate}%</td>
+                <td data-r="" data-n="">{p.acs}</td>
+                <td data-r="" data-n="">{p.kills}</td>
+                <td data-r="" data-n="">{p.deaths}</td>
+                <td data-r="" data-n="">{p.assists}</td>
+                <td data-r="" data-n="">{p.kda.toFixed(2)}</td>
+                <td data-r="" data-n="">{p.first_bloods}</td>
+                <td data-r="" data-n="">{p.fbRate}%</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
   return (
-    <div className="space-y-4 pt-4">
-      {/* ソート */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-500">ソート:</span>
+    <div>
+      <div className={m.sortb}>
+        <span>ソート:</span>
         {SORT_OPTIONS.map(({ key, label }) => (
-          <button key={key} onClick={() => setSortKey(key)}
-            className={cn("rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
-              sortKey === key ? "border-brand-500/50 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-500 hover:text-white")}>
+          <button key={key} type="button" aria-pressed={sortKey === key} onClick={() => setSortKey(key)}>
             {label}
           </button>
         ))}

@@ -33,10 +33,10 @@
 
 /* タブ */
 .ptabs { margin-top: 22px; display: flex; gap: 4px; padding: 5px; border-radius: 18px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
-.ptabs a { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 13px; font-family: var(--en); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--mute); white-space: nowrap; }
-.ptabs a svg { width: 16px; height: 16px; }
-.ptabs a:hover { color: #fff; }
-.ptabs a[aria-current] { background: linear-gradient(135deg, rgba(138, 92, 255, 0.9), rgba(58, 160, 255, 0.75)); color: #fff; box-shadow: 0 14px 30px -14px rgba(138, 92, 255, 0.9); }
+.ptabs a, .ptabs button { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 13px; font-family: var(--en); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--mute); white-space: nowrap; }
+.ptabs a svg, .ptabs button svg { width: 16px; height: 16px; }
+.ptabs a:hover, .ptabs button:hover { color: #fff; }
+.ptabs a[aria-current], .ptabs button[aria-pressed="true"] { background: linear-gradient(135deg, rgba(138, 92, 255, 0.9), rgba(58, 160, 255, 0.75)); color: #fff; box-shadow: 0 14px 30px -14px rgba(138, 92, 255, 0.9); }
 .tabc { padding: 22px 0 110px; }
 
 /* 板の中の見出しと並べ方 */
@@ -382,11 +382,11 @@
   .tag2 { display: block; margin: 6px 0 0; font-size: 16px; vertical-align: 0; }
   .who { flex-basis: 100%; }
   .pcMid { flex-wrap: wrap; gap: 14px; }
-  .pcSt { grid-template-columns: repeat(2, auto); }
+  .pcSt { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .pcSt[data-t4] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ptabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .ptabs::-webkit-scrollbar { display: none; }
-  .ptabs a { flex: none; padding: 0 16px; }
+  .ptabs a, .ptabs button { flex: none; padding: 0 16px; }
   .g2, .g2Wide, .sumc[data-n="3"] { grid-template-columns: minmax(0, 1fr); }
   .sumc, .rk3, .tinfo, .sg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tl5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import p from "@/components/night/profile.module.css";
+import { mapTone } from "@/components/night/map-tone";
 import { fmtNum, fmtPct, wrHex, DASH } from "./stat-format";
 
 export interface MapCardData {
@@ -14,21 +15,9 @@ export interface MapCardData {
   first_kill_rate?: number | null;
 }
 
-/** マップの絵の代わりに描く色（光の色 / 下地の色）。マップ名から毎回同じ組を選ぶ */
-const MAP_TONES: Array<[string, string]> = [
-  ["#8a5cff", "#2b1e63"], ["#f59e0b", "#3a2412"], ["#2dd4bf", "#0f2f33"],
-  ["#ff6fb5", "#3a1430"], ["#fb7185", "#3a1520"], ["#60a5fa", "#132544"],
-];
-
-function toneOf(name: string): [string, string] {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return MAP_TONES[h % MAP_TONES.length];
-}
-
 /** Mapカード（Maps タブのグリッド要素） */
 export function MapCard({ data }: { data: MapCardData }) {
-  const [a1, a2] = toneOf(data.map);
+  const [a1, a2] = mapTone(data.map);
   return (
     <div className={p.mpc} style={{ "--a1": `${a1}88`, "--a2": a2 } as CSSProperties}>
       <div className={p.mpArt}>
