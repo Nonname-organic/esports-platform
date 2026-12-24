@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Trophy, LogOut, LogIn } from "lucide-react";
+import { LogOut, LogIn } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { NotificationBell } from "@/components/notification-bell";
 import { GlobalSearch } from "@/components/global-search";
@@ -26,7 +26,7 @@ export function Header() {
         {/* 左のメニューが隠れる幅（lg 未満）では、ここから同じ行き先を開く */}
         <MobileMenu />
         <Link href="/" className={s.logo} aria-label="AXELIA">
-          <Trophy aria-hidden />
+          <img src="/brand/axelia-logo.png" alt="" width={32} height={28} />
           <span>AXELIA</span>
         </Link>
 

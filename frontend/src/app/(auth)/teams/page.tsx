@@ -7,6 +7,7 @@ import { useMyTeams } from "@/features/teams/hooks/use-teams";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
 import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
 import a from "@/components/night/acct.module.css";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -33,6 +34,8 @@ export default function MyTeamsPage() {
       <PageHero
         className={a.ac}
         height={270}
+        img={PHOTO.players}
+        imgPos="center 40%"
         eyebrow={<><Shield aria-hidden className="h-3.5 w-3.5" />MY TEAMS</>}
         title="マイチーム"
         sub="作成・参加中のチーム"

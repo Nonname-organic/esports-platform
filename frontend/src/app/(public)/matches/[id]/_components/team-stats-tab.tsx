@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { mapTone } from "@/components/night/map-tone";
+import { toneOf } from "@/components/night/tone";
 import pf from "@/components/night/profile.module.css";
 import m from "@/components/night/match.module.css";
 import type { MatchDetail, PlayerStat } from "@/types/match";
@@ -90,7 +90,7 @@ export function TeamStatsTab({ match }: TeamStatsTabProps) {
               ? `${Math.floor(game.duration_seconds / 60)}:${String(game.duration_seconds % 60).padStart(2, "0")}`
               : "—";
             return (
-              <div key={game.id} style={{ "--mc": mapTone(game.map_name)[0] } as CSSProperties}>
+              <div key={game.id} style={{ "--mc": toneOf(game.map_name)[0] } as CSSProperties}>
                 <b data-w={game.winner_id === match.team1?.id ? "" : undefined}>{game.team1_score}</b>
                 <p>
                   {game.map_name ?? `Map ${game.game_number}`}

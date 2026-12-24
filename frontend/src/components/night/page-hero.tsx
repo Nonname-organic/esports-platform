@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * frame: サイドバーのある画面は "pad"、無い画面（公開ページ）は "wrap"（中央寄せ）。
  */
 export function PageHero({
-  eyebrow, title, sub, crumb, actions, img, height, lat, frame = "pad", className, titleClassName, children,
+  eyebrow, title, sub, crumb, actions, img, imgPos, height, lat, frame = "pad", className, titleClassName, children,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -14,6 +14,8 @@ export function PageHero({
   crumb?: ReactNode;
   actions?: ReactNode;
   img?: string | null;
+  /** 写真の見せる位置（background-position） */
+  imgPos?: string;
   height?: number;
   /** 見出しを英字の書体で出す */
   lat?: boolean;
@@ -25,7 +27,7 @@ export function PageHero({
   return (
     <section className={cn("ns-phero", className)} style={height ? ({ "--ph": `${height}px` } as CSSProperties) : undefined}>
       {img ? (
-        <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(img)})` } as CSSProperties} />
+        <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(img)})`, ...(imgPos ? { "--pos": imgPos } : {}) } as CSSProperties} />
       ) : (
         <div className="ns-art" />
       )}

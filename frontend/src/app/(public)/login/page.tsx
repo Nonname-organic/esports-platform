@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Trophy, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { apiClient } from "@/lib/api-client";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -67,9 +67,7 @@ function LoginForm() {
     <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/20">
-            <Trophy className="h-7 w-7 text-brand-400" />
-          </div>
+          <img src="/brand/axelia-logo.png" alt="" width={64} height={56} className="mx-auto mb-4 h-14 w-auto" />
           <h1 className="text-2xl font-black text-white">ログイン</h1>
           <p className="mt-1 text-sm text-slate-400">AXELIA にサインイン</p>
         </div>

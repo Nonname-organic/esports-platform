@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
 import s from "./chrome.module.css";
 
 /**
@@ -15,7 +14,7 @@ export function Footer() {
         <div className={s.ftTop}>
           <div>
             <Link href="/" className={s.logo} aria-label="AXELIA">
-              <Trophy aria-hidden />
+              <img src="/brand/axelia-logo.png" alt="" width={32} height={28} />
               <span>AXELIA</span>
             </Link>
             <p className={s.ftTag}>VALORANT大会の運営・記録・統計を一元化するプラットフォーム</p>

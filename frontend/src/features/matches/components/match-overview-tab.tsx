@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Map, Trophy } from "lucide-react";
 import { formatDate, getMatchStatusLabel } from "@/lib/utils";
-import { mapTone } from "@/components/night/map-tone";
+import { toneOf } from "@/components/night/tone";
 import pf from "@/components/night/profile.module.css";
 import m from "@/components/night/match.module.css";
 import type { MatchDetail } from "@/types/match";
@@ -31,7 +31,7 @@ export function MatchOverviewTab({ match }: { match: MatchDetail }) {
               const r = (win: boolean, lose: boolean) => (win ? "w" : lose ? "l" : undefined);
 
               return (
-                <div key={game.id} className={m.mr} style={{ "--mc": mapTone(game.map_name)[0] } as CSSProperties}>
+                <div key={game.id} className={m.mr} style={{ "--mc": toneOf(game.map_name)[0] } as CSSProperties}>
                   <span className={m.mrS} data-r={r(t1Win, t2Win)}>
                     {game.team1_score}
                     {t1Win && <Trophy aria-label="勝利" />}

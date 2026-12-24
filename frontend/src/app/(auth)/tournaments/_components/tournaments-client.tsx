@@ -8,6 +8,7 @@ import { TournamentGridSkeleton, TOURNAMENT_GRID } from "@/features/tournaments/
 import { useTournamentList } from "@/features/tournaments/hooks/use-tournaments";
 import { SELECTABLE_GAMES, type GameType, type TournamentStatus } from "@/types/tournament";
 import type { TournamentSortOrder } from "@/features/tournaments/api/tournament-api";
+import { PHOTO } from "@/components/night/photos";
 import s from "./tournaments.module.css";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
@@ -142,7 +143,7 @@ export function TournamentsClient() {
     <div>
       {/* ページの見出し */}
       <section className={s.lhero}>
-        <div className="ns-art" />
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.stage})` } as React.CSSProperties} />
         <div className={s.shade} />
         <div className="ns-beam ns-beam-1" />
         <div className="ns-beam ns-beam-2" />

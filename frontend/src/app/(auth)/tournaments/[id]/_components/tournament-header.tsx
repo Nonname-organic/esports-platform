@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatPrize, getStatusLabel, getStatusTone } from "@/lib/utils";
 import type { TournamentDetail } from "@/types/tournament";
+import { PHOTO } from "@/components/night/photos";
 import s from "./detail.module.css";
 
 const FORMAT_LABEL: Record<string, string> = {
@@ -21,12 +22,8 @@ export function TournamentHeader({ tournament }: TournamentHeaderProps) {
 
   return (
     <section className={s.dhero}>
-      {/* バナー（無ければ描いた絵） */}
-      {tournament.banner_url ? (
-        <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(tournament.banner_url)})` } as React.CSSProperties} />
-      ) : (
-        <div className="ns-art" />
-      )}
+      {/* バナー（無ければ会場の写真） */}
+      <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(tournament.banner_url || PHOTO.venue)})` } as React.CSSProperties} />
       <div className={s.shade} />
       <div className="ns-beam ns-beam-1" />
       <div className="ns-grain" />

@@ -2,11 +2,16 @@
 // Server Component でブラケット初期データを取得し props として渡す
 // Client Component (BracketView + useBracket) が 30秒ポーリングで自動更新
 
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { serverFetch } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { PHOTO } from "@/components/night/photos";
+import pf from "@/components/night/profile.module.css";
+import b from "@/components/night/bracket.module.css";
 import { BracketPageClient } from "./_components/bracket-page-client";
 import { themeFromRules } from "@/features/tournaments/components/bracket/theme";
 import type { ApiResponse, BracketResponse, BracketTheme, TournamentDetail } from "@/types/tournament";
@@ -72,29 +77,31 @@ export default async function BracketPage({ params }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-full px-4 py-8">
-      {/* パンくずリスト */}
-      <nav className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/tournaments" className="shrink-0 whitespace-nowrap hover:text-white">
-          大会一覧
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-        <Link href={`/tournaments/${id}`} className="min-w-0 truncate hover:text-white">
-          {tournamentName}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-        <span className="shrink-0 whitespace-nowrap text-white">ブラケット</span>
-      </nav>
-
-      <div className="mb-6 flex items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-2xl font-black text-white">{tournamentName}</h1>
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-400">
-          30秒ごとに自動更新
-        </span>
-      </div>
+    <>
+      {/* 帯（紙吹雪の客席の写真）とパンくずリスト・大会名 */}
+      <section className={cn("ns-phero", pf.heroTop, b.top)} style={{ "--ph": "330px" } as CSSProperties}>
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.confetti})`, "--pos": "center 45%" } as CSSProperties} />
+        <div className="ns-phero-shade" />
+        <div className="ns-grain" />
+        <div className="ns-pad ns-phero-in">
+          <div className={b.bhd}>
+            <nav aria-label="パンくずリスト" className="ns-crumb">
+              <Link href="/tournaments">大会一覧</Link>
+              <ChevronRight aria-hidden />
+              <Link href={`/tournaments/${id}`} className="min-w-0 truncate">{tournamentName}</Link>
+              <ChevronRight aria-hidden />
+              <span aria-current="page">ブラケット</span>
+            </nav>
+            <h1>{tournamentName}</h1>
+            <p className={b.au}><i aria-hidden />30秒ごとに自動更新</p>
+          </div>
+        </div>
+      </section>
 
       {/* SSRの初期データ + CSRポーリングで最新化するクライアントコンポーネント */}
-      <BracketPageClient tournamentId={id} initialBracket={initialBracket} theme={theme} />
-    </div>
+      <div className={cn("ns-pad", b.bwrap)}>
+        <BracketPageClient tournamentId={id} initialBracket={initialBracket} theme={theme} />
+      </div>
+    </>
   );
 }

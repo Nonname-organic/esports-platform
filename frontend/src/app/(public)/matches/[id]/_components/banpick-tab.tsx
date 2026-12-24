@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Shield, CheckCircle2, XCircle } from "lucide-react";
-import { mapTone } from "@/components/night/map-tone";
+import { toneOf } from "@/components/night/tone";
 import pf from "@/components/night/profile.module.css";
 import m from "@/components/night/match.module.css";
 import type { MatchDetail, BanPick } from "@/types/match";
@@ -59,7 +59,7 @@ export function BanPickTab({ match }: BanPickTabProps) {
               {picks.map((bp) => {
                 const team = bp.team_id === match.team1?.id ? match.team1 : match.team2;
                 return (
-                  <div key={bp.order} style={{ "--mc": mapTone(bp.map_name)[0] } as CSSProperties}>
+                  <div key={bp.order} style={{ "--mc": toneOf(bp.map_name)[0] } as CSSProperties}>
                     <b>{bp.map_name}</b>
                     <p>{team?.name ?? "?"} pick</p>
                   </div>

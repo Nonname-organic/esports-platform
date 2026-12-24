@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import p from "@/components/night/profile.module.css";
-import { mapTone } from "@/components/night/map-tone";
+import { toneOf } from "@/components/night/tone";
 import { fmtNum, fmtPct, wrHex, DASH } from "./stat-format";
 
 export interface MapCardData {
@@ -17,7 +17,7 @@ export interface MapCardData {
 
 /** Mapカード（Maps タブのグリッド要素） */
 export function MapCard({ data }: { data: MapCardData }) {
-  const [a1, a2] = mapTone(data.map);
+  const [a1, a2] = toneOf(data.map);
   return (
     <div className={p.mpc} style={{ "--a1": `${a1}88`, "--a2": a2 } as CSSProperties}>
       <div className={p.mpArt}>

@@ -10,6 +10,7 @@ import type { LeaderboardEntry, PlayerLeaderboardEntry, SeasonScope } from "@/fe
 import { RankBadge } from "@/components/rank-badge";
 import { AnimatedNumber } from "@/components/live/animated-number";
 import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
 import s from "./rankings.module.css";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
@@ -30,6 +31,8 @@ export function RankingsClient() {
       <PageHero
         frame="wrap"
         height={380}
+        img={PHOTO.arena}
+        imgPos="0% 35%"
         className={s.hero}
         eyebrow="COMPETITIVE"
         title="RANKINGS"

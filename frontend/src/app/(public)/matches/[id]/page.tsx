@@ -11,6 +11,7 @@ import { matchApi } from "@/features/matches/api/match-api";
 import { cn } from "@/lib/utils";
 import pf from "@/components/night/profile.module.css";
 import m from "@/components/night/match.module.css";
+import { PHOTO } from "@/components/night/photos";
 import type { MatchDetail, WSMessage } from "@/types/match";
 import type { ApiResponse } from "@/types/tournament";
 import { MatchHero } from "./_components/match-hero";
@@ -132,8 +133,8 @@ export default function MatchSpectatorPage({ params }: Props) {
 
   return (
     <>
-      <section className={cn("ns-phero", pf.heroTop)} style={{ "--ph": "360px" } as CSSProperties}>
-        <div className="ns-art" />
+      <section className={cn("ns-phero", pf.heroTop, m.band)} style={{ "--ph": "360px" } as CSSProperties}>
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.arena})`, "--pos": "center 45%" } as CSSProperties} />
         <div className="ns-phero-shade" />
         <div className="ns-grain" />
         <div className="ns-wrap ns-phero-in">

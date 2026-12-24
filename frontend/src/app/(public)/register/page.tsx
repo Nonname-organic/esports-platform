@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Trophy, Eye, EyeOff, Check, X, Users, Shield } from "lucide-react";
+import { Eye, EyeOff, Check, X, Users, Shield } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
@@ -126,9 +126,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         {/* ヘッダー */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/20">
-            <Trophy className="h-7 w-7 text-brand-400" />
-          </div>
+          <img src="/brand/axelia-logo.png" alt="" width={64} height={56} className="mx-auto mb-4 h-14 w-auto" />
           <h1 className="text-2xl font-black text-white">アカウント作成</h1>
           <p className="mt-1 text-sm text-slate-400">AXELIA に参加する</p>
         </div>

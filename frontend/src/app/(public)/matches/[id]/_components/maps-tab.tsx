@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Map } from "lucide-react";
-import { mapTone } from "@/components/night/map-tone";
+import { toneOf } from "@/components/night/tone";
 import m from "@/components/night/match.module.css";
 import type { MatchDetail, MatchGame, PlayerStat } from "@/types/match";
 
@@ -38,7 +38,7 @@ function GameDetail({ game, match }: { game: MatchGame; match: MatchDetail }) {
   const r = (win: boolean, lose: boolean) => (win ? "w" : lose ? "l" : undefined);
 
   return (
-    <article className={m.gd} style={{ "--mc": mapTone(game.map_name)[0] } as CSSProperties}>
+    <article className={m.gd} style={{ "--mc": toneOf(game.map_name)[0] } as CSSProperties}>
       <div className={m.gh}>
         <b>{game.map_name ?? `Map ${game.game_number}`}</b>
         <span>Game {game.game_number}</span>

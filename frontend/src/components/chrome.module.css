@@ -11,7 +11,7 @@
 .hd { position: sticky; top: 0; z-index: 50; height: var(--hh); background: rgba(7, 6, 14, 0.74); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--line); }
 .hdIn { height: 100%; display: flex; align-items: center; gap: 40px; padding: 0 28px; }
 .logo { display: flex; flex: none; align-items: center; gap: 11px; font-family: var(--en); font-size: 16px; font-weight: 800; font-stretch: 118%; letter-spacing: 0.26em; }
-.logo > svg { width: 24px; height: 24px; color: var(--v2); }
+.logo > img { height: 28px; width: auto; display: block; }
 /* 上部のナビは md（768px）以上で出す */
 .hnav { display: none; flex: none; gap: 30px; font-size: 14px; letter-spacing: 0.08em; color: var(--mute); }
 .hnav a { position: relative; height: var(--hh); display: flex; align-items: center; }

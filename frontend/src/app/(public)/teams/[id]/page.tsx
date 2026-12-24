@@ -5,6 +5,7 @@ import { ChevronRight, Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
 import { BackLink } from "@/components/back-link";
 import { cn } from "@/lib/utils";
+import { PHOTO } from "@/components/night/photos";
 import p from "@/components/night/profile.module.css";
 import type { Team, TeamStats } from "@/types/team";
 import type { ApiResponse } from "@/types/tournament";
@@ -93,13 +94,9 @@ export default async function TeamDetailPage({ params, searchParams }: Props) {
 
   return (
     <>
-      {/* 帯（バナー画像。無ければ描いた背景）とパンくず（チーム名 > 公開ページ） */}
+      {/* 帯（バナー画像。無ければ会場の写真）とパンくず（チーム名 > 公開ページ） */}
       <section className={cn("ns-phero", p.heroTop)} style={{ "--ph": "320px" } as CSSProperties}>
-        {team.banner_url ? (
-          <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(team.banner_url)})`, "--pos": "center 40%" } as CSSProperties} />
-        ) : (
-          <div className="ns-art" />
-        )}
+        <div className="ns-photo" style={{ "--img": `url(${JSON.stringify(team.banner_url || PHOTO.venue)})`, "--pos": "center 40%" } as CSSProperties} />
         <div className="ns-phero-shade" />
         <div className="ns-grain" />
         <div className="ns-wrap ns-phero-in">

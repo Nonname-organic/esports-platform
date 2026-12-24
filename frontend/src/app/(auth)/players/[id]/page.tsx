@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { PHOTO } from "@/components/night/photos";
 import pf from "@/components/night/profile.module.css";
 import type { Player, PlayerCareerStats } from "@/types/player";
 import type { ApiResponse } from "@/types/tournament";
@@ -100,9 +101,9 @@ export default async function PlayerDetailPage({ params, searchParams }: Props) 
 
   return (
     <>
-      {/* 帯（描いた背景）とパンくずリスト */}
+      {/* 帯（客席の写真）とパンくずリスト */}
       <section className={cn("ns-phero", pf.heroTop)} style={{ "--ph": "300px" } as CSSProperties}>
-        <div className="ns-art" />
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.confetti})`, "--pos": "center 38%" } as CSSProperties} />
         <div className="ns-phero-shade" />
         <div className="ns-grain" />
         <div className="ns-pad ns-phero-in">
