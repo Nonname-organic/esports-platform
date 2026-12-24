@@ -14,6 +14,7 @@ from app.core.redis import RedisCache
 from app.models.enums import MemberRole, UserRole
 from app.models.player import Player
 from app.models.team import Team, TeamMember
+from app.models.tournament import Tournament, TournamentRegistration
 from app.models.user import User
 from app.repositories.team import TeamMemberRepository, TeamRepository
 from app.schemas.team import TeamCreate, TeamUpdate
@@ -69,10 +70,19 @@ class TeamService:
         return await self._repo.list_my_teams(user_id)
 
     async def get_audit(self, team_id: uuid.UUID, current_user: User, *, limit: int = 50, offset: int = 0) -> list[dict]:
-        """チーム監査ログ。見られるのは管理者と主催者だけ（チームのオーナー・メンバーには見せない）。"""
+        """チーム監査ログ。見られるのは管理者と、このチームが参加申請した大会の主催者だけ
+        （申請の状態・大会の状態は問わない。チームのオーナー・メンバーには見せない）。
+
+        主催者のロールは本人が設定で切り替えられるので、ロールだけでは通さない。
+        """
         await self.get_team(team_id)
-        if current_user.role not in (UserRole.ADMIN, UserRole.ORGANIZER):
-            raise ForbiddenError("ログを見られるのは管理者と主催者だけです")
+        if current_user.role != UserRole.ADMIN and not await self._db.scalar(
+            select(TournamentRegistration.id)
+            .join(Tournament, Tournament.id == TournamentRegistration.tournament_id)
+            .where(TournamentRegistration.team_id == team_id, Tournament.organizer_id == current_user.id)
+            .limit(1)
+        ):
+            raise ForbiddenError("ログを見られるのは管理者と、このチームが申請した大会の主催者だけです")
         from app.services.audit_service import AuditService
         return await AuditService(self._db).list(
             entity_type="team", entity_id=team_id, limit=limit, offset=offset,

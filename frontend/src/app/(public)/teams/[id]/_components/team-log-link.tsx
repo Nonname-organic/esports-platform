@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { History } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
+import { useTeamAudit } from "@/features/audit/hooks/use-audit";
 
-/** チームのログ（メンバー画面の下）への入り口。ログを見られる管理者と主催者にだけ出す。 */
+/**
+ * チームのログ（メンバー画面の下）への入り口。ログを見られる人にだけ出す。
+ * 見られるのは管理者と、このチームが申請した大会の主催者。後者は画面からは分からないので API に聞き、
+ * 読めたときだけ出す（取ったログはメンバー画面でそのまま使われる）。
+ */
 export function TeamLogLink({ id }: { id: string }) {
   const role = useAuthStore((s) => s.user?.role);
-  if (role !== "admin" && role !== "organizer") return null;
+  const mayView = role === "admin" || role === "organizer";
+  const { isSuccess } = useTeamAudit(id, mayView);
+  if (!mayView || !isSuccess) return null;
   return (
     <div className="mb-4 flex justify-end">
       <Link
