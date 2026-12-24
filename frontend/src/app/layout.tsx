@@ -52,8 +52,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" className="dark">
-      <body className={`${jp.variable} ${en.variable} font-sans antialiased`}>
+    // 書体の変数は html に置く: globals.css の :root（--jp / --en）がここから読むため
+    <html lang="ja" className={`dark ${jp.variable} ${en.variable}`}>
+      <body className="font-sans antialiased">
         <Providers>
           <DemoBanner />
           <Header />
