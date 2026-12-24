@@ -12,12 +12,12 @@ export function useAdminAudit(params?: { action?: string; entity_type?: string }
   });
 }
 
-export function useTeamAudit(teamId: string, enabled = true) {
+export function useTeamAudit(teamId: string) {
   return useQuery({
     queryKey: ["audit", "team", teamId],
     queryFn: () => auditApi.team(teamId, { limit: 100 }),
     select: (res) => res.data,
-    enabled: enabled && !!teamId,
+    enabled: !!teamId,
     staleTime: 30 * 1000,
   });
 }
