@@ -6,7 +6,6 @@ import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
 import { toneOf } from "@/components/night/tone";
 import { cn } from "@/lib/utils";
 import type { AgentStat } from "@/types/analytics";
-import { fitSize } from "./kpi-cards";
 import { Sec, cssVars } from "./sec";
 import s from "./analytics.module.css";
 
@@ -61,7 +60,7 @@ export function AgentSection() {
                   <span className={s.rk}>{i + 1}</span>
                   <span className={s.lbl}>{cfg.label}</span>
                 </div>
-                <p className={s.anm} style={{ fontSize: fitSize(a.agent, 186) }}>{a.agent}</p>
+                <p className={s.anm} style={cssVars({ "--n": a.agent.length })}>{a.agent}</p>
                 <p className={s.v}>{cfg.fmt(a[metric])}</p>
                 <dl>
                   {KEYS.filter((k) => k !== metric).map((k) => (

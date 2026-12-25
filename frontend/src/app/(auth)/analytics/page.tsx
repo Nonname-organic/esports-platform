@@ -38,13 +38,15 @@ function Hero() {
       height={640}
       img={PHOTO.stage}
       eyebrow={<>ANALYTICS DASHBOARD<i aria-hidden /><span>BIツール · リアルタイム統計分析</span></>}
-      title={agent ? <>いちばん選ばれているのは、<br /><em>{agent}</em>。</> : "統計分析"}
+      // 狭い画面では「いちばん」「選ばれているのは、」の区切りで折り返す
+      title={agent ? <><span className={s.nb}>いちばん</span><span className={s.nb}>選ばれているのは、</span><br /><em>{agent}</em>。</> : "統計分析"}
       titleClassName={s.head}
     >
       {k && (
         <p className={s.lead}>
           {k.most_played_map && <>人気のマップは <em>{k.most_played_map}</em>。</>}
-          総試合数 {k.total_matches.toLocaleString()}、{k.total_tournaments.toLocaleString()} 大会の集計です。
+          総試合数 {k.total_matches.toLocaleString()}、
+          <span className={s.nb}>{k.total_tournaments.toLocaleString()} 大会の集計です。</span>
         </p>
       )}
       <div className={s.meta}>

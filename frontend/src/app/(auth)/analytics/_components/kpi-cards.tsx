@@ -11,9 +11,6 @@ import s from "./analytics.module.css";
 const R = [-6, -3.6, -1.2, 1.2, 3.6, 6];
 const Y = [34, 12, 0, 0, 12, 34];
 
-/** 名前の長さに合わせて、カードの幅に収まる文字の大きさ */
-export const fitSize = (name: string, width: number) => Math.min(34, Math.floor(width / (name.length * 0.74)));
-
 export function KpiCards() {
   const { game, tournamentId, dateFrom, dateTo } = useAnalyticsFilterStore();
   const { data, isLoading } = useAnalyticsWinRate({
@@ -56,7 +53,7 @@ export function KpiCards() {
           <span className={s.ic0}><Icon aria-hidden /></span>
           <p className={s.k}>{label}</p>
           {i === 5 && agent ? (
-            <b data-nm style={{ fontSize: fitSize(agent, 136) }}>{agent}</b>
+            <b data-nm style={cssVars({ "--n": agent.length })}>{agent}</b>
           ) : (
             <b>{value}</b>
           )}

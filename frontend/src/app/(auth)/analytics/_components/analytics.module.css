@@ -13,6 +13,7 @@
 .head em, .lead em { font-style: italic; font-family: var(--en); font-weight: 800; font-stretch: 112%; letter-spacing: 0.02em; background: linear-gradient(95deg, #fff, #cfc2ff 50%, #8df4e4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.08em; }
 .lead { margin-top: 20px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-size: 20px; font-weight: 500; letter-spacing: 0.1em; color: var(--mute); line-height: 1.9; }
 .lead em { font-size: 24px; }
+.nb { display: inline-block; }
 .meta { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .meta :global(.ns-chip) { background: rgba(7, 6, 14, 0.5); }
 .meta :global(.ns-btn-ghost) { height: 36px; padding: 0 16px; font-size: 13px; gap: 8px; }
@@ -30,28 +31,28 @@
 .kc[data-rank="bronze"] { --rim: linear-gradient(140deg, #ffc9a1, #a8622f 40%, #ffdcc2 60%, #8e4e22); --glow: rgba(224, 160, 107, 0.45); }
 
 /* ── 絞り込みの帯（見出しに 34px かぶせる） ── */
-.bar { position: relative; z-index: 3; margin-top: -34px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 12px 10px 20px; border-radius: 999px; background: rgba(16, 12, 34, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 60px -30px #000; }
+.bar { position: relative; z-index: 3; margin-top: -34px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 12px 10px 20px; border-radius: 30px; background: rgba(16, 12, 34, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 30px 60px -30px #000; }
 .fl0 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--mute); letter-spacing: 0.08em; }
 .fl0 svg { width: 16px; height: 16px; color: var(--v2); }
 .bar :global(.ns-seg) > button { height: 32px; padding: 0 12px; font-size: 12.5px; }
 .bar :global(.ns-seg) > button[data-en] { font-family: var(--en); font-size: 11.5px; letter-spacing: 0.16em; }
 .dr { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; }
 .bar :global(.ns-inp), .bar :global(.ns-selw) > select { height: 40px; border-radius: 999px; font-size: 13px; padding: 0 14px; }
-.bar :global(.ns-inp) { width: 140px; color-scheme: dark; }
-.bar :global(.ns-selw) { width: 190px; }
+.bar :global(.ns-inp) { width: 130px; color-scheme: dark; }
+.bar :global(.ns-selw) { width: 168px; }
 .bar :global(.ns-selw) > select { padding-right: 36px; }
 .reset { margin-left: auto; }
 
 /* ── KPI を扇形に ── */
 .fan { position: relative; z-index: 3; margin-top: 56px; display: flex; justify-content: center; gap: 14px; perspective: 1200px; }
-.fan > .kc { flex: 0 1 172px; min-width: 0; height: 212px; padding: 20px 18px; text-align: left; transform: translateY(var(--y)) rotate(var(--r)); box-shadow: 0 30px 60px -30px #000; }
+.fan > .kc { container-type: inline-size; flex: 0 1 172px; min-width: 0; height: 212px; padding: 20px 18px; text-align: left; transform: translateY(var(--y)) rotate(var(--r)); box-shadow: 0 30px 60px -30px #000; }
 .fan > .kc:hover { transform: translateY(calc(var(--y) - 14px)) rotate(0deg); }
 .ic0 { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
 .ic0 svg { width: 18px; height: 18px; }
 .fan .k { margin-top: 16px; font-size: 12px; color: var(--dim); letter-spacing: 0.06em; }
 .fan b { display: block; margin-top: 4px; font-family: var(--en); font-style: italic; font-weight: 800; font-size: 44px; line-height: 1.05; }
 .fan b em { font-style: normal; font-family: var(--jp); font-size: 18px; margin-left: 3px; color: var(--mute); }
-.fan b[data-nm] { font-size: 30px; font-stretch: 112%; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan b[data-nm] { font-size: min(34px, calc((100cqi - 36px) / (var(--n) * 0.66))); font-stretch: 112%; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fan small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--faint); }
 .fanSkel { flex: 0 1 172px; height: 212px; border-radius: 18px; background: rgba(255, 255, 255, 0.04); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.5; } }
@@ -68,7 +69,7 @@
 
 /* ── エージェント：上位5枚と、6〜12位の小さなカード ── */
 .top5 { margin-top: 22px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-.ag { height: 404px; padding: 0 0 14px; display: flex; flex-direction: column; overflow: hidden; }
+.ag { container-type: inline-size; height: 404px; padding: 0 0 14px; display: flex; flex-direction: column; overflow: hidden; }
 .ag .bg { position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: radial-gradient(90% 60% at 50% 0%, var(--glow, rgba(138, 92, 255, 0.4)), transparent 70%), repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 12px); }
 .art { position: relative; height: 184px; border-radius: 18px 18px 0 0; overflow: hidden; background: radial-gradient(80% 90% at 50% 12%, var(--glow, rgba(138, 92, 255, 0.5)), transparent 75%); -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
 .mono { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--en); font-style: italic; font-weight: 900; font-size: 120px; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.35); }
@@ -78,16 +79,16 @@
 .ag[data-rank="silver"] .rk { color: #e6ecf8; }
 .ag[data-rank="bronze"] .rk { color: #ffc7a0; }
 .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--dim); }
-.anm { margin: 4px 16px 0; font-family: var(--en); font-style: italic; font-weight: 900; font-stretch: 112%; letter-spacing: 0.02em; line-height: 1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anm { font-size: min(34px, calc((100cqi - 32px) / (var(--n) * 0.86))); margin: 4px 16px 0; font-family: var(--en); font-style: italic; font-weight: 900; font-stretch: 112%; letter-spacing: 0.02em; line-height: 1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag .v { margin: 8px 16px 0; font-family: var(--en); font-weight: 800; font-size: 40px; line-height: 1; color: #fff; text-shadow: 0 0 26px var(--glow, rgba(138, 92, 255, 0.6)); }
 .ag dl { margin: auto 14px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ag dl div { padding: 7px 9px; border-radius: 9px; background: rgba(7, 6, 14, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); }
 .ag dt { font-size: 10.5px; color: var(--faint); }
 .ag dd { font-family: var(--en); font-weight: 700; font-size: 14px; }
 .mini { margin-top: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.mini li { position: relative; padding: 12px 12px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
-.mini .r { font-family: var(--en); font-style: italic; font-weight: 800; font-size: 12px; color: var(--faint); }
-.mini b { display: block; margin-top: 2px; font-family: var(--en); font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 38px; }
+.mini li { position: relative; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
+.mini .r { display: flex; align-items: center; height: 34px; font-family: var(--en); font-style: italic; font-weight: 800; font-size: 12px; color: var(--faint); }
+.mini b { display: block; margin-top: 2px; font-family: var(--en); font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini .v { display: block; margin-top: 6px; font-family: var(--en); font-weight: 800; font-size: 18px; color: var(--c); }
 .mag { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--en); font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, var(--t1), var(--t2)); border: 1px solid rgba(255, 255, 255, 0.14); }
 
@@ -164,7 +165,8 @@
 .st .w[data-lo] b { color: #ffb3bd; }
 
 /* ── ヒートマップ ── */
-.hm { margin-top: 16px; padding: 18px 18px 14px; overflow-x: auto; }
+.hm { margin-top: 16px; padding: 18px 18px 14px; }
+.hsc { overflow-x: auto; }
 .hm table { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12px; }
 .hm th { padding-bottom: 6px; vertical-align: bottom; font-family: var(--en); font-size: 11px; font-weight: 700; color: var(--dim); text-align: center; white-space: nowrap; }
 .hm th:first-child { text-align: left; padding-left: 6px; color: var(--faint); font-size: 10px; letter-spacing: 0.1em; }
@@ -222,7 +224,8 @@
   .vert { display: none; }
 }
 @media (max-width: 767px) {
-  .hero { --ph: 560px; }
+  .hero { min-height: 560px; }
+  .hero :global(.ns-phero-in) { padding-bottom: 64px; }
   .head { font-size: 34px; }
   .lead { font-size: 16px; }
   .lead em { font-size: 19px; }
@@ -236,7 +239,6 @@
   .fan { margin-top: 30px; }
   .fan > .kc { flex-basis: calc(50% - 7px); height: auto; }
   .fan b { font-size: 36px; }
-  .fan b[data-nm] { font-size: 24px; }
   .sec { margin-top: 48px; }
   .sh h2 { font-size: 22px; }
   .rt { margin-left: 0; justify-content: flex-start; }

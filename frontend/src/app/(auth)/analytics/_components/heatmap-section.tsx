@@ -50,36 +50,39 @@ export function HeatMapSection() {
       )}
       {!isLoading && cells.length > 0 && (
         <div className={cn(s.kc, s.hm)}>
-          <table>
-            <thead>
-              <tr>
-                <th>MAP \ Agent</th>
-                {agents.map((a) => {
-                  const [t1, t2] = toneOf(a);
-                  return <th key={a}><i aria-hidden style={cssVars({ "--t1": t1, "--t2": t2 })}>{a.charAt(0)}</i>{a}</th>;
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {maps.map((m) => (
-                <tr key={m}>
-                  <td data-mp style={cssVars({ "--mc": toneOf(m)[0] })}>{m}</td>
+          {/* 列が多いと表だけ横に動かす（カードの余白は残す） */}
+          <div className={s.hsc}>
+            <table>
+              <thead>
+                <tr>
+                  <th>MAP \ Agent</th>
                   {agents.map((a) => {
-                    const cell = lookup.get(`${m}|${a}`);
-                    if (!cell) return <td key={a} className={s.hx} data-no>—</td>;
-                    const wr = cell.win_rate;
-                    const h = heat(wr);
-                    return (
-                      <td key={a} className={s.hx} data-hi={wr > 0.5 || undefined} style={cssVars({ "--bgc": h.bg, "--fc": h.fg })}
-                        title={`${m} × ${a}: ${(wr * 100).toFixed(1)}% (${cell.games}試合)`}>
-                        {Math.round(wr * 100)}%
-                      </td>
-                    );
+                    const [t1, t2] = toneOf(a);
+                    return <th key={a}><i aria-hidden style={cssVars({ "--t1": t1, "--t2": t2 })}>{a.charAt(0)}</i>{a}</th>;
                   })}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {maps.map((m) => (
+                  <tr key={m}>
+                    <td data-mp style={cssVars({ "--mc": toneOf(m)[0] })}>{m}</td>
+                    {agents.map((a) => {
+                      const cell = lookup.get(`${m}|${a}`);
+                      if (!cell) return <td key={a} className={s.hx} data-no>—</td>;
+                      const wr = cell.win_rate;
+                      const h = heat(wr);
+                      return (
+                        <td key={a} className={s.hx} data-hi={wr > 0.5 || undefined} style={cssVars({ "--bgc": h.bg, "--fc": h.fg })}
+                          title={`${m} × ${a}: ${(wr * 100).toFixed(1)}% (${cell.games}試合)`}>
+                          {Math.round(wr * 100)}%
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className={s.hlg}>
             <span>勝率</span>
             {LEGEND.map(([label, c]) => (
