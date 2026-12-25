@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, ImageUp, Loader2, ScanLine, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 import { ALL_VALORANT_AGENTS, combatScore } from "@/lib/valorant";
 import { matchApi } from "@/features/matches/api/match-api";
 import { matchKeys } from "@/features/matches/hooks/use-matches";
@@ -151,266 +152,219 @@ export function ScoreboardImport({ match }: ScoreboardImportProps) {
     !saveMutation.isPending;
 
   return (
-    <section className="rounded-xl border border-white/10 bg-slate-900">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
-        <ScanLine className="h-4 w-4 text-brand-400" />
-        <h2 className="text-sm font-bold text-white">スコアボード取り込み</h2>
-        <span className="ml-auto text-[11px] text-slate-500">
-          スクリーンショット1枚で全選手の成績を登録。開始前の試合は保存で開始し、勝敗が決まるマップの保存で確定
-        </span>
+    <section className={a.card2}>
+      <h2><ScanLine aria-hidden />スコアボード取り込み</h2>
+      <p className={a.lead2}>
+        スクリーンショット1枚で全選手の成績を登録。開始前の試合は保存で開始し、勝敗が決まるマップの保存で確定
+      </p>
+
+      {/* マップ選択 */}
+      <div className={s.rowm}>
+        <span id="sb-map">マップ</span>
+        <div className={s.mbt} role="group" aria-labelledby="sb-map">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" aria-pressed={gameNumber === n} onClick={() => setGameNumber(n)}>
+              {n}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="space-y-4 p-5">
-        {/* マップ選択 */}
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-400">マップ</label>
-          <div className="flex gap-1.5">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setGameNumber(n)}
-                className={cn(
-                  "h-8 w-8 rounded-lg border text-xs font-bold transition-colors",
-                  gameNumber === n
-                    ? "border-brand-500/50 bg-brand-500/15 text-brand-300"
-                    : "border-white/10 text-slate-500 hover:text-white",
-                )}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* アップロード領域 */}
-        <div
-          onDragOver={(e) => {
+      {/* アップロード領域 */}
+      <div
+        role="button"
+        tabIndex={0}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          handleFile(e.dataTransfer.files?.[0]);
+        }}
+        onClick={() => fileRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            handleFile(e.dataTransfer.files?.[0]);
-          }}
-          onClick={() => fileRef.current?.click()}
-          className={cn(
-            "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors",
-            dragging
-              ? "border-brand-500/60 bg-brand-500/5"
-              : "border-white/15 hover:border-white/30",
-          )}
-        >
-          {parseMutation.isPending ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
-              <p className="text-sm text-slate-400">スコアボードを解析中…</p>
-            </>
-          ) : (
-            <>
-              <ImageUp className="h-6 w-6 text-slate-500" />
-              <p className="text-sm font-semibold text-white">
-                スコアボードのスクリーンショットをドロップ
-              </p>
-              <p className="text-xs text-slate-500">
-                クリックして選択も可能（PNG / JPEG / WebP）
-              </p>
-            </>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-          />
-        </div>
-
-        {error && (
-          <p className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-            <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-            {error}
-          </p>
-        )}
-
-        {parsed && parsed.warnings.length > 0 && (
-          <ul className="space-y-1.5 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2.5">
-            {parsed.warnings.map((w) => (
-              <li key={w} className="flex items-start gap-2 text-xs text-yellow-200">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-                {w}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {parsed && (
+            fileRef.current?.click();
+          }
+        }}
+        className={s.dz2}
+        data-drag={dragging || undefined}
+      >
+        {parseMutation.isPending ? (
           <>
-            {/* ラウンドスコア */}
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-slate-950/40 px-4 py-3">
-              <span className="text-xs font-semibold text-slate-400">
-                ラウンドスコア
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">
-                  {match.team1?.name ?? "Team 1"}
-                </span>
-                <input
-                  value={team1Score}
-                  onChange={(e) => setTeam1Score(e.target.value.replace(/\D/g, ""))}
-                  inputMode="numeric"
-                  className="h-8 w-14 rounded-lg border border-white/10 bg-slate-900 px-2 text-center text-sm font-bold text-white"
-                />
-                <span className="text-slate-600">-</span>
-                <input
-                  value={team2Score}
-                  onChange={(e) => setTeam2Score(e.target.value.replace(/\D/g, ""))}
-                  inputMode="numeric"
-                  className="h-8 w-14 rounded-lg border border-white/10 bg-slate-900 px-2 text-center text-sm font-bold text-white"
-                />
-                <span className="text-xs text-slate-400">
-                  {match.team2?.name ?? "Team 2"}
-                </span>
-              </div>
-            </div>
-
-            {/* 編集テーブル */}
-            <div className="overflow-x-auto rounded-lg border border-white/10">
-              <table className="w-full min-w-max text-xs">
-                <thead>
-                  <tr className="border-b border-white/10 bg-slate-950/50 text-slate-500">
-                    <th className="px-3 py-2.5 text-left font-medium">読み取り名</th>
-                    <th className="px-3 py-2.5 text-left font-medium">選手</th>
-                    <th className="px-3 py-2.5 text-left font-medium">エージェント</th>
-                    <th className="px-2 py-2.5 text-center font-medium">ACS</th>
-                    <th className="px-2 py-2.5 text-center font-medium">K</th>
-                    <th className="px-2 py-2.5 text-center font-medium">D</th>
-                    <th className="px-2 py-2.5 text-center font-medium">A</th>
-                    <th className="px-2 py-2.5 text-center font-medium">FB</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {rows.map((row) => (
-                    <tr key={row.key}>
-                      <td className="px-3 py-2">
-                        <span className="text-slate-400">{row.ocrName}</span>
-                        {row.playerId && row.matchConfidence < 0.85 && (
-                          <span
-                            className="ml-1.5 text-yellow-400"
-                            title="名前の一致度が低いため確認してください"
-                          >
-                            ?
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <select
-                          value={row.playerId}
-                          onChange={(e) => update(row.key, "playerId", e.target.value)}
-                          className={cn(
-                            "h-8 w-44 rounded-lg border bg-slate-900 px-2 text-xs text-white",
-                            row.playerId ? "border-white/10" : "border-red-500/50",
-                          )}
-                        >
-                          <option value="">選手を選択</option>
-                          {(parsed.teams ?? []).map((team) => (
-                            <optgroup key={team.id} label={team.name}>
-                              {team.players.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-3 py-2">
-                        <select
-                          value={row.agent}
-                          onChange={(e) => update(row.key, "agent", e.target.value)}
-                          className={cn(
-                            "h-8 w-32 rounded-lg border bg-slate-900 px-2 text-xs text-white",
-                            row.agent ? "border-white/10" : "border-yellow-500/60",
-                          )}
-                        >
-                          <option value="">未設定</option>
-                          {ALL_VALORANT_AGENTS.map((a) => (
-                            <option key={a} value={a}>
-                              {a}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      {STAT_FIELDS.map(({ field, label }) => (
-                        <td key={field} className="px-2 py-2">
-                          <input
-                            value={row[field]}
-                            onChange={(e) =>
-                              update(row.key, field, e.target.value.replace(/\D/g, ""))
-                            }
-                            inputMode="numeric"
-                            title={
-                              row.missing.includes(label)
-                                ? "読み取れませんでした。入力してください"
-                                : undefined
-                            }
-                            className={cn(
-                              "h-8 w-14 rounded-lg border bg-slate-900 px-2 text-center text-xs text-white",
-                              row.missing.includes(label)
-                                ? "border-yellow-500/60"
-                                : "border-white/10",
-                            )}
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* 保存 */}
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              {duplicated && (
-                <p className="text-xs text-red-400">
-                  同じ選手が複数行に設定されています
-                </p>
-              )}
-              {!duplicated && missingPlayer && (
-                <p className="text-xs text-red-400">
-                  選手が未選択の行があります
-                </p>
-              )}
-              {!duplicated && !missingPlayer && !scoreFilled && (
-                <p className="text-xs text-red-400">
-                  ラウンドスコアを入力してください
-                </p>
-              )}
-              {saved && (
-                <p className="flex items-center gap-1.5 text-xs text-green-400">
-                  <Check className="h-3.5 w-3.5" />
-                  マップ{gameNumber}の成績を保存しました
-                  {savedWhileOngoing && match.status === "completed" &&
-                    "。勝敗が決まったので試合を確定し、ブラケットに反映しました"}
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={!canSave}
-                onClick={() => saveMutation.mutate()}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {saveMutation.isPending && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                )}
-                マップ{gameNumber}として保存
-              </button>
-            </div>
+            <Loader2 className="animate-spin" aria-hidden />
+            <small>スコアボードを解析中…</small>
+          </>
+        ) : (
+          <>
+            <ImageUp aria-hidden />
+            <b>スコアボードのスクリーンショットをドロップ</b>
+            <small>クリックして選択も可能（PNG / JPEG / WebP）</small>
           </>
         )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => handleFile(e.target.files?.[0])}
+        />
       </div>
+
+      {error && (
+        <p role="alert" className="ns-msg mt-3.5" data-tone="err">
+          <X aria-hidden />
+          {error}
+        </p>
+      )}
+
+      {parsed && parsed.warnings.length > 0 && (
+        <ul className={s.wrn}>
+          {parsed.warnings.map((w) => (
+            <li key={w}>
+              <AlertTriangle aria-hidden />
+              {w}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {parsed && (
+        <>
+          {/* ラウンドスコア */}
+          <div className={s.rsc}>
+            <small>ラウンドスコア</small>
+            <span>{match.team1?.name ?? "Team 1"}</span>
+            <input
+              value={team1Score}
+              onChange={(e) => setTeam1Score(e.target.value.replace(/\D/g, ""))}
+              inputMode="numeric"
+              aria-label={`${match.team1?.name ?? "Team 1"} のラウンド数`}
+              className="ns-inp"
+            />
+            <span>-</span>
+            <input
+              value={team2Score}
+              onChange={(e) => setTeam2Score(e.target.value.replace(/\D/g, ""))}
+              inputMode="numeric"
+              aria-label={`${match.team2?.name ?? "Team 2"} のラウンド数`}
+              className="ns-inp"
+            />
+            <span>{match.team2?.name ?? "Team 2"}</span>
+          </div>
+
+          {/* 編集テーブル */}
+          <div className={s.sbw}>
+            <table className={s.sbt2}>
+              <thead>
+                <tr>
+                  <th>読み取り名</th>
+                  <th>選手</th>
+                  <th>エージェント</th>
+                  <th>ACS</th>
+                  <th>K</th>
+                  <th>D</th>
+                  <th>A</th>
+                  <th>FB</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.key}>
+                    <td>
+                      <span className={s.on2}>{row.ocrName}</span>
+                      {row.playerId && row.matchConfidence < 0.85 && (
+                        <span className={s.q} title="名前の一致度が低いため確認してください">?</span>
+                      )}
+                    </td>
+                    <td>
+                      <select
+                        value={row.playerId}
+                        onChange={(e) => update(row.key, "playerId", e.target.value)}
+                        aria-label={`${row.ocrName} の選手`}
+                        data-bad={row.playerId ? undefined : ""}
+                      >
+                        <option value="">選手を選択</option>
+                        {(parsed.teams ?? []).map((team) => (
+                          <optgroup key={team.id} label={team.name}>
+                            {team.players.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        value={row.agent}
+                        onChange={(e) => update(row.key, "agent", e.target.value)}
+                        aria-label={`${row.ocrName} のエージェント`}
+                        data-ag=""
+                        data-miss={row.agent ? undefined : ""}
+                      >
+                        <option value="">未設定</option>
+                        {ALL_VALORANT_AGENTS.map((ag) => (
+                          <option key={ag} value={ag}>
+                            {ag}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    {STAT_FIELDS.map(({ field, label }) => (
+                      <td key={field}>
+                        <input
+                          value={row[field]}
+                          onChange={(e) =>
+                            update(row.key, field, e.target.value.replace(/\D/g, ""))
+                          }
+                          inputMode="numeric"
+                          aria-label={`${row.ocrName} の ${label}`}
+                          title={
+                            row.missing.includes(label)
+                              ? "読み取れませんでした。入力してください"
+                              : undefined
+                          }
+                          data-miss={row.missing.includes(label) ? "" : undefined}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* 保存 */}
+          <div className={s.svb}>
+            {duplicated && <p>同じ選手が複数行に設定されています</p>}
+            {!duplicated && missingPlayer && <p>選手が未選択の行があります</p>}
+            {!duplicated && !missingPlayer && !scoreFilled && <p>ラウンドスコアを入力してください</p>}
+            {saved && (
+              <p data-ok="">
+                <Check aria-hidden />
+                マップ{gameNumber}の成績を保存しました
+                {savedWhileOngoing && match.status === "completed" &&
+                  "。勝敗が決まったので試合を確定し、ブラケットに反映しました"}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => saveMutation.mutate()}
+              className="ns-btn ns-btn-sm h-11"
+            >
+              {saveMutation.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              マップ{gameNumber}として保存
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

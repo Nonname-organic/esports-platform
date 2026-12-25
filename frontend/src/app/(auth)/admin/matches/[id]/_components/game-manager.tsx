@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { AlertTriangle, Check, XCircle } from "lucide-react";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 import type { MatchDetail, BOFormat } from "@/types/match";
 import { ScoreForm } from "./score-form";
 import type { useMatchAdmin } from "@/features/matches/hooks/use-match-admin";
@@ -45,37 +47,23 @@ export function GameManager({ match, game, updateScore }: GameManagerProps) {
   };
 
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900">
+    <section className={a.card2}>
       {/* ゲームタブ */}
-      <div className="flex border-b border-white/10">
+      <div className={s.gtabs}>
         {Array.from({ length: maxGames }, (_, i) => i + 1).map((gameNum) => {
           const result = getGameResult(gameNum);
-          const isActive = activeGame === gameNum;
           const hasGame = match.games.some((g) => g.game_number === gameNum);
 
           return (
             <button
               key={gameNum}
+              type="button"
               onClick={() => setActiveGame(gameNum)}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition-colors",
-                isActive
-                  ? "border-brand-500 text-brand-400"
-                  : "border-transparent text-slate-500 hover:text-slate-300",
-              )}
+              aria-current={activeGame === gameNum || undefined}
             >
               Game {gameNum}
-              {result && (
-                <span
-                  className={cn(
-                    "h-2 w-2 rounded-full",
-                    result === "team1" ? "bg-brand-400" : "bg-red-400",
-                  )}
-                />
-              )}
-              {hasGame && !result && (
-                <span className="h-2 w-2 rounded-full bg-yellow-400/60" />
-              )}
+              {result && <i data-w={result === "team1" ? "1" : "2"} />}
+              {hasGame && !result && <i />}
             </button>
           );
         })}
@@ -83,49 +71,41 @@ export function GameManager({ match, game, updateScore }: GameManagerProps) {
 
       {/* 現在のゲームスコア表示 */}
       {currentGame && (currentGame.team1_score > 0 || currentGame.team2_score > 0) && (
-        <div className="border-b border-white/10 bg-white/3 px-5 py-3 flex items-center justify-between">
-          <p className="text-xs text-slate-500">
-            現在のスコア
-            {currentGame.map_name && (
-              <span className="ml-2 font-semibold text-slate-400">{currentGame.map_name}</span>
-            )}
-          </p>
-          <p className="text-lg font-black tabular-nums text-white">
-            {currentGame.team1_score}
-            <span className="mx-1.5 text-slate-600">–</span>
-            {currentGame.team2_score}
-          </p>
+        <div className={s.curs}>
+          <span>
+            <small>現在のスコア</small>
+            {currentGame.map_name && <em>{currentGame.map_name}</em>}
+          </span>
+          <b>{currentGame.team1_score}<i>–</i>{currentGame.team2_score}</b>
         </div>
       )}
 
       {/* スコア入力フォーム */}
-      <div className="p-5">
-        {isDisabled && (
-          <div className="mb-4 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-2.5 text-xs text-yellow-400">
-            スコアを入力できるのは、進行中の試合と、対戦チームが決まった開始前の試合です
-          </div>
-        )}
-        {!isDisabled && notStarted && (
-          <p className="mb-4 text-xs text-slate-400">保存すると試合を開始します（出場登録もここで固定されます）</p>
-        )}
+      {isDisabled && (
+        <p className="ns-msg mt-4" data-tone="warn">
+          <AlertTriangle aria-hidden />スコアを入力できるのは、進行中の試合と、対戦チームが決まった開始前の試合です
+        </p>
+      )}
+      {!isDisabled && notStarted && (
+        <p className={s.note3}>保存すると試合を開始します（出場登録もここで固定されます）</p>
+      )}
 
-        <ScoreForm
-          gameNumber={activeGame}
-          team1={match.team1}
-          team2={match.team2}
-          currentGame={currentGame}
-          game={game}
-          isDisabled={isDisabled}
-          onSubmit={handleScoreSubmit}
-        />
+      <ScoreForm
+        gameNumber={activeGame}
+        team1={match.team1}
+        team2={match.team2}
+        currentGame={currentGame}
+        game={game}
+        isDisabled={isDisabled}
+        onSubmit={handleScoreSubmit}
+      />
 
-        {updateScore.isError && (
-          <p className="mt-2 text-xs text-red-400">スコアの更新に失敗しました。再試行してください。</p>
-        )}
-        {updateScore.isSuccess && (
-          <p className="mt-2 text-xs text-green-400">スコアを更新しました</p>
-        )}
-      </div>
-    </div>
+      {updateScore.isError && (
+        <p role="alert" className="ns-msg mt-3" data-tone="err"><XCircle aria-hidden />スコアの更新に失敗しました。再試行してください。</p>
+      )}
+      {updateScore.isSuccess && (
+        <p className="ns-msg mt-3" data-tone="ok"><Check aria-hidden />スコアを更新しました</p>
+      )}
+    </section>
   );
 }

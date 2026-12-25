@@ -3,8 +3,9 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Save, XCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Save } from "lucide-react";
+import { NightSelect } from "@/components/night/night-select";
+import s from "@/components/night/admin.module.css";
 import type { MatchGame, MatchTeam } from "@/types/match";
 
 const scoreSchema = z.object({
@@ -104,101 +105,70 @@ export function ScoreForm({
   });
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit}>
       {/* マップ選択 */}
-      <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
-          マップ
-        </label>
-        <select
-          {...register("map_id")}
-          disabled={isDisabled}
-          className="w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-500 disabled:opacity-50"
-        >
+      <div className={s.fl2}>
+        <label htmlFor={`map-${gameNumber}`}>マップ</label>
+        <NightSelect id={`map-${gameNumber}`} {...register("map_id")} disabled={isDisabled}>
           <option value="">マップを選択...</option>
           {maps.map((m) => (
             <option key={m.id} value={m.id}>{m.name}</option>
           ))}
-        </select>
-        {currentGame?.map_name && (
-          <p className="mt-1 text-xs text-slate-500">現在: {currentGame.map_name}</p>
-        )}
+        </NightSelect>
+        {currentGame?.map_name && <small>現在: {currentGame.map_name}</small>}
       </div>
 
       {/* スコア入力 */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        {/* Team1 */}
+      <div className={s.scf}>
         <div>
-          <label className="mb-1.5 block truncate text-xs font-semibold text-slate-400">
-            {team1?.name ?? "Team A"}
-          </label>
+          <label htmlFor={`s1-${gameNumber}`}>{team1?.name ?? "Team A"}</label>
           <input
+            id={`s1-${gameNumber}`}
             type="number"
             {...register("team1_score")}
             min={0}
             disabled={isDisabled}
-            className={cn(
-              "w-full rounded-lg border bg-slate-800 px-3 py-3 text-center text-2xl font-black text-white outline-none transition-colors",
-              errors.team1_score
-                ? "border-red-500"
-                : "border-white/10 focus:border-brand-500",
-              isDisabled && "opacity-50",
-            )}
+            aria-invalid={!!errors.team1_score}
+            className="ns-inp"
           />
-          {errors.team1_score && (
-            <p className="mt-1 text-xs text-red-400">{errors.team1_score.message}</p>
-          )}
+          {errors.team1_score && <p className="ns-ferr">{errors.team1_score.message}</p>}
         </div>
 
-        <span className="mt-5 text-xl font-black text-slate-600">–</span>
+        <span>–</span>
 
-        {/* Team2 */}
         <div>
-          <label className="mb-1.5 block truncate text-right text-xs font-semibold text-slate-400">
-            {team2?.name ?? "Team B"}
-          </label>
+          <label htmlFor={`s2-${gameNumber}`}>{team2?.name ?? "Team B"}</label>
           <input
+            id={`s2-${gameNumber}`}
             type="number"
             {...register("team2_score")}
             min={0}
             disabled={isDisabled}
-            className={cn(
-              "w-full rounded-lg border bg-slate-800 px-3 py-3 text-center text-2xl font-black text-white outline-none transition-colors",
-              errors.team2_score
-                ? "border-red-500"
-                : "border-white/10 focus:border-brand-500",
-              isDisabled && "opacity-50",
-            )}
+            aria-invalid={!!errors.team2_score}
+            className="ns-inp"
           />
-          {errors.team2_score && (
-            <p className="mt-1 text-xs text-red-400">{errors.team2_score.message}</p>
-          )}
+          {errors.team2_score && <p className="ns-ferr">{errors.team2_score.message}</p>}
         </div>
       </div>
 
       {/* 試合時間 */}
-      <div>
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
-          試合時間（分）
-        </label>
+      <div className={s.fl2}>
+        <label htmlFor={`dur-${gameNumber}`}>試合時間（分）</label>
         <input
+          id={`dur-${gameNumber}`}
           type="number"
           {...register("duration_minutes")}
           min={0}
           max={180}
           placeholder="例: 45"
           disabled={isDisabled}
-          className="w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-500 disabled:opacity-50"
+          className="ns-inp"
         />
       </div>
 
       {/* 送信ボタン */}
-      <button
-        type="submit"
-        disabled={isDisabled || isSubmitting}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600 transition-colors disabled:opacity-40"
-      >
-        <Save className="h-4 w-4" />
+      <button type="submit" disabled={isDisabled || isSubmitting} className={`ns-btn ${s.gsub}`}>
+        <Save aria-hidden />
         {isSubmitting ? "更新中..." : `Game ${gameNumber} スコア更新`}
       </button>
     </form>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Radio, Loader2, Check } from "lucide-react";
+import { Radio, Loader2, Check, XCircle } from "lucide-react";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 import { matchApi } from "@/features/matches/api/match-api";
 import { ApiError } from "@/lib/api-client";
 import type { MatchDetail } from "@/types/match";
@@ -36,48 +38,38 @@ export function StreamSetting({ match }: { match: MatchDetail }) {
   };
 
   return (
-    <section className="rounded-xl border border-white/10 bg-slate-900">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
-        <Radio className="h-4 w-4 text-red-400" />
-        <h2 className="text-sm font-bold text-white">配信設定</h2>
-        <span className="ml-auto text-xs text-slate-500">
-          ブラケットに印が出て、そこから配信へ飛べます
-        </span>
-      </div>
+    <section className={a.card2}>
+      <h2><Radio aria-hidden />配信設定</h2>
+      <p className={a.lead2}>ブラケットに印が出て、そこから配信へ飛べます</p>
 
-      <div className="space-y-3 p-5">
-        <label className="block text-xs font-medium text-slate-400">
-          配信URL（Twitch / YouTube など）
-        </label>
-        <div className="flex gap-2">
+      <div className={s.st6}>
+        <div>
+          <label htmlFor="stream-url">配信URL（Twitch / YouTube など）</label>
           <input
+            id="stream-url"
             type="url"
             value={url}
             onChange={(e) => { setUrl(e.target.value); setDone(false); }}
             placeholder="https://twitch.tv/your-channel"
-            className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500"
+            className="ns-inp"
           />
-          <button
-            onClick={save}
-            disabled={saving}
-            className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600 disabled:opacity-50"
-          >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            保存
-          </button>
         </div>
-        <p className="text-xs text-slate-500">
-          最初に1回設定するだけで、配信の開始・終了にあわせた操作は要りません。
-          空のまま保存すると配信対象から外れます。
-        </p>
-        {done && (
-          <p className="flex items-center gap-1 text-xs text-green-400">
-            <Check className="h-3.5 w-3.5" />
-            {url.trim() ? "配信試合に設定しました" : "配信設定を解除しました"}
-          </p>
-        )}
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        <button type="button" onClick={save} disabled={saving} className="ns-btn">
+          {saving && <Loader2 className="animate-spin" aria-hidden />}
+          保存
+        </button>
       </div>
+      <p className={s.note3}>
+        最初に1回設定するだけで、配信の開始・終了にあわせた操作は要りません。
+        空のまま保存すると配信対象から外れます。
+      </p>
+      {done && (
+        <p className="ns-msg mt-3" data-tone="ok">
+          <Check aria-hidden />
+          {url.trim() ? "配信試合に設定しました" : "配信設定を解除しました"}
+        </p>
+      )}
+      {error && <p role="alert" className="ns-msg mt-3" data-tone="err"><XCircle aria-hidden />{error}</p>}
     </section>
   );
 }
