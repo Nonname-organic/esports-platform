@@ -4,11 +4,14 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Shield, XCircle, CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Plus, XCircle, CheckCircle2 } from "lucide-react";
+import { NightSelect } from "@/components/night/night-select";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 import type { MatchDetail, BanPick } from "@/types/match";
 import type { useMatchAdmin } from "@/features/matches/hooks/use-match-admin";
 import { GAME_MAPS } from "./score-form";
+import { TeamMark } from "./team-mark";
 
 const bpSchema = z.object({
   team_id: z.string().min(1, "チームを選択"),
@@ -90,106 +93,73 @@ export function BanPickPanel({ match, game, registerBanPick }: BanPickPanelProps
   const usedMapIds = new Set(match.ban_picks.map((bp) => bp.map_id));
 
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-900">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-        <h2 className="text-sm font-bold text-white">Ban / Pick</h2>
+    <section className={a.card2}>
+      <div className={s.bph}>
+        <h2>Ban / Pick</h2>
         {!isDisabled && sequence.length > 0 && nextOrder <= sequence.length && (
-          <button
-            onClick={() => setIsAdding((v) => !v)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-              isAdding
-                ? "bg-white/5 text-slate-400"
-                : "bg-brand-500/10 text-brand-400 hover:bg-brand-500/20",
-            )}
-          >
-            <Plus className="h-3.5 w-3.5" />
+          <button type="button" onClick={() => setIsAdding((v) => !v)} className="ns-btn-line" data-small="" aria-expanded={isAdding}>
+            {!isAdding && <Plus aria-hidden />}
             {isAdding ? "キャンセル" : "次のステップを登録"}
           </button>
         )}
       </div>
 
       {/* 登録済みBP一覧 */}
-      <div className="divide-y divide-white/5">
+      <div className={s.bpl}>
         {match.ban_picks.length === 0 && !isAdding && (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">
+          <p className={`${s.note3} py-[18px] text-center`} style={{ marginTop: 0 }}>
             Ban/Pickはまだ登録されていません
           </p>
         )}
 
         {match.ban_picks
-          .sort((a, b) => a.order - b.order)
+          .sort((x, y) => x.order - y.order)
           .map((bp) => (
-            <BpRow
-              key={bp.order}
-              bp={bp}
-              team1={match.team1}
-              team2={match.team2}
-              sequence={sequence}
-            />
+            <BpRow key={bp.order} bp={bp} team1={match.team1} team2={match.team2} />
           ))}
 
         {/* 次のステップのプレビュー */}
         {!isAdding && nextOrder <= sequence.length && nextStep && (
-          <div className="flex items-center gap-3 px-5 py-3 opacity-40">
-            <OrderBadge order={nextOrder} />
-            <ActionBadge action={nextStep.action} />
-            <TeamLabel
-              team={nextStep.team === 1 ? match.team1 : match.team2}
-            />
-            <span className="ml-auto text-xs text-slate-600">未登録</span>
+          <div className={s.bpr} data-nx="">
+            <span className={s.bpo}>{nextOrder}</span>
+            <span className={s.bpa} data-a={nextStep.action}>{nextStep.action}</span>
+            <TeamLabel team={nextStep.team === 1 ? match.team1 : match.team2} right={nextStep.team === 2} />
+            <span className={s.bpu}>未登録</span>
           </div>
         )}
       </div>
 
       {/* 登録フォーム */}
       {isAdding && !isDisabled && (
-        <form onSubmit={submit} className="border-t border-white/10 p-5 space-y-4">
-          <p className="text-xs font-semibold text-slate-400">
+        <form onSubmit={submit} className={s.bpf}>
+          <p>
             Step {nextOrder} を登録
             {nextStep && (
-              <span className="ml-2 text-slate-600">
+              <span>
                 （推奨: {nextStep.team === 1 ? match.team1?.name : match.team2?.name} が{" "}
                 {nextStep.action === "ban" ? "BAN" : "PICK"}）
               </span>
             )}
           </p>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className={s.bpg}>
             {/* チーム */}
             <div>
-              <label className="mb-1 block text-xs text-slate-500">チーム</label>
-              <select
-                {...register("team_id")}
-                className="w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-brand-500"
-              >
+              <label htmlFor="bp-team">チーム</label>
+              <NightSelect id="bp-team" {...register("team_id")}>
                 <option value="">選択...</option>
                 {match.team1 && <option value={match.team1.id}>{match.team1.name}</option>}
                 {match.team2 && <option value={match.team2.id}>{match.team2.name}</option>}
-              </select>
-              {errors.team_id && (
-                <p className="mt-1 text-xs text-red-400">{errors.team_id.message}</p>
-              )}
+              </NightSelect>
+              {errors.team_id && <p className="ns-ferr">{errors.team_id.message}</p>}
             </div>
 
             {/* アクション */}
             <div>
-              <label className="mb-1 block text-xs text-slate-500">アクション</label>
-              <div className="flex gap-2">
+              <label id="bp-act">アクション</label>
+              <div className={s.bat} role="group" aria-labelledby="bp-act">
                 {(["ban", "pick"] as const).map((act) => (
-                  <button
-                    key={act}
-                    type="button"
-                    onClick={() => setValue("action", act)}
-                    className={cn(
-                      "flex-1 rounded-lg border py-2 text-xs font-bold uppercase transition-colors",
-                      watchedAction === act
-                        ? act === "ban"
-                          ? "border-red-500/50 bg-red-500/10 text-red-400"
-                          : "border-green-500/50 bg-green-500/10 text-green-400"
-                        : "border-white/10 text-slate-500 hover:text-white",
-                    )}
-                  >
+                  <button key={act} type="button" data-a={act} aria-pressed={watchedAction === act} onClick={() => setValue("action", act)}>
                     {act}
                   </button>
                 ))}
@@ -198,44 +168,34 @@ export function BanPickPanel({ match, game, registerBanPick }: BanPickPanelProps
 
             {/* マップ */}
             <div>
-              <label className="mb-1 block text-xs text-slate-500">マップ</label>
-              <select
-                {...register("map_id")}
-                className="w-full rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-brand-500"
-              >
+              <label htmlFor="bp-map">マップ</label>
+              <NightSelect id="bp-map" {...register("map_id")}>
                 <option value="">選択...</option>
                 {maps.map((m) => (
                   <option key={m.id} value={m.id} disabled={usedMapIds.has(m.id)}>
                     {m.name} {usedMapIds.has(m.id) ? "(使用済)" : ""}
                   </option>
                 ))}
-              </select>
-              {errors.map_id && (
-                <p className="mt-1 text-xs text-red-400">{errors.map_id.message}</p>
-              )}
+              </NightSelect>
+              {errors.map_id && <p className="ns-ferr">{errors.map_id.message}</p>}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 transition-colors disabled:opacity-40"
-            >
-              <CheckCircle2 className="h-4 w-4" />
+          <div className={s.fbt}>
+            <button type="submit" disabled={isSubmitting} className="ns-btn ns-btn-sm h-11">
+              <CheckCircle2 aria-hidden />
               {isSubmitting ? "登録中..." : "登録"}
             </button>
           </div>
 
           {registerBanPick.isError && (
-            <p className="text-xs text-red-400">
-              <XCircle className="inline h-3.5 w-3.5 mr-1" />
-              登録に失敗しました
+            <p role="alert" className="ns-msg mt-3" data-tone="err">
+              <XCircle aria-hidden />登録に失敗しました
             </p>
           )}
         </form>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -243,60 +203,29 @@ function BpRow({
   bp,
   team1,
   team2,
-  sequence,
 }: {
   bp: BanPick;
   team1: MatchDetail["team1"];
   team2: MatchDetail["team2"];
-  sequence: { action: "ban" | "pick"; team: 1 | 2 }[];
 }) {
-  const team = bp.team_id === team1?.id ? team1 : team2;
+  const isTeam1 = bp.team_id === team1?.id;
 
   return (
-    <div className="flex items-center gap-3 px-5 py-3">
-      <OrderBadge order={bp.order} />
-      <ActionBadge action={bp.action} />
-      <TeamLabel team={team} />
-      <span className="flex-1 text-sm font-semibold text-white">{bp.map_name}</span>
-      <span className="text-xs text-slate-600">{bp.map_id}</span>
+    <div className={s.bpr} data-a={bp.action}>
+      <span className={s.bpo}>{bp.order}</span>
+      <span className={s.bpa} data-a={bp.action}>{bp.action}</span>
+      <TeamLabel team={isTeam1 ? team1 : team2} right={!isTeam1} />
+      <span className={s.bpm}>{bp.map_name}</span>
+      <span className={s.bpi}>{bp.map_id}</span>
     </div>
   );
 }
 
-function OrderBadge({ order }: { order: number }) {
+function TeamLabel({ team, right }: { team: MatchDetail["team1"] | undefined; right?: boolean }) {
   return (
-    <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-white/5 text-xs font-bold text-slate-400">
-      {order}
+    <span className={s.bpt}>
+      <TeamMark team={team} right={right} size="xs" />
+      <span>{team?.name ?? "TBD"}</span>
     </span>
-  );
-}
-
-function ActionBadge({ action }: { action: "ban" | "pick" }) {
-  return (
-    <span
-      className={cn(
-        "flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black uppercase",
-        action === "ban"
-          ? "bg-red-500/10 text-red-400"
-          : "bg-green-500/10 text-green-400",
-      )}
-    >
-      {action}
-    </span>
-  );
-}
-
-function TeamLabel({ team }: { team: { name: string; logo_url: string | null } | null | undefined }) {
-  return (
-    <div className="flex flex-shrink-0 items-center gap-1.5">
-      <div className="h-5 w-5 overflow-hidden rounded bg-slate-800 flex items-center justify-center">
-        {team?.logo_url ? (
-          <img src={team.logo_url} alt="" className="h-full w-full object-contain" />
-        ) : (
-          <Shield className="h-3 w-3 text-slate-600" />
-        )}
-      </div>
-      <span className="text-xs text-slate-400">{team?.name ?? "TBD"}</span>
-    </div>
   );
 }

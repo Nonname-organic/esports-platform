@@ -1,14 +1,14 @@
-import { Shield } from "lucide-react";
-import { cn } from "@/lib/utils";
+import s from "@/components/night/admin.module.css";
 import type { MatchDetail } from "@/types/match";
+import { TeamMark } from "./team-mark";
 
 const STATUS_CONFIG = {
-  scheduled: { label: "予定", className: "text-slate-400 bg-slate-400/10" },
-  ongoing: { label: "LIVE", className: "text-red-400 bg-red-400/10", pulse: true },
-  completed: { label: "終了", className: "text-slate-500 bg-slate-500/10" },
-  cancelled: { label: "中止", className: "text-gray-600 bg-gray-600/10" },
-  forfeit: { label: "没収", className: "text-orange-400 bg-orange-400/10" },
-  no_show: { label: "不戦", className: "text-orange-400 bg-orange-400/10" },
+  scheduled: { label: "予定", tone: undefined },
+  ongoing: { label: "LIVE", tone: "live" },
+  completed: { label: "終了", tone: "done" },
+  cancelled: { label: "中止", tone: "done" },
+  forfeit: { label: "没収", tone: "warn" },
+  no_show: { label: "不戦", tone: "warn" },
 } as const;
 
 interface MatchHeaderProps {
@@ -23,66 +23,36 @@ export function MatchHeader({ match }: MatchHeaderProps) {
   const team2Wins = match.games.filter((g) => g.winner_id === match.team2?.id).length;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-slate-900 p-6">
+    <section className={s.mxh}>
       {/* ステータス + フォーマット */}
-      <div className="mb-4 flex items-center justify-between">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
-            cfg.className,
-          )}
-        >
-          {"pulse" in cfg && cfg.pulse && (
-            <span className="h-2 w-2 animate-pulse rounded-full bg-red-400" />
-          )}
-          {cfg.label}
-        </span>
-        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm font-bold text-white">
-          {match.format}
-        </span>
+      <div className={s.stl}>
+        <span className={s.lvc} data-t={cfg.tone}>{cfg.label}</span>
+        <span className="ns-tg" data-en>{match.format}</span>
       </div>
 
       {/* 対戦表示 */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6">
-        <TeamDisplay team={match.team1} score={team1Wins} align="left" />
+      <div className={s.vs}>
+        <TeamDisplay team={match.team1} />
 
         {/* スコア */}
-        <div className="text-center">
-          <p className="text-4xl font-black tabular-nums text-white">
-            {team1Wins}
-            <span className="mx-2 text-slate-600">–</span>
-            {team2Wins}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Round {match.round_number}</p>
+        <div className={s.sc}>
+          <b>{team1Wins}<i>–</i>{team2Wins}</b>
+          <small>Round {match.round_number}</small>
         </div>
 
-        <TeamDisplay team={match.team2} score={team2Wins} align="right" />
+        <TeamDisplay team={match.team2} right />
       </div>
-    </div>
+    </section>
   );
 }
 
-function TeamDisplay({
-  team,
-  score,
-  align,
-}: {
-  team: MatchDetail["team1"];
-  score: number;
-  align: "left" | "right";
-}) {
+function TeamDisplay({ team, right }: { team: MatchDetail["team1"]; right?: boolean }) {
   return (
-    <div className={cn("flex items-center gap-3", align === "right" && "flex-row-reverse")}>
-      <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-800 flex items-center justify-center">
-        {team?.logo_url ? (
-          <img src={team.logo_url} alt={team.name} className="h-full w-full object-contain p-1" />
-        ) : (
-          <Shield className="h-6 w-6 text-slate-600" />
-        )}
-      </div>
-      <div className={cn(align === "right" && "text-right")}>
-        <p className="text-lg font-black text-white">{team?.name ?? "TBD"}</p>
-        <p className="text-xs text-slate-500">[{team?.tag ?? "???"}]</p>
+    <div className={s.tm} data-r={right || undefined}>
+      <TeamMark team={team} right={right} />
+      <div>
+        <b>{team?.name ?? "TBD"}</b>
+        <small>[{team?.tag ?? "???"}]</small>
       </div>
     </div>
   );
