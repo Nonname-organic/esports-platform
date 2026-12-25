@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
+import a from "@/components/night/acct.module.css";
 
 interface ImageUploadProps {
   value: string;
@@ -22,6 +22,7 @@ export function ImageUpload({
   const [urlInput, setUrlInput] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const urlId = useId();
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -66,110 +67,84 @@ export function ImageUpload({
     }
   };
 
-  const isBanner = aspectRatio === "banner";
-
   return (
-    <div className={className}>
-      {label && <label className="mb-2 block text-sm font-medium text-slate-400">{label}</label>}
+    <div className={className ? `ns-fl ${className}` : "ns-fl"}>
+      {label && <span className="ns-lb">{label}</span>}
 
-      <div
-        className={cn(
-          "relative overflow-hidden rounded-xl border-2 border-dashed transition-colors",
-          value ? "border-white/20" : "border-white/10 hover:border-brand-500/50",
-          isBanner ? "h-32" : "h-24 w-24",
-        )}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={handleDrop}
-      >
-        {/* プレビュー */}
-        {value ? (
-          <div className="relative h-full w-full group">
-            <img
-              src={value}
-              alt="preview"
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="rounded-lg bg-white/10 p-1.5 text-white hover:bg-white/20 transition-colors"
-              >
-                <Upload className="h-4 w-4" />
+      <div className={a.imu}>
+        {/* プレビュー（画像をここへドロップしてもアップロードできる） */}
+        <span
+          className={a.pv}
+          data-wide={aspectRatio === "banner" || undefined}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={handleDrop}
+        >
+          {uploading ? <Loader2 aria-hidden className="animate-spin" />
+            : value ? <img src={value} alt={label ? `${label}のプレビュー` : "プレビュー"} />
+            : <ImageIcon aria-hidden />}
+        </span>
+
+        <div className={a.r4}>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={uploading}
+              className="ns-btn-line"
+              data-small
+            >
+              <Upload aria-hidden /> {value ? "変更" : "アップロード"}
+            </button>
+            {value && (
+              <button type="button" onClick={() => onChange("")} className="ns-btn-danger" data-small>
+                <X aria-hidden /> 外す
+              </button>
+            )}
+          </div>
+          <small>JPEG / PNG / WebP / GIF・5MB以下</small>
+
+          {/* URLで指定 */}
+          {!showUrlInput ? (
+            <button type="button" onClick={() => setShowUrlInput(true)} className={a.lnk2}>
+              URLで指定する
+            </button>
+          ) : (
+            <div className="flex w-full items-center gap-2">
+              <input
+                id={urlId}
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleUrlSubmit())}
+                placeholder="https://..."
+                aria-label="画像のURL"
+                className="ns-inp h-10 min-w-0 flex-1 text-xs"
+              />
+              <button type="button" onClick={handleUrlSubmit} className="ns-btn-line" data-small>
+                設定
               </button>
               <button
                 type="button"
-                onClick={() => onChange("")}
-                className="rounded-lg bg-red-500/20 p-1.5 text-red-400 hover:bg-red-500/30 transition-colors"
+                onClick={() => setShowUrlInput(false)}
+                aria-label="URLの入力をやめる"
+                className="grid h-8 w-8 place-items-center rounded-lg text-[var(--faint)] hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden className="h-3.5 w-3.5" />
               </button>
             </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={uploading}
-            className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-50"
-          >
-            {uploading ? (
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-            ) : (
-              <>
-                <ImageIcon className="h-5 w-5" />
-                <span className="text-[10px]">アップロード</span>
-              </>
-            )}
-          </button>
-        )}
+          )}
+        </div>
       </div>
 
       {/* エラー */}
-      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
-
-      {/* URLで指定 */}
-      <div className="mt-2">
-        {!showUrlInput ? (
-          <button
-            type="button"
-            onClick={() => setShowUrlInput(true)}
-            className="text-xs text-slate-600 hover:text-slate-400 transition-colors"
-          >
-            URLで指定する
-          </button>
-        ) : (
-          <div className="flex items-center gap-2">
-            <input
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleUrlSubmit())}
-              placeholder="https://..."
-              className="flex-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-white placeholder-slate-600 outline-none focus:border-brand-500"
-            />
-            <button
-              type="button"
-              onClick={handleUrlSubmit}
-              className="rounded-lg bg-brand-500/10 px-2.5 py-1.5 text-xs text-brand-400 hover:bg-brand-500/20 transition-colors"
-            >
-              設定
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowUrlInput(false)}
-              className="text-slate-600 hover:text-white transition-colors"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
+      {error && <p role="alert" className="ns-ferr">{error}</p>}
 
       <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         className="sr-only"
+        tabIndex={-1}
+        aria-hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) handleFile(file);

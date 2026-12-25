@@ -3,18 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, Loader2 } from "lucide-react";
+import { AlertCircle, ClipboardList, Loader2, Trophy } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { BackLink } from "@/components/back-link";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
+import { cn } from "@/lib/utils";
 import { useMyRosterInvitations } from "@/features/rosters/hooks/use-rosters";
 import type { MyRosterInvitation } from "@/features/rosters/api/roster-api";
 import { answersPayload, answerText, type Answers } from "@/features/participants/api/participants-api";
 import { AnswerFields, participantQuestions } from "@/features/participants/components/answer-fields";
 import { useUpdateMemberAnswers } from "@/features/participants/hooks/use-participants";
 
-const BTN = "rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50";
-const BTN_SUB = "rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-50";
+const BTN = "ns-btn ns-btn-sm";
+const BTN_SUB = "ns-btn-line";
 
 /**
  * 参加する大会（RC4 の名簿）。チームが名簿に載せた時点で参加になる（本人の承認・辞退は無い）。
@@ -33,32 +37,35 @@ export default function RosterInvitationsPage() {
   if (!ready || !authed) return null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <BackLink fallback="/settings" />
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-xl bg-brand-500/10 p-2.5">
-          <ClipboardList className="h-6 w-6 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-black text-white">参加する大会</h1>
-          <p className="text-sm text-slate-500">チームが大会の名簿に載せると、ここに出ます。大会の質問があれば答えてください</p>
-        </div>
-      </div>
+    <>
+      <PageHero
+        className={a.ac}
+        height={270}
+        img={PHOTO.arena}
+        imgPos="center 45%"
+        crumb={<BackLink fallback="/settings" />}
+        eyebrow={<><ClipboardList aria-hidden className="h-3.5 w-3.5" />ROSTER</>}
+        title="参加する大会"
+        sub="チームが大会の名簿に載せると、ここに出ます。大会の質問があれば答えてください"
+      />
 
-      {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>
-      ) : !rows || rows.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-900 py-14 text-center text-sm text-slate-500">
-          参加する大会はありません
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {rows.map((r) => (
-            <EntryRow key={r.id} row={r} myReading={me?.name_reading ?? ""} />
-          ))}
-        </div>
-      )}
-    </div>
+      <div className={cn("ns-pad", a.acc, a.nar)}>
+        {isLoading ? (
+          <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>
+        ) : !rows || rows.length === 0 ? (
+          <div className="ns-empty">
+            <ClipboardList aria-hidden />
+            <b>参加する大会はありません</b>
+          </div>
+        ) : (
+          <div>
+            {rows.map((r) => (
+              <EntryRow key={r.id} row={r} myReading={me?.name_reading ?? ""} />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -79,57 +86,56 @@ function EntryRow({ row: r, myReading }: { row: MyRosterInvitation; myReading: s
   );
 
   return (
-    <div className="rounded-xl border border-white/8 bg-slate-900 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <Link href={`/tournaments/${r.tournament_id}`} className="font-semibold text-white hover:underline">
-            {r.tournament_name}
-          </Link>
-          <p className="text-xs text-slate-500">
+    <div className={a.lrow} data-col>
+      <div className={a.top}>
+        <span className={a.tlg} aria-hidden><Trophy /></span>
+        <div className={a.inf}>
+          <Link href={`/tournaments/${r.tournament_id}`} className={a.t}>{r.tournament_name}</Link>
+          <p>
             {r.team_name} ・ {r.default_slot === "starter" ? "スターター" : "控え"}
             {r.roster_locked_at ? " ・ 名簿は固定済み" : ""}
           </p>
         </div>
         {!r.roster_locked_at && (questions.length > 0 || needsReading) && !open && (
-          <button type="button" onClick={start} className={lacking.length ? BTN : BTN_SUB}>
+          <button type="button" onClick={start} className={lacking.length ? BTN : BTN_SUB} data-small>
             {lacking.length ? "回答する" : "回答を直す"}
           </button>
         )}
       </div>
 
       {!open && (questions.length > 0 || publicStaff.length > 0 || lacking.length > 0) && (
-        <dl className="mt-2 space-y-0.5 border-t border-white/5 pt-2 text-xs">
-          {lacking.length > 0 && <p className="text-yellow-400">未回答: {lacking.join("、")}</p>}
+        <dl className={cn(a.more, a.kv2)}>
+          {lacking.length > 0 && <p className={a.warn2}>未回答: {lacking.join("、")}</p>}
           {[...questions, ...publicStaff].map((q) => (
-            <div key={q.id} className="flex gap-2">
-              <dt className="shrink-0 text-slate-500">{q.label}</dt>
-              <dd className="break-all text-white">{answerText(q, q.id ? r.answers?.[q.id] : undefined) || "—"}</dd>
+            <div key={q.id}>
+              <dt>{q.label}</dt>
+              <dd>{answerText(q, q.id ? r.answers?.[q.id] : undefined) || "—"}</dd>
             </div>
           ))}
           {r.points !== null && r.points !== undefined && (
-            <div className="flex gap-2"><dt className="text-slate-500">ポイント</dt><dd className="text-white">{r.points}</dd></div>
+            <div><dt>ポイント</dt><dd>{r.points}</dd></div>
           )}
         </dl>
       )}
 
       {open && (
-        <div className="mt-3 space-y-3 border-t border-white/5 pt-3">
-          <div>
-            <label htmlFor={`reading-${r.id}`} className="text-xs font-medium text-slate-400">
-              選手名の読み方{needsReading ? <span className="text-red-400"> *</span> : "（任意）"}
+        <div className={cn(a.more, "space-y-4")}>
+          <div className="ns-fl">
+            <label htmlFor={`reading-${r.id}`}>
+              <span>選手名の読み方{needsReading ? <span className="ns-req">*</span> : <small>（任意）</small>}</span>
             </label>
             <input id={`reading-${r.id}`} value={reading} onChange={(e) => setReading(e.target.value)} maxLength={100}
-              placeholder="例: えーす"
-              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500" />
-            <p className="mt-0.5 text-[11px] text-slate-500">実況が読み上げます。プロフィールに保存され、公開されます</p>
+              placeholder="例: えーす" className="ns-inp" />
+            <p className="ns-hint">実況が読み上げます。プロフィールに保存され、公開されます</p>
           </div>
           <AnswerFields questions={questions} value={draft} onChange={setDraft} idPrefix={`member-${r.id}`} />
           <div className="flex gap-2">
             <button type="button" disabled={save.isPending} onClick={submit} className={BTN}>保存</button>
-            <button type="button" onClick={() => setOpen(false)} className={BTN_SUB}>やめる</button>
+            <button type="button" onClick={() => setOpen(false)} className={BTN_SUB} data-small>やめる</button>
           </div>
           {save.isError && (
-            <p role="alert" className="text-xs text-red-400">
+            <p role="alert" className="ns-msg" data-tone="err">
+              <AlertCircle aria-hidden />
               {save.error instanceof Error ? save.error.message : "保存に失敗しました"}
             </p>
           )}

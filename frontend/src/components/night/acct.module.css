@@ -50,13 +50,30 @@
 .btnNo:hover { background: rgba(255, 77, 110, 0.1); }
 .btnNo:disabled { opacity: 0.5; cursor: not-allowed; }
 .btnOk svg, .btnNo svg { width: 15px; height: 15px; }
+/* メンバーの行：頭文字か顔写真、ロール、本人未確認 */
+.mav { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; overflow: hidden; font-family: var(--en); font-size: 16px; font-weight: 800; background: linear-gradient(135deg, #8a5cff, #3aa0ff); }
+.mav img { width: 100%; height: 100%; object-fit: cover; }
+.rl2 { height: 26px; padding: 0 11px; display: inline-flex; align-items: center; border-radius: 8px; background: rgba(255, 255, 255, 0.07); font-size: 12px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.unc { height: 24px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: 7px; background: rgba(251, 191, 36, 0.12); color: #fcd34d; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.btnNo[data-icon] { padding: 0 12px; }
+.bdgs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* 下に詳細や回答のフォームが開く行（参加する大会） */
+.lrow[data-col] { flex-direction: column; align-items: stretch; gap: 0; }
+.top { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.tlg svg { width: 20px; height: 20px; }
+.more { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.kv2 > * + * { margin-top: 4px; }
+.kv2 div { display: flex; gap: 12px; font-size: 12.5px; line-height: 1.7; }
+.kv2 dt { flex: none; color: var(--dim); }
+.kv2 dd { min-width: 0; color: #fff; overflow-wrap: anywhere; }
+.warn2 { font-size: 12.5px; font-weight: 700; color: #fcd34d; }
 .stx { font-size: 12.5px; font-weight: 700; }
 .stx[data-c="g"] { color: #6ee7b7; }
 .stx[data-c="a"] { color: #fcd34d; }
 .stx[data-c="r"] { color: #fda4af; }
 
 /* 画像のアップロード */
-.imu { display: flex; align-items: center; gap: 16px; }
+.imu { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .pv { width: 84px; height: 84px; flex: none; border-radius: 20px; display: grid; place-items: center; border: 1px dashed rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.03); color: var(--faint); overflow: hidden; }
 .pv[data-wide] { width: 220px; border-radius: 16px; }
 .pv svg { width: 24px; height: 24px; }
@@ -77,6 +94,8 @@
 .ltile b { display: block; font-size: 15px; letter-spacing: 0.04em; }
 .ltile small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
 .ltile > svg:last-child { margin-left: auto; width: 16px; height: 16px; color: var(--faint); }
+.hi { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; background: rgba(138, 92, 255, 0.16); border: 1px solid rgba(185, 168, 255, 0.3); color: var(--v2); }
+.hi svg { width: 20px; height: 20px; }
 .lt3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .lt3 .ltile { padding: 16px 18px; }
 .radio2 { display: inline-flex; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
@@ -94,10 +113,17 @@
   .snav { max-width: 100%; width: auto; overflow-x: auto; scrollbar-width: none; }
   .snav::-webkit-scrollbar { display: none; }
   .snav > * { flex: none; }
-  .imu { flex-wrap: wrap; }
   .tc2 { flex-wrap: wrap; gap: 14px; padding: 16px; }
   .tc2 .acts2 { flex-wrap: wrap; }
   .lrow { flex-wrap: wrap; }
+  /* 名前の欄が細くつぶれる前に、ボタンを次の行へ回す */
+  .lrow > .inf { flex: 1 1 160px; }
+  /* メンバーの行：1 段目に名前、2 段目にロールなど。削除は右端 */
+  .lrow[data-member] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px; }
+  .lrow[data-member] > .mav { grid-row: 1 / span 2; }
+  .lrow[data-member] > .bdgs { grid-column: 2; grid-row: 2; }
+  .lrow[data-member] > button { grid-column: 3; grid-row: 1 / span 2; }
+  .top { flex-wrap: wrap; }
   .alog li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .alog li > :first-child { grid-column: 1 / -1; }
   .card2 { padding: 20px 18px; }

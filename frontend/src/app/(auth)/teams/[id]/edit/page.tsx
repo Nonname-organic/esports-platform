@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Settings, AlertCircle, Loader2, Tag as TagIcon, Award } from "lucide-react";
+import { Settings, AlertCircle, Loader2, Tag as TagIcon, Award, Users, ExternalLink, Trash2 } from "lucide-react";
 import { useTeam, useUpdateTeam, useDeleteTeam } from "@/features/teams/hooks/use-teams";
 import { TagEditor } from "@/components/tag-editor";
 import { SponsorEditor } from "@/components/sponsor-editor";
 import { ImageUpload } from "@/components/image-upload";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/back-link";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
 import { useAuthStore } from "@/store/auth-store";
 
 const schema = z.object({
@@ -60,12 +63,6 @@ export default function TeamEditPage({ params }: { params: Promise<{ id: string 
     });
   }, [team, reset]);
 
-  const inputClass = (hasError?: boolean) =>
-    cn(
-      "w-full rounded-lg border bg-white/5 px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-      hasError ? "border-red-500/50" : "border-white/10 focus:border-brand-500",
-    );
-
   const onSubmit = handleSubmit(async (values) => {
     await updateTeam.mutateAsync({
       ...values,
@@ -87,156 +84,137 @@ export default function TeamEditPage({ params }: { params: Promise<{ id: string 
     </div>
   );
 
-  if (!team) return <div className="p-8 text-center text-slate-400">チームが見つかりません</div>;
+  if (!team) return (
+    <div className="ns-pad py-16">
+      <div className="ns-empty"><AlertCircle aria-hidden /><b>チームが見つかりません</b></div>
+    </div>
+  );
 
   const isOwner = String(team.owner_id) === String(user?.id) || user?.role === "admin";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <BackLink fallback="/teams" />
-      {/* 管理サブナビ */}
-      <div className="mb-6 flex gap-1 border-b border-white/10">
-        <Link href={`/teams/${id}/members`} className="border-b-2 border-transparent px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">
-          メンバー管理
-        </Link>
-        <Link href={`/teams/${id}/edit`} className="border-b-2 border-brand-500 px-4 py-2 text-sm font-semibold text-brand-400">
-          チーム編集
-        </Link>
-        <Link href={`/teams/${id}`} className="border-b-2 border-transparent px-4 py-2 text-sm font-medium text-slate-400 hover:text-white">
-          公開ページ
-        </Link>
-      </div>
+    <>
+      <PageHero
+        className={a.ac}
+        height={270}
+        img={PHOTO.venue}
+        imgPos="center 45%"
+        crumb={<BackLink fallback="/teams" />}
+        eyebrow={<><Settings aria-hidden className="h-3.5 w-3.5" />TEAM SETTINGS</>}
+        title="チーム設定"
+        sub={`${team.name} [${team.tag}]`}
+      />
 
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-xl bg-brand-500/10 p-2">
-          <Settings className="h-6 w-6 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-black text-white">チーム設定</h1>
-          <p className="text-sm text-slate-500">{team.name}</p>
-        </div>
-      </div>
+      <div className={cn("ns-pad", a.acc, a.nar)}>
+        {/* 管理サブナビ */}
+        <nav className={a.snav} aria-label="チーム管理">
+          <Link href={`/teams/${id}/members`}><Users aria-hidden />メンバー管理</Link>
+          <Link href={`/teams/${id}/edit`} aria-current="page"><Settings aria-hidden />チーム編集</Link>
+          <Link href={`/teams/${id}`}><ExternalLink aria-hidden />公開ページ</Link>
+        </nav>
 
-      <form onSubmit={onSubmit} className="space-y-5">
-        {updateTeam.isError && (
-          <div className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-            <AlertCircle className="h-4 w-4" />
-            {updateTeam.error instanceof Error ? updateTeam.error.message : "更新に失敗しました"}
-          </div>
-        )}
+        <form onSubmit={onSubmit} className="space-y-[18px]">
+          {updateTeam.isError && (
+            <p role="alert" className="ns-msg" data-tone="err">
+              <AlertCircle aria-hidden />
+              {updateTeam.error instanceof Error ? updateTeam.error.message : "更新に失敗しました"}
+            </p>
+          )}
 
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">基本情報</h2>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">チーム名</label>
-            <input {...register("name")} className={inputClass(!!errors.name)} />
-            {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name.message}</p>}
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">チーム名の読み方</label>
-            <input {...register("name_reading")} className={inputClass(!!errors.name_reading)} placeholder="例: あくせりあ" />
-            <p className="mt-1 text-xs text-slate-600">実況や配信で読み上げるときに使います（公開）。空にすると消えます</p>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">タグ</label>
-            <input {...register("tag")} className={inputClass(!!errors.tag)} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">説明</label>
-            <textarea {...register("description")} rows={3} className={inputClass()} />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">国・地域</label>
-            <input {...register("country")} className={inputClass()} />
-          </div>
-        </div>
+          <section className={a.card2}>
+            <h2>基本情報</h2>
+            <div className="ns-form mt-5">
+              <div className={a.frow2}>
+                <div className="ns-fl">
+                  <label htmlFor="team-name">チーム名</label>
+                  <input id="team-name" {...register("name")} className="ns-inp" aria-invalid={!!errors.name} />
+                  {errors.name && <p className="ns-ferr"><AlertCircle aria-hidden />{errors.name.message}</p>}
+                </div>
+                <div className="ns-fl">
+                  <label htmlFor="team-tag">タグ</label>
+                  <input id="team-tag" {...register("tag")} className="ns-inp" aria-invalid={!!errors.tag} />
+                </div>
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="team-reading">チーム名の読み方</label>
+                <input id="team-reading" {...register("name_reading")} className="ns-inp" aria-invalid={!!errors.name_reading} placeholder="例: あくせりあ" />
+                <p className="ns-hint">実況や配信で読み上げるときに使います（公開）。空にすると消えます</p>
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="team-desc">説明</label>
+                <textarea id="team-desc" {...register("description")} rows={3} className="ns-tarea" />
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="team-country">国・地域</label>
+                <input id="team-country" {...register("country")} className="ns-inp" />
+              </div>
+            </div>
+          </section>
 
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">ブランディング</h2>
-          {/* ファイルアップロード + URL指定の両対応（作成画面と同じImageUpload） */}
-          <div className="flex gap-5">
-            <Controller name="logo_url" control={control} render={({ field }) => (
-              <ImageUpload
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                purpose="team_logo"
-                label="チームロゴ"
-                aspectRatio="square"
-              />
-            )} />
-            <Controller name="banner_url" control={control} render={({ field }) => (
-              <ImageUpload
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                purpose="team_banner"
-                label="バナー画像"
-                aspectRatio="banner"
-                className="flex-1"
-              />
-            )} />
+          <section className={a.card2}>
+            <h2>ブランディング</h2>
+            {/* ファイルアップロード + URL指定の両対応（作成画面と同じImageUpload） */}
+            <div className="ns-form mt-5">
+              <div className={a.frow2}>
+                <Controller name="logo_url" control={control} render={({ field }) => (
+                  <ImageUpload value={field.value ?? ""} onChange={field.onChange} purpose="team_logo" label="チームロゴ" aspectRatio="square" />
+                )} />
+                <Controller name="banner_url" control={control} render={({ field }) => (
+                  <ImageUpload value={field.value ?? ""} onChange={field.onChange} purpose="team_banner" label="バナー画像" aspectRatio="banner" />
+                )} />
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="team-twitter">Twitter</label>
+                <input id="team-twitter" {...register("twitter_handle")} className="ns-inp" placeholder="@なし" />
+              </div>
+            </div>
+          </section>
+
+          {/* 戦績の詳細分析の公開設定（第2層のみ。大会結果・ランキングは常に公開） */}
+          <section className={a.card2}>
+            <label className="ns-chk">
+              <input type="checkbox" {...register("stats_public")} />
+              <span>
+                <b className="block text-[14.5px] text-white">戦績の詳細分析を公開する</b>
+                マップ別勝率・構成などの傾向分析の公開設定です。オフにしても大会結果・順位・ランキング掲載は公開されたまま、
+                プラットフォーム全体の統計にはチーム名なしで集計されます。
+              </span>
+            </label>
+          </section>
+
+          <div className={a.fbt}>
+            <button type="submit" disabled={isSubmitting} className="ns-btn">
+              {isSubmitting && <Loader2 aria-hidden className="animate-spin" />}
+              {isSubmitting ? "保存中..." : "変更を保存"}
+            </button>
+            <button type="button" onClick={() => router.back()} className="ns-btn-line">
+              キャンセル
+            </button>
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-500">Twitter</label>
-            <input {...register("twitter_handle")} className={inputClass()} placeholder="@なし" />
-          </div>
-        </div>
+        </form>
 
-        {/* 戦績の詳細分析の公開設定（第2層のみ。大会結果・ランキングは常に公開） */}
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <input type="checkbox" {...register("stats_public")} className="mt-0.5 h-4 w-4 accent-brand-500" />
-          <span>
-            <span className="block text-sm font-semibold text-white">戦績の詳細分析を公開する</span>
-            <span className="mt-0.5 block text-xs text-slate-500">
-              マップ別勝率・構成などの傾向分析の公開設定です。オフにしても大会結果・順位・ランキング掲載は公開されたまま、
-              プラットフォーム全体の統計にはチーム名なしで集計されます。
-            </span>
-          </span>
-        </label>
-
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex-1 rounded-xl bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors"
-          >
-            {isSubmitting ? "保存中..." : "変更を保存"}
-          </button>
-          <button type="button" onClick={() => router.back()} className="rounded-xl border border-white/10 px-5 py-3 text-sm text-slate-400 hover:text-white transition-colors">
-            キャンセル
-          </button>
-        </div>
-
-        {/* タグ（差し替えで即保存・フォーム送信とは独立） */}
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-            <TagIcon className="h-4 w-4 text-brand-400" /> タグ
-          </h2>
-          <p className="mb-3 text-xs text-slate-500">Beginner / Premier / Online など（検索・分類に使われます）</p>
+        {/* タグ・スポンサーはその場で保存する。保存フォームの外に置き、押してもチームの保存が走らないようにする */}
+        <section className={a.card2}>
+          <h2><TagIcon aria-hidden /> タグ</h2>
+          <p className={a.lead2}>Beginner / Premier / Online など（検索・分類に使われます）</p>
           <TagEditor entityType="team" entityId={id} />
-        </div>
+        </section>
 
-        {/* スポンサー（即保存・フォーム送信とは独立） */}
-        <div className="rounded-xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-            <Award className="h-4 w-4 text-brand-400" /> スポンサー
-          </h2>
+        <section className={a.card2}>
+          <h2><Award aria-hidden /> スポンサー</h2>
           <SponsorEditor teamId={id} />
-        </div>
+        </section>
 
         {/* 危険な操作 */}
-        <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
-          <h2 className="mb-3 text-sm font-bold text-red-400">危険な操作</h2>
-          <p className="mb-3 text-xs text-slate-500">チームを削除すると全メンバーが脱退し、データは復元できません。</p>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteTeam.isPending}
-            className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50"
-          >
+        <section className={a.card2} data-danger>
+          <h2>危険な操作</h2>
+          <p className={a.lead2}>チームを削除すると全メンバーが脱退し、データは復元できません。</p>
+          <button type="button" onClick={handleDelete} disabled={deleteTeam.isPending} className="ns-btn-danger mt-4">
+            <Trash2 aria-hidden />
             {deleteTeam.isPending ? "削除中..." : "チームを削除する"}
           </button>
-        </div>
-      </form>
-    </div>
+        </section>
+      </div>
+    </>
   );
 }

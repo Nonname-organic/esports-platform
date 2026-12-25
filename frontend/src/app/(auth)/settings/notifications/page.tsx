@@ -1,7 +1,10 @@
 "use client";
 
-import { Bell, Loader2, Check } from "lucide-react";
+import { AlertCircle, Bell, Loader2, Check } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useNotificationPrefs, useUpdateNotificationPrefs } from "@/features/notifications/hooks/use-notifications";
 import { cn } from "@/lib/utils";
@@ -18,20 +21,9 @@ const CATEGORIES: { key: string; label: string; desc: string }[] = [
   { key: "match", label: "試合", desc: "試合結果・スケジュール" },
 ];
 
-function Toggle({ on, onClick, disabled }: { on: boolean; onClick: () => void; disabled?: boolean }) {
+function Toggle({ on, onClick, disabled, label }: { on: boolean; onClick: () => void; disabled?: boolean; label: string }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "relative h-6 w-11 flex-shrink-0 rounded-full transition-colors disabled:opacity-40",
-        on ? "bg-brand-500" : "bg-white/10",
-      )}
-      aria-pressed={on}
-    >
-      <span className={cn("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform",
-        on ? "translate-x-5" : "translate-x-0.5")} />
-    </button>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} disabled={disabled} className="ns-sw" />
   );
 }
 
@@ -47,73 +39,64 @@ export default function NotificationSettingsPage() {
   const toggleCategory = (key: string, cur: boolean) =>
     update.mutate({ categories: { [key]: !cur } });
 
+  const rows = (items: typeof CHANNELS, group: Record<string, boolean> | undefined, toggle: (key: string, cur: boolean) => void) =>
+    items.map((c) => {
+      const on = group?.[c.key] ?? true;
+      return (
+        <div key={c.key} className={a.trow}>
+          <span><b>{c.label}</b><small>{c.desc}</small></span>
+          <Toggle on={on} label={c.label} onClick={() => toggle(c.key, on)} disabled={update.isPending} />
+        </div>
+      );
+    });
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <BackLink fallback="/settings" />
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-xl bg-brand-500/10 p-2.5">
-          <Bell className="h-6 w-6 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-black text-white">通知設定</h1>
-          <p className="text-sm text-slate-500">受け取る通知をチャネル・種別ごとに設定</p>
-        </div>
-        {update.isPending && <Loader2 className="ml-auto h-4 w-4 animate-spin text-slate-500" />}
-        {update.isSuccess && !update.isPending && <Check className="ml-auto h-4 w-4 text-green-400" />}
+    <>
+      <PageHero
+        className={a.ac}
+        height={270}
+        img={PHOTO.stage}
+        imgPos="center 45%"
+        crumb={<BackLink fallback="/settings" />}
+        eyebrow={<><Bell aria-hidden className="h-3.5 w-3.5" />NOTIFICATIONS</>}
+        title="通知設定"
+        sub="受け取る通知をチャネル・種別ごとに設定"
+        actions={
+          update.isPending ? <Loader2 aria-label="保存中" className="h-5 w-5 animate-spin text-white/70" />
+          : update.isSuccess ? <Check aria-label="保存しました" className="h-5 w-5 text-emerald-300" />
+          : null
+        }
+      />
+
+      <div className={cn("ns-pad", a.acc, a.nar)}>
+        {isLoading || !prefs ? (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-[22px] bg-white/5" />)}
+          </div>
+        ) : (
+          <>
+            {/* チャネル */}
+            <section className={a.card2}>
+              <h2>チャネル</h2>
+              <div className="mt-1.5">{rows(CHANNELS, prefs.channels, toggleChannel)}</div>
+              <p className={a.lead2}>※ チャネルをOFFにすると、その手段では全種別の通知が届きません。</p>
+            </section>
+
+            {/* 種別 */}
+            <section className={a.card2}>
+              <h2>通知の種別</h2>
+              <div className="mt-1.5">{rows(CATEGORIES, prefs.categories, toggleCategory)}</div>
+            </section>
+
+            {update.isError && (
+              <p role="alert" className="ns-msg" data-tone="err">
+                <AlertCircle aria-hidden />
+                {update.error instanceof Error ? update.error.message : "更新に失敗しました"}
+              </p>
+            )}
+          </>
+        )}
       </div>
-
-      {isLoading || !prefs ? (
-        <div className="space-y-3">
-          {Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-white/5" />)}
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {/* チャネル */}
-          <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-            <h2 className="mb-4 text-sm font-bold text-white">チャネル</h2>
-            <div className="space-y-3">
-              {CHANNELS.map((c) => {
-                const on = prefs.channels?.[c.key] ?? true;
-                return (
-                  <div key={c.key} className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-white">{c.label}</p>
-                      <p className="text-xs text-slate-500">{c.desc}</p>
-                    </div>
-                    <Toggle on={on} onClick={() => toggleChannel(c.key, on)} disabled={update.isPending} />
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-xs text-slate-600">※ チャネルをOFFにすると、その手段では全種別の通知が届きません。</p>
-          </section>
-
-          {/* 種別 */}
-          <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-            <h2 className="mb-4 text-sm font-bold text-white">通知の種別</h2>
-            <div className="space-y-3">
-              {CATEGORIES.map((c) => {
-                const on = prefs.categories?.[c.key] ?? true;
-                return (
-                  <div key={c.key} className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-white">{c.label}</p>
-                      <p className="text-xs text-slate-500">{c.desc}</p>
-                    </div>
-                    <Toggle on={on} onClick={() => toggleCategory(c.key, on)} disabled={update.isPending} />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {update.isError && (
-            <p className="text-sm text-red-400">
-              {update.error instanceof Error ? update.error.message : "更新に失敗しました"}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

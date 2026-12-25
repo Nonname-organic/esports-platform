@@ -31,13 +31,13 @@ export function TagEditor({ entityType, entityId }: { entityType: TagEntityType;
     .slice(0, 6);
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="mt-4 space-y-3">
+      <div className="flex min-h-6 flex-wrap items-center gap-2">
         {(current ?? []).map((t) => (
           <TagBadge key={t.id} tag={t} onRemove={() => remove(t.label)} />
         ))}
-        {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" />}
-        {save.isSuccess && !save.isPending && <Check className="h-3.5 w-3.5 text-green-400" />}
+        {save.isPending && <Loader2 aria-label="保存中" className="h-3.5 w-3.5 animate-spin text-[var(--dim)]" />}
+        {save.isSuccess && !save.isPending && <Check aria-label="保存しました" className="h-3.5 w-3.5 text-emerald-300" />}
       </div>
 
       <div className="relative">
@@ -47,18 +47,18 @@ export function TagEditor({ entityType, entityId }: { entityType: TagEntityType;
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(input); } }}
             placeholder="タグを追加（Enterで確定）"
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500"
+            aria-label="追加するタグ"
+            className="ns-inp h-10"
           />
-          <button type="button" onClick={() => add(input)} disabled={!input.trim()}
-            className="flex items-center gap-1 rounded-lg bg-brand-500/10 px-2.5 py-1.5 text-xs font-semibold text-brand-400 hover:bg-brand-500/20 disabled:opacity-40">
-            <Plus className="h-3.5 w-3.5" />
+          <button type="button" onClick={() => add(input)} disabled={!input.trim()} className="ns-btn-line" data-small aria-label="タグを追加">
+            <Plus aria-hidden />
           </button>
         </div>
         {suggestions.length > 0 && (
-          <div className="absolute z-10 mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-1 shadow-xl">
+          <div className="absolute z-10 mt-1 w-full rounded-xl border border-[var(--line2)] bg-[#120f24] p-1 shadow-xl">
             {suggestions.map((t) => (
               <button key={t.id} type="button" onClick={() => add(t.label)}
-                className="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-slate-300 hover:bg-white/5">
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-[var(--mute)] hover:bg-white/5 hover:text-white">
                 {t.label}
               </button>
             ))}
@@ -66,7 +66,7 @@ export function TagEditor({ entityType, entityId }: { entityType: TagEntityType;
         )}
       </div>
       {save.isError && (
-        <p className="text-xs text-red-400">{save.error instanceof Error ? save.error.message : "保存に失敗しました"}</p>
+        <p role="alert" className="ns-ferr">{save.error instanceof Error ? save.error.message : "保存に失敗しました"}</p>
       )}
     </div>
   );
