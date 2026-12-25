@@ -3,10 +3,13 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { apiClient } from "@/lib/api-client";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { AuthShell } from "@/components/night/auth-shell";
+import { PasswordInput } from "@/components/night/password-input";
+import { PHOTO } from "@/components/night/photos";
 
 interface LoginResponse {
   access_token: string;
@@ -28,7 +31,6 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,88 +66,59 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <img src="/brand/axelia-logo.png" alt="" width={64} height={56} className="mx-auto mb-4 h-14 w-auto" />
-          <h1 className="text-2xl font-black text-white">ログイン</h1>
-          <p className="mt-1 text-sm text-slate-400">AXELIA にサインイン</p>
+    <AuthShell
+      img={PHOTO.stage}
+      imgPos="center 30%"
+      title="ログイン"
+      lead="AXELIA にサインイン"
+      alt={<>アカウントをお持ちでない場合は <Link href="/register" className="ns-lnk">新規登録</Link></>}
+    >
+      <form onSubmit={handleSubmit} className="ns-form">
+        {!error && searchParams.get("password_changed") && (
+          <div role="status" className="ns-msg" data-tone="ok">
+            <CheckCircle2 aria-hidden />
+            パスワードを変更しました。新しいパスワードでログインしてください
+          </div>
+        )}
+        {error && (
+          <div role="alert" className="ns-msg" data-tone="err">
+            <AlertCircle aria-hidden />
+            {error}
+          </div>
+        )}
+
+        <div className="ns-fl">
+          <label htmlFor="login-email">メールアドレス</label>
+          <input id="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            className="ns-inp"
+            placeholder="you@example.com"
+          />
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-2xl border border-white/10 bg-slate-900 p-6 space-y-4"
-        >
-          {!error && searchParams.get("password_changed") && (
-            <div role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-              パスワードを変更しました。新しいパスワードでログインしてください
-            </div>
-          )}
-          {error && (
-            <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-slate-400">
-              メールアドレス
-            </label>
-            <input id="login-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500 transition-colors"
-              placeholder="you@example.com"
-            />
+        <div className="ns-fl">
+          <div className="ns-lb">
+            <label htmlFor="login-password">パスワード</label>
+            <Link href="/forgot-password">お忘れですか？</Link>
           </div>
+          <PasswordInput id="login-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+          />
+        </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="login-password" className="block text-sm font-medium text-slate-400">パスワード</label>
-              <Link href="/forgot-password" className="text-xs text-brand-400 hover:text-brand-300">
-                お忘れですか？
-              </Link>
-            </div>
-            <div className="relative">
-              <input id="login-password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 pr-10 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500 transition-colors"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50 transition-colors"
-          >
-            {isLoading ? "ログイン中..." : "ログイン"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-slate-500">
-          アカウントをお持ちでない場合は{" "}
-          <Link href="/register" className="text-brand-400 hover:text-brand-300">
-            新規登録
-          </Link>
-        </p>
-      </div>
-    </div>
+        <button type="submit" disabled={isLoading} className="ns-btn w-full">
+          {isLoading ? "ログイン中..." : "ログイン"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
 

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { ScrollText } from "lucide-react";
+import { LegalDoc } from "@/components/night/legal-doc";
+import { PHOTO } from "@/components/night/photos";
 
 export const metadata: Metadata = {
   title: "利用規約",
@@ -76,24 +79,12 @@ const SECTIONS: { heading: string; body: string[] }[] = [
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-black text-white">利用規約</h1>
-      <p className="mt-2 text-xs text-slate-500">最終更新日: 2026年8月28日</p>
-
-      <div className="mt-8 space-y-8">
-        {SECTIONS.map(({ heading, body }) => (
-          <section key={heading}>
-            <h2 className="text-sm font-bold text-white">{heading}</h2>
-            <div className="mt-2 space-y-2">
-              {body.map((paragraph) => (
-                <p key={paragraph} className="text-sm leading-relaxed text-slate-400">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
+    <LegalDoc
+      eyebrow={<><ScrollText aria-hidden />TERMS OF SERVICE</>}
+      title="利用規約"
+      updated="2026年8月28日"
+      img={PHOTO.players}
+      sections={SECTIONS}
+    />
   );
 }

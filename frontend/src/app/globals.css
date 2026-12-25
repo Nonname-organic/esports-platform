@@ -256,6 +256,38 @@
   .ns-sw[aria-checked="true"]::after { transform: translateX(20px); }
   .ns-sw:disabled { opacity: 0.45; cursor: not-allowed; }
 
+  /* フォームの並び・リンク・パスワード欄・条件の一覧・二択（ログインや設定で共通） */
+  .ns-form { display: flex; flex-direction: column; gap: 20px; }
+  .ns-fl > label a, .ns-fl > .ns-lb a { font-size: 12.5px; font-weight: 500; color: var(--v2); }
+  .ns-fl > label a:hover, .ns-fl > .ns-lb a:hover, .ns-lnk:hover { color: #fff; }
+  .ns-lnk { color: var(--v2); font-weight: 700; }
+  .ns-fok { margin-top: 7px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; letter-spacing: 0.03em; color: #7cf0c5; }
+  .ns-fok svg { width: 14px; height: 14px; flex: none; }
+  .ns-inpw { position: relative; }
+  .ns-inpw > .ns-inp { padding-right: 48px; }
+  .ns-inpw > button { position: absolute; right: 6px; top: 5px; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: var(--dim); }
+  .ns-inpw > button:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .ns-inpw > button svg { width: 18px; height: 18px; }
+  .ns-rules { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .ns-rules li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); }
+  .ns-rules li[data-ok] { color: #7cf0c5; }
+  .ns-rules svg { width: 14px; height: 14px; flex: none; }
+  .ns-choice { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 10px; }
+  .ns-choice > button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.03); color: var(--mute); text-align: center; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+  .ns-choice > button:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+  .ns-choice > button[aria-pressed="true"] { border-color: rgba(185, 168, 255, 0.75); background: rgba(138, 92, 255, 0.14); color: #fff; box-shadow: 0 0 0 4px rgba(138, 92, 255, 0.1); }
+  .ns-choice svg { width: 24px; height: 24px; }
+  .ns-choice b { font-size: 15px; letter-spacing: 0.06em; }
+  .ns-choice small { font-size: 12px; color: var(--dim); }
+  /* 送信後・完了・リンク不正のお知らせ（中央寄せの箱） */
+  .ns-done { padding: 30px 26px; border-radius: 20px; text-align: center; background: rgba(45, 212, 191, 0.07); border: 1px solid rgba(45, 212, 191, 0.3); }
+  .ns-done > svg { width: 40px; height: 40px; margin: 0 auto; color: #7cf0c5; }
+  .ns-done > b { display: block; margin-top: 12px; font-size: 18px; letter-spacing: 0.06em; }
+  .ns-done > p { margin-top: 8px; font-size: 13.5px; color: var(--mute); line-height: 1.9; }
+  .ns-done > a { margin-top: 20px; }
+  .ns-done[data-tone="bad"] { background: rgba(255, 77, 110, 0.07); border-color: rgba(255, 122, 138, 0.32); }
+  .ns-done[data-tone="bad"] > svg { color: #ff9db0; }
+
   /* 控えめなボタンと、取り消し・削除のボタン */
   .ns-btn-line, .ns-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; transition: color 0.2s, background 0.2s, border-color 0.2s; }
   .ns-btn-line { border: 1px solid var(--line2); color: var(--mute); }
