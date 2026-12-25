@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Check, X, Users, Shield } from "lucide-react";
+import { Check, Loader2, X, Users, Shield } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
-import { cn } from "@/lib/utils";
 import type { UserRole } from "@/store/auth-store";
+import { AuthShell } from "@/components/night/auth-shell";
+import { PasswordInput } from "@/components/night/password-input";
+import { PHOTO } from "@/components/night/photos";
 
 // ===== バリデーション =====
 const USERNAME_RE = /^[a-zA-Z0-9_-]+$/;
@@ -46,8 +48,6 @@ export default function RegisterPage() {
 
   const [role, setRole] = useState<"player" | "organizer">("player");
   const [form, setForm] = useState({ username: "", email: "", password: "", confirm: "" });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -122,225 +122,130 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        {/* ヘッダー */}
-        <div className="mb-8 text-center">
-          <img src="/brand/axelia-logo.png" alt="" width={64} height={56} className="mx-auto mb-4 h-14 w-auto" />
-          <h1 className="text-2xl font-black text-white">アカウント作成</h1>
-          <p className="mt-1 text-sm text-slate-400">AXELIA に参加する</p>
+    <AuthShell
+      img={PHOTO.confetti}
+      title="アカウント作成"
+      lead="AXELIA に参加する"
+      alt={<>すでにアカウントをお持ちの方は <Link href="/login" className="ns-lnk">ログイン</Link></>}
+    >
+      <form onSubmit={handleSubmit} className="ns-form">
+        {/* ロール選択 */}
+        <div className="ns-fl">
+          <span className="ns-lb">アカウントの種類</span>
+          <div className="ns-choice" role="group" aria-label="アカウントの種類">
+            <button type="button" onClick={() => setRole("player")} aria-pressed={role === "player"}>
+              <Users aria-hidden />
+              <b>参加者</b>
+              <small>大会に参加する</small>
+            </button>
+            <button type="button" onClick={() => setRole("organizer")} aria-pressed={role === "organizer"}>
+              <Shield aria-hidden />
+              <b>主催者</b>
+              <small>大会を開催する</small>
+            </button>
+          </div>
         </div>
 
-        {/* フォーム */}
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-white/10 bg-slate-900 p-6">
-          {/* ロール選択 */}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-400">アカウントの種類</label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setRole("player")}
-                className={cn(
-                  "flex flex-col items-center gap-2 rounded-xl border p-4 transition-all",
-                  role === "player"
-                    ? "border-brand-500 bg-brand-500/10 text-brand-400"
-                    : "border-white/10 text-slate-400 hover:border-white/20 hover:text-white",
-                )}
-              >
-                <Users className="h-6 w-6" />
-                <div className="text-center">
-                  <p className="text-sm font-bold">参加者</p>
-                  <p className="text-xs opacity-70">大会に参加する</p>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole("organizer")}
-                className={cn(
-                  "flex flex-col items-center gap-2 rounded-xl border p-4 transition-all",
-                  role === "organizer"
-                    ? "border-brand-500 bg-brand-500/10 text-brand-400"
-                    : "border-white/10 text-slate-400 hover:border-white/20 hover:text-white",
-                )}
-              >
-                <Shield className="h-6 w-6" />
-                <div className="text-center">
-                  <p className="text-sm font-bold">主催者</p>
-                  <p className="text-xs opacity-70">大会を開催する</p>
-                </div>
-              </button>
-            </div>
+        {/* サーバーエラー */}
+        {error && (
+          <div role="alert" className="ns-msg" data-tone="err">
+            <X aria-hidden />
+            {error}
           </div>
+        )}
 
-          {/* サーバーエラー */}
-          {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-              <X className="mt-0.5 h-4 w-4 shrink-0" />
-              {error}
-            </div>
+        {/* ユーザー名 */}
+        <div className="ns-fl">
+          <label htmlFor="reg-username">ユーザー名 <small>（3〜50文字、英数字・_・-）</small></label>
+          <input id="reg-username"
+            type="text"
+            value={form.username}
+            onChange={set("username")}
+            onBlur={blur("username")}
+            required
+            autoComplete="username"
+            maxLength={50}
+            aria-invalid={!!usernameError}
+            className="ns-inp"
+            placeholder="player_one"
+          />
+          {usernameError && <p className="ns-ferr"><X aria-hidden />{usernameError}</p>}
+        </div>
+
+        {/* メールアドレス */}
+        <div className="ns-fl">
+          <label htmlFor="reg-email">メールアドレス</label>
+          <input id="reg-email"
+            type="email"
+            value={form.email}
+            onChange={set("email")}
+            onBlur={blur("email")}
+            required
+            autoComplete="email"
+            className="ns-inp"
+            placeholder="you@example.com"
+          />
+        </div>
+
+        {/* パスワード */}
+        <div className="ns-fl">
+          <label htmlFor="reg-password">パスワード</label>
+          <PasswordInput id="reg-password"
+            value={form.password}
+            onChange={set("password")}
+            onBlur={blur("password")}
+            required
+            autoComplete="new-password"
+            placeholder="••••••••"
+          />
+          {/* パスワード強度インジケーター */}
+          {form.password.length > 0 && (
+            <ul className="ns-rules">
+              {passwordRules.map((rule) => (
+                <li key={rule.label} data-ok={rule.ok || undefined}>
+                  {rule.ok ? <Check aria-hidden /> : <X aria-hidden />}
+                  {rule.label}
+                </li>
+              ))}
+            </ul>
           )}
+        </div>
 
-          {/* ユーザー名 */}
-          <div>
-            <label htmlFor="reg-username" className="mb-1.5 block text-sm font-medium text-slate-400">
-              ユーザー名 <span className="text-slate-600">（3〜50文字、英数字・_・-）</span>
-            </label>
-            <input id="reg-username"
-              type="text"
-              value={form.username}
-              onChange={set("username")}
-              onBlur={blur("username")}
-              required
-              autoComplete="username"
-              maxLength={50}
-              className={cn(
-                "w-full rounded-lg border bg-white/5 px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-                usernameError ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-brand-500",
-              )}
-              placeholder="player_one"
-            />
-            {usernameError && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-red-400">
-                <X className="h-3 w-3" />
-                {usernameError}
-              </p>
-            )}
-          </div>
+        {/* パスワード確認 */}
+        <div className="ns-fl">
+          <label htmlFor="reg-password-confirm">パスワード（確認）</label>
+          <PasswordInput id="reg-password-confirm"
+            value={form.confirm}
+            onChange={set("confirm")}
+            onBlur={blur("confirm")}
+            required
+            autoComplete="new-password"
+            aria-invalid={!!confirmError}
+            placeholder="••••••••"
+          />
+          {confirmError && <p className="ns-ferr"><X aria-hidden />{confirmError}</p>}
+          {!confirmError && form.confirm.length > 0 && form.confirm === form.password && (
+            <p className="ns-fok"><Check aria-hidden />パスワードが一致しています</p>
+          )}
+        </div>
 
-          {/* メールアドレス */}
-          <div>
-            <label htmlFor="reg-email" className="mb-1.5 block text-sm font-medium text-slate-400">
-              メールアドレス
-            </label>
-            <input id="reg-email"
-              type="email"
-              value={form.email}
-              onChange={set("email")}
-              onBlur={blur("email")}
-              required
-              autoComplete="email"
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500"
-              placeholder="you@example.com"
-            />
-          </div>
+        {/* 登録ボタン */}
+        <button type="submit" disabled={!canSubmit} className="ns-btn w-full">
+          {isLoading ? (
+            <>
+              <Loader2 className="animate-spin" aria-hidden />
+              登録中...
+            </>
+          ) : (
+            "アカウントを作成する"
+          )}
+        </button>
 
-          {/* パスワード */}
-          <div>
-            <label htmlFor="reg-password" className="mb-1.5 block text-sm font-medium text-slate-400">
-              パスワード
-            </label>
-            <div className="relative">
-              <input id="reg-password"
-                type={showPassword ? "text" : "password"}
-                value={form.password}
-                onChange={set("password")}
-                onBlur={blur("password")}
-                required
-                autoComplete="new-password"
-                className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 pr-10 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-                tabIndex={-1}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-
-            {/* パスワード強度インジケーター */}
-            {form.password.length > 0 && (
-              <div className="mt-2 space-y-1">
-                {passwordRules.map((rule) => (
-                  <p
-                    key={rule.label}
-                    className={cn(
-                      "flex items-center gap-1.5 text-xs transition-colors",
-                      rule.ok ? "text-green-400" : "text-slate-500",
-                    )}
-                  >
-                    {rule.ok ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                    {rule.label}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* パスワード確認 */}
-          <div>
-            <label htmlFor="reg-password-confirm" className="mb-1.5 block text-sm font-medium text-slate-400">
-              パスワード（確認）
-            </label>
-            <div className="relative">
-              <input id="reg-password-confirm"
-                type={showConfirm ? "text" : "password"}
-                value={form.confirm}
-                onChange={set("confirm")}
-                onBlur={blur("confirm")}
-                required
-                autoComplete="new-password"
-                className={cn(
-                  "w-full rounded-lg border bg-white/5 px-3 py-2.5 pr-10 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-                  confirmError ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-brand-500",
-                  !confirmError && form.confirm.length > 0 && form.confirm === form.password && "border-green-500/50",
-                )}
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-                tabIndex={-1}
-              >
-                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {confirmError && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-red-400">
-                <X className="h-3 w-3" />
-                {confirmError}
-              </p>
-            )}
-            {!confirmError && form.confirm.length > 0 && form.confirm === form.password && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-green-400">
-                <Check className="h-3 w-3" />
-                パスワードが一致しています
-              </p>
-            )}
-          </div>
-
-          {/* 登録ボタン */}
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="w-full rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isLoading ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                登録中...
-              </span>
-            ) : (
-              "アカウントを作成する"
-            )}
-          </button>
-
-          {/* 規約テキスト */}
-          <p className="text-center text-xs text-slate-600">
-            登録することで、利用規約およびプライバシーポリシーに同意したものとみなされます。
-          </p>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-slate-500">
-          すでにアカウントをお持ちの方は{" "}
-          <Link href="/login" className="text-brand-400 hover:text-brand-300">
-            ログイン
-          </Link>
+        {/* 規約テキスト */}
+        <p className="ns-hint text-center">
+          登録することで、利用規約およびプライバシーポリシーに同意したものとみなされます。
         </p>
-      </div>
-    </div>
+      </form>
+    </AuthShell>
   );
 }

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Lock } from "lucide-react";
+import { LegalDoc } from "@/components/night/legal-doc";
+import { PHOTO } from "@/components/night/photos";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
@@ -83,37 +86,12 @@ const SECTIONS: { heading: string; body: string[]; list?: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-black text-white">プライバシーポリシー</h1>
-      <p className="mt-2 text-xs text-slate-500">最終更新日: 2026年12月22日</p>
-
-      <div className="mt-8 space-y-8">
-        {SECTIONS.map(({ heading, body, list }) => (
-          <section key={heading}>
-            <h2 className="text-sm font-bold text-white">{heading}</h2>
-            <div className="mt-2 space-y-2">
-              {body.map((paragraph) => (
-                <p key={paragraph} className="text-sm leading-relaxed text-slate-400">
-                  {paragraph}
-                </p>
-              ))}
-              {list && (
-                <ul className="mt-2 space-y-1.5">
-                  {list.map((item) => (
-                    <li
-                      key={item}
-                      className="flex gap-2 text-sm leading-relaxed text-slate-400"
-                    >
-                      <span className="text-slate-600">・</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
+    <LegalDoc
+      eyebrow={<><Lock aria-hidden />PRIVACY POLICY</>}
+      title="プライバシーポリシー"
+      updated="2026年12月22日"
+      img={PHOTO.arena}
+      sections={SECTIONS}
+    />
   );
 }
