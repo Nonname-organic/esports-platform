@@ -33,12 +33,12 @@ export function StatusChangeConfirm({
     if (mode === "lottery") {
       description = (
         <>
-          受付を終了すると<span className="font-bold text-white">抽選が実行され、参加チームが自動で決まります</span>。
+          受付を終了すると<b>抽選が実行され、参加チームが自動で決まります</b>。
           この操作で当落が確定します。
         </>
       );
-      notes.push(<>申請中の <span className="font-bold text-white">{pending}</span> チームから、
-        残り <span className="font-bold text-white">{slots}</span> 枠を無作為に選びます</>);
+      notes.push(<>申請中の <b>{pending}</b> チームから、
+        残り <b>{slots}</b> 枠を無作為に選びます</>);
       notes.push("落選したチームは補欠になります（辞退が出たら繰り上げ承認できます）");
       notes.push("受付中に戻すことはできますが、一度確定した当落は取り消されません");
     } else if (mode === "auto") {
@@ -48,7 +48,7 @@ export function StatusChangeConfirm({
     } else {
       description = <>受付を終了すると、新しい参加申請を受け付けなくなります。</>;
       if (pending > 0) {
-        notes.push(<>審査中の <span className="font-bold text-white">{pending}</span> チームは
+        notes.push(<>審査中の <b>{pending}</b> チームは
           そのまま残ります。参加チームを確定するには個別に承認してください</>);
       }
       notes.push("受付中に戻せば、再び申請を受け付けられます");
