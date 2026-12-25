@@ -60,6 +60,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
     body: [
       "本サービスは Riot Games が承認・公認したものではありません。VALORANT および Riot Games は Riot Games, Inc. の商標または登録商標です。",
       "ゲーム内の名称・画像等の権利はそれぞれの権利者に帰属します。",
+      "本サービスで VALORANT の大会を主催する利用者は、Riot Games の「VALORANT コミュニティー大会ガイドライン」その他 Riot Games が定める規約・方針に従うものとします。",
     ],
   },
   {
@@ -82,7 +83,7 @@ export default function TermsPage() {
     <LegalDoc
       eyebrow={<><ScrollText aria-hidden />TERMS OF SERVICE</>}
       title="利用規約"
-      updated="2026年8月28日"
+      updated="2026年12月26日"
       img={PHOTO.players}
       sections={SECTIONS}
     />
