@@ -7,15 +7,16 @@ import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Trophy, Calendar, Users, Shield, Gamepad2, DollarSign, Radio,
-  MessageSquare, Star, Mail, Eye, BarChart2, ChevronLeft, ChevronRight,
-  Save, AlertCircle, Check, Plus, Trash2, Info, Gift,
-} from "lucide-react";
+import { Trophy, ChevronLeft, ChevronRight, AlertCircle, Check, Plus, Trash2, Info, Gift } from "lucide-react";
 import { tournamentApi } from "@/features/tournaments/api/tournament-api";
 import { ImageUpload } from "@/components/image-upload";
 import { AttachmentUpload } from "@/components/attachment-upload";
 import { cn } from "@/lib/utils";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import { NightSelect } from "@/components/night/night-select";
+import a from "@/components/night/acct.module.css";
+import o from "@/components/night/org.module.css";
 import { SELECTABLE_GAMES } from "@/types/tournament";
 import {
   BO_OPTIONS, DEFAULT_FORM_VALUES, FORM_STEPS, SUPPORTED_GAMES, TIER_OPTIONS,
@@ -154,37 +155,30 @@ const DRAFT_KEY = "tournament_create_draft";
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="mb-1.5 block text-sm font-medium text-slate-400">
-      {children} {required && <span className="text-red-400">*</span>}
+    <label className={o.lb}>
+      {children}{required && <span className="ns-req">*</span>}
     </label>
   );
 }
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="mt-1 flex items-center gap-1 text-xs text-red-400"><AlertCircle className="h-3 w-3" />{message}</p>;
+  return <p className="ns-ferr"><AlertCircle aria-hidden />{message}</p>;
 }
 
 function SectionCard({ title, subtitle, children }: {
   title: string; subtitle?: string; children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-slate-900 p-6">
-      <div className="mb-5">
-        <h2 className="text-base font-bold text-white">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
-      </div>
-      <div className="space-y-4">{children}</div>
-    </div>
+    <section className={a.card2}>
+      <h2>{title}</h2>
+      {subtitle && <p className={a.lead2}>{subtitle}</p>}
+      <div className={o.sec}>{children}</div>
+    </section>
   );
 }
 
-const inputCls = (err?: boolean) => cn(
-  "w-full rounded-xl border bg-white/5 px-4 py-3 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-  err ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-brand-500",
-);
-
-const selectCls = (err?: boolean) => cn(inputCls(err), "bg-slate-800");
+const inputCls = (err?: boolean) => cn("ns-inp", err && o.bad);
 
 // 034: 大会の種類。選んだ種類の参加の質問が最初から入る（作成後に管理画面の設定で変えられる）
 const STYLE_OPTIONS = [
@@ -207,14 +201,13 @@ const FORMAT_OPTIONS = [
 
 // ── ステップコンテンツ ─────────────────────────────────────────────────────────
 
-function Step1Basic({ control, register, errors, watch }: any) {
-  const game = watch("game") as SupportedGame;
+function Step1Basic({ control, register, errors }: any) {
   // 選択可能タイトルのみ提示する（SUPPORTED_GAMES には将来用の定義も含まれる）
   const games = (Object.entries(SUPPORTED_GAMES) as [SupportedGame, typeof SUPPORTED_GAMES[SupportedGame]][])
     .filter(([key]) => SELECTABLE_GAMES.some((g) => g.value === key));
 
   return (
-    <div className="space-y-5">
+    <>
       <SectionCard title="基本情報" subtitle="大会の基本情報を入力してください">
         <div>
           <Label required>大会名</Label>
@@ -227,11 +220,11 @@ function Step1Basic({ control, register, errors, watch }: any) {
         </div>
         <div>
           <Label>大会説明</Label>
-          <textarea {...register("description")} rows={4} maxLength={5000} className={inputCls()} placeholder="大会の概要、ルール、参加条件などを記載してください..." />
+          <textarea {...register("description")} rows={4} maxLength={5000} className="ns-tarea" placeholder="大会の概要、ルール、参加条件などを記載してください..." />
         </div>
         <div>
           <Label>添付ファイル</Label>
-          <p className="mb-2 text-xs text-slate-500">規約・レギュレーション・会場図など（任意）</p>
+          <p className="ns-hint !mt-0 mb-2">規約・レギュレーション・会場図など（任意）</p>
           <Controller name="attachments" control={control} render={({ field }) => (
             <AttachmentUpload value={field.value ?? []} onChange={field.onChange} />
           )} />
@@ -252,23 +245,13 @@ function Step1Basic({ control, register, errors, watch }: any) {
       </SectionCard>
 
       <SectionCard title="ゲームタイトル" subtitle="対応タイトルを選択してください">
-        <div className="space-y-2">
-          {games.map(([key, g]) => {
-            const isSelected = game === key;
-            return (
-              <label key={key} className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
-                isSelected ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-              )}>
-                <input type="radio" {...register("game")} value={key} className="sr-only" />
-                <div className={cn("h-3 w-3 rounded-full border-2 transition-colors",
-                  isSelected ? "border-brand-400 bg-brand-400" : "border-slate-600")} />
-                <span className={cn("text-sm font-semibold", isSelected ? "text-brand-400" : "text-white")}>
-                  {g.label}
-                </span>
-              </label>
-            );
-          })}
+        <div className={o.opt} data-c="2">
+          {games.map(([key, g]) => (
+            <label key={key}>
+              <input type="radio" {...register("game")} value={key} className="sr-only" />
+              <b>{g.label}</b>
+            </label>
+          ))}
         </div>
       </SectionCard>
 
@@ -287,70 +270,54 @@ function Step1Basic({ control, register, errors, watch }: any) {
         </div>
         <div>
           <Label required>大会の種類</Label>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className={o.opt} data-c="2">
             {STYLE_OPTIONS.map((s) => (
-              <label key={s.value} className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
-                watch("style") === s.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-              )}>
-                <input type="radio" {...register("style")} value={s.value} className="mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-white">{s.label}</p>
-                  <p className="text-xs text-slate-500">{s.desc}</p>
-                </div>
+              <label key={s.value}>
+                <input type="radio" {...register("style")} value={s.value} className="sr-only" />
+                <span><b>{s.label}</b><small>{s.desc}</small></span>
               </label>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">参加の質問のひな形が入ります。質問は作成後に「設定」で変えられます</p>
+          <p className="ns-hint">参加の質問のひな形が入ります。質問は作成後に「設定」で変えられます</p>
         </div>
         <div>
           <Label required>大会Tier</Label>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className={o.opt} data-c="3">
             {TIER_OPTIONS.map((t) => (
-              <label key={t.value} className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
-                watch("tier") === t.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-              )}>
-                <input type="radio" {...register("tier")} value={t.value} className="mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-white">{t.label}</p>
-                  <p className="text-xs text-slate-500">{t.desc}</p>
-                </div>
+              <label key={t.value}>
+                <input type="radio" {...register("tier")} value={t.value} className="sr-only" />
+                <span><b>{t.label}</b><small>{t.desc}</small></span>
               </label>
             ))}
           </div>
           <FieldError message={errors.tier?.message} />
         </div>
       </SectionCard>
-    </div>
+    </>
   );
 }
 
 function Step2Schedule({ register, errors }: any) {
-  const dateInputCls = "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-brand-500 [color-scheme:dark]";
   return (
     <SectionCard title="募集日程" subtitle="各フェーズの日時を設定してください（後から変更可能）">
-      <div className="space-y-5">
-        {[
-          { label: "募集開始日時", field: "registration_start_at", required: true },
-          { label: "募集締切日時", field: "registration_end_at", required: true },
-          { label: "チェックイン開始", field: "check_in_start_at" },
-          { label: "チェックイン終了", field: "check_in_end_at" },
-          { label: "大会開始日時", field: "start_at", required: true },
-          { label: "大会終了予定", field: "end_at", required: true },
-        ].map(({ label, field, required }) => (
-          <div key={field}>
-            <Label>{label} {required && <span className="text-red-400">*</span>}</Label>
-            <input type="datetime-local" {...register(field)}
-              className={cn(dateInputCls, errors[field] && "border-red-500/60 focus:border-red-500")} />
-            <FieldError message={errors[field]?.message} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-brand-500/20 bg-brand-500/5 p-3 text-xs text-slate-400">
-        <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-brand-400" />
-        <span className="text-red-400">*</span> は必須。日程に応じてステータス（受付→開催中→終了）が自動更新されます。
-      </div>
+      {[
+        { label: "募集開始日時", field: "registration_start_at", required: true },
+        { label: "募集締切日時", field: "registration_end_at", required: true },
+        { label: "チェックイン開始", field: "check_in_start_at" },
+        { label: "チェックイン終了", field: "check_in_end_at" },
+        { label: "大会開始日時", field: "start_at", required: true },
+        { label: "大会終了予定", field: "end_at", required: true },
+      ].map(({ label, field, required }) => (
+        <div key={field}>
+          <Label required={required}>{label}</Label>
+          <input type="datetime-local" {...register(field)} className={inputCls(!!errors[field])} />
+          <FieldError message={errors[field]?.message} />
+        </div>
+      ))}
+      <p className="ns-msg">
+        <Info aria-hidden />
+        <span><span className="ns-req !ml-0">*</span> は必須。日程に応じてステータス（受付→開催中→終了）が自動更新されます。</span>
+      </p>
     </SectionCard>
   );
 }
@@ -359,22 +326,19 @@ function Step3Entry({ register, control, watch, errors }: any) {
   const game = watch("game") as SupportedGame;
   const gameData = SUPPORTED_GAMES[game] || SUPPORTED_GAMES.VALORANT;
   const ranks = gameData.ranks as unknown as string[];
-  const approvalMode = watch("approval_mode") as string;
   const rankMode = watch("rank_mode") as string;
   const range = rankRange(watch("rank_restriction"), ranks);
 
   return (
-    <div className="space-y-5">
+    <>
       <SectionCard title="チーム数設定">
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label required>最大チーム数</Label>
             <Controller name="max_teams" control={control} render={({ field }) => (
-              <div className="flex flex-wrap gap-2">
+              <div className={o.bsel}>
                 {[4, 8, 16, 32, 64].map((n) => (
-                  <button key={n} type="button" onClick={() => field.onChange(n)}
-                    className={cn("rounded-xl border px-3 py-2 text-sm font-bold transition-colors",
-                      field.value === n ? "border-brand-500 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-400 hover:text-white")}>
+                  <button key={n} type="button" onClick={() => field.onChange(n)} aria-pressed={field.value === n}>
                     {n}
                   </button>
                 ))}
@@ -395,40 +359,34 @@ function Step3Entry({ register, control, watch, errors }: any) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>最低ランク</Label>
-            <select {...register("rank_restriction.min_rank")} className={selectCls()}>
+            <NightSelect {...register("rank_restriction.min_rank")}>
               <option value="">制限なし</option>
               {ranks.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
+            </NightSelect>
           </div>
           <div>
             <Label>最高ランク</Label>
-            <select {...register("rank_restriction.max_rank")} className={selectCls()}>
+            <NightSelect {...register("rank_restriction.max_rank")}>
               <option value="">制限なし</option>
               {ranks.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
+            </NightSelect>
           </div>
         </div>
         <div>
           <Label>ランク参照</Label>
-          <select {...register("rank_restriction.rank_type")} className={selectCls()}>
+          <NightSelect {...register("rank_restriction.rank_type")}>
             <option value="current">現在ランク</option>
             <option value="peak">最高ランク</option>
-          </select>
+          </NightSelect>
         </div>
         {game === "VALORANT" && (
           <div>
             <Label>制限の方式</Label>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className={o.opt} data-c="2">
               {RANK_MODES.map((m) => (
-                <label key={m.value} className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
-                  rankMode === m.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-                )}>
-                  <input type="radio" {...register("rank_mode")} value={m.value} className="mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">{m.label}</p>
-                    <p className="text-xs text-slate-500">{m.desc}</p>
-                  </div>
+                <label key={m.value}>
+                  <input type="radio" {...register("rank_mode")} value={m.value} className="sr-only" />
+                  <span><b>{m.label}</b><small>{m.desc}</small></span>
                 </label>
               ))}
             </div>
@@ -440,33 +398,33 @@ function Step3Entry({ register, control, watch, errors }: any) {
             const bad = !!errors.rank_points;
             const empty = (v: unknown) => v === "" || v == null;
             return (
-              <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <div className={o.ptsb}>
                 <div>
                   <Label required>ランクごとの点数</Label>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  <div className={o.ptsg}>
                     {range.map((r) => (
-                      <label key={r} className="text-xs text-slate-400">
+                      <label key={r}>
                         {r}
                         <input type="number" inputMode="numeric" min={0} max={1000} placeholder="点"
                           value={rp.points?.[r] ?? ""} onBlur={field.onBlur}
                           onChange={(e) => field.onChange({ ...rp, points: { ...rp.points, [r]: e.target.value } })}
-                          className={cn(inputCls(bad && empty(rp.points?.[r])), "mt-1 px-3 py-2 text-base font-bold tabular-nums")} />
+                          className={cn(inputCls(bad && empty(rp.points?.[r])), o.amt)} />
                       </label>
                     ))}
                   </div>
                 </div>
                 <div>
                   <Label required>チームの合計の上限</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <input type="number" inputMode="numeric" min={0} placeholder="例: 40"
                       value={rp.team_cap ?? ""} onBlur={field.onBlur}
                       onChange={(e) => field.onChange({ ...rp, team_cap: e.target.value })}
-                      className={cn(inputCls(bad && empty(rp.team_cap)), "w-32 text-base font-bold tabular-nums")} />
-                    <span className="text-sm text-slate-400">点まで</span>
+                      className={cn(inputCls(bad && empty(rp.team_cap)), o.amt, o.capw)} />
+                    <span className="text-sm text-[var(--mute)]">点まで</span>
                   </div>
                 </div>
                 <FieldError message={errors.rank_points?.message} />
-                <p className="text-xs leading-relaxed text-slate-500">
+                <p className="ns-hint !mt-0">
                   選手が参加の申請で答えたランク（自己申告）の点数を、チームの先発と控えで合計し、上限を超える名簿は受け付けません。
                   申告が正しいかは、運営が参加者一覧の「ランク確認済み」で確かめます。点数は作成後も「設定」で変えられます。
                 </p>
@@ -477,51 +435,37 @@ function Step3Entry({ register, control, watch, errors }: any) {
       </SectionCard>
 
       <SectionCard title="参加承認" subtitle="申請を受けた時の扱いを選択します">
-        <div className="space-y-2">
+        <div className={o.opt}>
           {[
             { value: "manual", label: "手動承認", desc: "申請ごとに主催者が承認・却下する" },
             { value: "auto", label: "自動承認（先着順）", desc: "申請時に即時承認。定員に達した後の申請は補欠になる" },
             { value: "lottery", label: "自動承認（抽選）", desc: "受付終了時に申請チームから無作為に定員分を当選させる" },
-          ].map((o) => (
-            <label key={o.value} className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
-              approvalMode === o.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-            )}>
-              <input type="radio" {...register("approval_mode")} value={o.value} className="sr-only" />
-              <div className={cn("h-3 w-3 flex-shrink-0 rounded-full border-2 transition-colors",
-                approvalMode === o.value ? "border-brand-400 bg-brand-400" : "border-slate-600")} />
-              <div>
-                <p className={cn("text-sm font-semibold", approvalMode === o.value ? "text-brand-400" : "text-white")}>{o.label}</p>
-                <p className="text-xs text-slate-500">{o.desc}</p>
-              </div>
+          ].map((m) => (
+            <label key={m.value}>
+              <input type="radio" {...register("approval_mode")} value={m.value} className="sr-only" />
+              <span><b>{m.label}</b><small>{m.desc}</small></span>
             </label>
           ))}
         </div>
       </SectionCard>
 
       <SectionCard title="その他制限">
-        <div className="space-y-3">
-          <label className="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" {...register("require_team_membership")} className="h-4 w-4 rounded accent-brand-500" />
-            <div>
-              <p className="text-sm font-medium text-white">チーム所属を必須にする</p>
-              <p className="text-xs text-slate-500">プラットフォームに登録されたチームのみ参加可能</p>
-            </div>
+        <div>
+          <label className={cn("ns-chk", o.ckc)}>
+            <input type="checkbox" {...register("require_team_membership")} />
+            <span><b>チーム所属を必須にする</b><small>プラットフォームに登録されたチームのみ参加可能</small></span>
           </label>
-          <label className="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" {...register("require_check_in")} className="h-4 w-4 rounded accent-brand-500" />
-            <div>
-              <p className="text-sm font-medium text-white">チェックインを必須にする</p>
-              <p className="text-xs text-slate-500">大会当日のチェックインでシード確定</p>
-            </div>
+          <label className={cn("ns-chk", o.ckc)}>
+            <input type="checkbox" {...register("require_check_in")} />
+            <span><b>チェックインを必須にする</b><small>大会当日のチェックインでシード確定</small></span>
           </label>
         </div>
       </SectionCard>
-    </div>
+    </>
   );
 }
 
-function Step4Format({ register, control, watch, errors }: any) {
+function Step4Format({ register, control, errors }: any) {
   // 終盤から数えた位置で持つ。参加チーム数が変わっても「決勝」の意味がずれない。
   const BO_ROUND_OPTIONS = [
     { key: "final", label: "決勝" },
@@ -529,19 +473,13 @@ function Step4Format({ register, control, watch, errors }: any) {
     { key: "quarterfinal", label: "準々決勝" },
   ];
   return (
-    <div className="space-y-5">
+    <>
       <SectionCard title="トーナメント形式">
-        <div className="space-y-2">
+        <div className={o.opt}>
           {FORMAT_OPTIONS.map((f) => (
-            <label key={f.value} className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors",
-              watch("format") === f.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-            )}>
-              <input type="radio" {...register("format")} value={f.value} className="mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-white">{f.label}</p>
-                <p className="text-xs text-slate-500">{f.desc}</p>
-              </div>
+            <label key={f.value}>
+              <input type="radio" {...register("format")} value={f.value} className="sr-only" />
+              <span><b>{f.label}</b><small>{f.desc}</small></span>
             </label>
           ))}
         </div>
@@ -549,11 +487,9 @@ function Step4Format({ register, control, watch, errors }: any) {
 
       <SectionCard title="BO形式" subtitle="全試合の既定値です">
         <Controller name="bo_format" control={control} render={({ field }) => (
-          <div className="flex gap-3">
+          <div className={o.bsel} data-fill>
             {BO_OPTIONS.map((bo) => (
-              <button key={bo} type="button" onClick={() => field.onChange(bo)}
-                className={cn("flex-1 rounded-xl border py-3 text-sm font-bold transition-colors",
-                  field.value === bo ? "border-brand-500 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-400 hover:text-white")}>
+              <button key={bo} type="button" onClick={() => field.onChange(bo)} aria-pressed={field.value === bo}>
                 {bo}
               </button>
             ))}
@@ -563,22 +499,18 @@ function Step4Format({ register, control, watch, errors }: any) {
       </SectionCard>
 
       <SectionCard title="終盤ラウンドの BO 形式" subtitle="決勝だけ長くする場合に設定します（任意）">
-        <div className="space-y-3">
+        <div>
           {BO_ROUND_OPTIONS.map((r) => (
             <Controller key={r.key} name={`bo_overrides.${r.key}`} control={control}
               render={({ field }) => (
-                <div className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-sm text-slate-300">{r.label}</span>
-                  <div className="flex flex-1 gap-2">
-                    <button type="button" onClick={() => field.onChange("")}
-                      className={cn("flex-1 rounded-lg border py-2 text-xs font-bold transition-colors",
-                        !field.value ? "border-brand-500 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-500 hover:text-white")}>
+                <div className={o.bor}>
+                  <span>{r.label}</span>
+                  <div className={o.bsel} data-fill data-sm>
+                    <button type="button" onClick={() => field.onChange("")} aria-pressed={!field.value}>
                       既定のまま
                     </button>
                     {BO_OPTIONS.map((bo) => (
-                      <button key={bo} type="button" onClick={() => field.onChange(bo)}
-                        className={cn("flex-1 rounded-lg border py-2 text-xs font-bold transition-colors",
-                          field.value === bo ? "border-brand-500 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-400 hover:text-white")}>
+                      <button key={bo} type="button" onClick={() => field.onChange(bo)} aria-pressed={field.value === bo}>
                         {bo}
                       </button>
                     ))}
@@ -586,43 +518,38 @@ function Step4Format({ register, control, watch, errors }: any) {
                 </div>
               )} />
           ))}
-          <p className="text-xs text-slate-500">
-            「決勝のみ BO3」なら決勝だけ、「準決勝から BO3」なら決勝と準決勝の両方を
-            BO3 にしてください。該当ラウンドが無い規模の大会では無視されます。
-          </p>
         </div>
+        <p className="ns-hint">
+          「決勝のみ BO3」なら決勝だけ、「準決勝から BO3」なら決勝と準決勝の両方を
+          BO3 にしてください。該当ラウンドが無い規模の大会では無視されます。
+        </p>
       </SectionCard>
 
       <SectionCard title="シード設定">
         <Controller name="seeding_type" control={control} render={({ field }) => (
-          <div className="grid grid-cols-2 gap-3">
+          <div className={o.opt} data-c="2">
             {[
               { value: "auto", label: "自動シード", desc: "ランダムまたはランキングで自動設定" },
               { value: "manual", label: "手動シード", desc: "主催者が手動でシードを設定" },
             ].map((s) => (
-              <label key={s.value} className={cn(
-                "flex cursor-pointer flex-col gap-1 rounded-xl border p-4 transition-colors",
-                field.value === s.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-              )}>
+              <label key={s.value}>
                 <input type="radio" value={s.value} checked={field.value === s.value}
                   onChange={() => field.onChange(s.value)} className="sr-only" />
-                <span className="text-sm font-bold text-white">{s.label}</span>
-                <span className="text-xs text-slate-500">{s.desc}</span>
+                <span><b>{s.label}</b><small>{s.desc}</small></span>
               </label>
             ))}
           </div>
         )} />
       </SectionCard>
-    </div>
+    </>
   );
 }
 
-function Step5Game({ register, control, watch }: any) {
+function Step5Game({ control, watch }: any) {
   const game = watch("game") as SupportedGame;
   const gameData = SUPPORTED_GAMES[game] || SUPPORTED_GAMES.VALORANT;
   const maps = gameData.maps as unknown as string[];
   const servers = gameData.servers as unknown as string[];
-  const selectedMaps = watch("game_settings.map_pool") as string[] || [];
 
   const toggleMap = (map: string, field: any) => {
     const current = field.value?.map_pool ?? [];
@@ -631,29 +558,29 @@ function Step5Game({ register, control, watch }: any) {
   };
 
   return (
-    <div className="space-y-5">
+    <>
       {(game === "VALORANT" || game === "CS2" || game === "LOL") && (
         <SectionCard title="サーバー設定">
-          <Label>使用サーバー</Label>
-          <Controller name="game_settings" control={control} render={({ field }) => (
-            <select value={field.value?.server ?? ""} onChange={(e) => field.onChange({ ...field.value, server: e.target.value })} className={selectCls()}>
-              {servers.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          )} />
+          <div>
+            <Label>使用サーバー</Label>
+            <Controller name="game_settings" control={control} render={({ field }) => (
+              <NightSelect value={field.value?.server ?? ""} onChange={(e) => field.onChange({ ...field.value, server: e.target.value })}>
+                {servers.map((s) => <option key={s} value={s}>{s}</option>)}
+              </NightSelect>
+            )} />
+          </div>
         </SectionCard>
       )}
 
       {(game === "VALORANT" || game === "CS2") && maps.length > 0 && (
         <SectionCard title="マッププール" subtitle="使用するマップを選択してください">
           <Controller name="game_settings" control={control} render={({ field }) => (
-            <div className="flex flex-wrap gap-2">
+            <div className={o.maps}>
               {maps.map((map) => {
                 const isSelected = (field.value?.map_pool ?? []).includes(map);
                 return (
-                  <button key={map} type="button" onClick={() => toggleMap(map, field)}
-                    className={cn("rounded-xl border px-4 py-2 text-sm font-semibold transition-colors",
-                      isSelected ? "border-brand-500 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-400 hover:text-white")}>
-                    {isSelected && <Check className="mr-1.5 inline h-3 w-3" />}
+                  <button key={map} type="button" onClick={() => toggleMap(map, field)} aria-pressed={isSelected}>
+                    {isSelected && <Check aria-hidden />}
                     {map}
                   </button>
                 );
@@ -665,35 +592,38 @@ function Step5Game({ register, control, watch }: any) {
 
       {game === "VALORANT" && (
         <SectionCard title="VALORANT固有設定">
-          <Label>Ban/Pickルール</Label>
-          <Controller name="game_settings" control={control} render={({ field }) => (
-            <select value={field.value?.ban_pick_format ?? "team_veto"} onChange={(e) => field.onChange({ ...field.value, ban_pick_format: e.target.value })} className={selectCls()}>
-              <option value="none">なし</option>
-              <option value="team_veto">チームVeto（交互）</option>
-              <option value="organizer_pick">主催者指定</option>
-              <option value="blind_pick">ブラインドピック</option>
-            </select>
-          )} />
-          <Label>オーバータイムルール</Label>
-          <Controller name="game_settings" control={control} render={({ field }) => (
-            <select value={field.value?.overtime_rule ?? "sudden_death"} onChange={(e) => field.onChange({ ...field.value, overtime_rule: e.target.value })} className={selectCls()}>
-              <option value="sudden_death">サドンデス</option>
-              <option value="best_of_3">ベスト・オブ・3</option>
-              <option value="unlimited">無制限</option>
-            </select>
-          )} />
+          <div>
+            <Label>Ban/Pickルール</Label>
+            <Controller name="game_settings" control={control} render={({ field }) => (
+              <NightSelect value={field.value?.ban_pick_format ?? "team_veto"} onChange={(e) => field.onChange({ ...field.value, ban_pick_format: e.target.value })}>
+                <option value="none">なし</option>
+                <option value="team_veto">チームVeto（交互）</option>
+                <option value="organizer_pick">主催者指定</option>
+                <option value="blind_pick">ブラインドピック</option>
+              </NightSelect>
+            )} />
+          </div>
+          <div>
+            <Label>オーバータイムルール</Label>
+            <Controller name="game_settings" control={control} render={({ field }) => (
+              <NightSelect value={field.value?.overtime_rule ?? "sudden_death"} onChange={(e) => field.onChange({ ...field.value, overtime_rule: e.target.value })}>
+                <option value="sudden_death">サドンデス</option>
+                <option value="best_of_3">ベスト・オブ・3</option>
+                <option value="unlimited">無制限</option>
+              </NightSelect>
+            )} />
+          </div>
         </SectionCard>
       )}
 
       {game === "CS2" && (
         <SectionCard title="CS2固有設定">
-          <label className="flex items-center gap-3">
+          <label className="ns-chk">
             <Controller name="game_settings" control={control} render={({ field }) => (
               <input type="checkbox" checked={field.value?.knife_round ?? true}
-                onChange={(e) => field.onChange({ ...field.value, knife_round: e.target.checked })}
-                className="h-4 w-4 rounded accent-brand-500" />
+                onChange={(e) => field.onChange({ ...field.value, knife_round: e.target.checked })} />
             )} />
-            <span className="text-sm text-white">ナイフラウンドあり</span>
+            <span>ナイフラウンドあり</span>
           </label>
         </SectionCard>
       )}
@@ -718,7 +648,7 @@ function Step5Game({ register, control, watch }: any) {
           </div>
         </SectionCard>
       )}
-    </div>
+    </>
   );
 }
 
@@ -727,10 +657,10 @@ function Step6Prize({ control, watch, register, errors }: any) {
   const items = useFieldArray({ control, name: "prize_items" });
   const currency = watch("prize_currency");
   // 金額は大きく太く（14px の細字では桁が読みにくかった）
-  const amountCls = cn(inputCls(), "text-lg font-bold tabular-nums tracking-wide");
+  const amountCls = cn(inputCls(), o.amt);
 
   return (
-    <div className="space-y-5">
+    <>
       <SectionCard title="賞金総額">
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -743,75 +673,75 @@ function Step6Prize({ control, watch, register, errors }: any) {
           <div>
             <Label>通貨</Label>
             <Controller name="prize_currency" control={control} render={({ field }) => (
-              <select {...field} className={selectCls()}>
+              <NightSelect {...field}>
                 <option value="JPY">JPY（円）</option>
                 <option value="USD">USD（ドル）</option>
-              </select>
+              </NightSelect>
             )} />
           </div>
         </div>
       </SectionCard>
 
       <SectionCard title="賞金配分" subtitle="順位ごとの賞金を設定してください">
-        <div className="space-y-3">
-          {fields.map((field, idx) => (
-            <div key={field.id} className="flex items-center gap-3">
-              <span className="w-12 flex-shrink-0 text-center text-base font-extrabold text-yellow-400">
-                {idx + 1}位
-              </span>
-              <Controller name={`prizes.${idx}.amount`} control={control} render={({ field: f }) => (
-                <input type="number" value={f.value} onChange={(e) => f.onChange(Number(e.target.value))}
-                  className={cn(amountCls, "flex-1")} placeholder="金額" min={0} />
-              )} />
-              <span className="text-sm font-bold text-slate-400">{currency}</span>
-              <Controller name={`prizes.${idx}.description`} control={control} render={({ field: f }) => (
-                <input {...f} className={cn(inputCls(), "flex-1")} placeholder="説明（任意）" />
-              )} />
-              <button type="button" onClick={() => remove(idx)}
-                className="text-slate-600 hover:text-red-400 transition-colors">
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+        {fields.length > 0 && (
+          <div>
+            {fields.map((field, idx) => (
+              <div key={field.id} className={o.prow}>
+                <b>{idx + 1}位</b>
+                <Controller name={`prizes.${idx}.amount`} control={control} render={({ field: f }) => (
+                  <input type="number" value={f.value} onChange={(e) => f.onChange(Number(e.target.value))}
+                    className={amountCls} placeholder="金額" min={0} aria-label={`${idx + 1}位の金額`} />
+                )} />
+                <span>{currency}</span>
+                <Controller name={`prizes.${idx}.description`} control={control} render={({ field: f }) => (
+                  <input {...f} className={inputCls()} placeholder="説明（任意）" aria-label={`${idx + 1}位の説明`} />
+                )} />
+                <button type="button" onClick={() => remove(idx)} className={o.ibt} data-del aria-label="削除">
+                  <Trash2 aria-hidden />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => append({ rank_position: fields.length + 1, amount: 0, currency: currency as "JPY" | "USD" })}
-          className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-sm text-slate-400 hover:border-brand-500/50 hover:text-brand-400 transition-colors w-full justify-center"
+          className={o.dz}
         >
-          <Plus className="h-4 w-4" />
+          <Plus aria-hidden />
           賞金を追加
         </button>
       </SectionCard>
 
       <SectionCard title="景品・副賞" subtitle="賞金以外の賞品があれば入れてください（任意）。大会ページの賞金の下に出ます">
-        <div className="space-y-3">
-          {items.fields.map((field, idx) => (
-            <div key={field.id} className="flex items-start gap-3">
-              <input {...register(`prize_items.${idx}.target`)} aria-label="対象"
-                className={cn(inputCls(!!errors.prize_items?.[idx]?.target), "w-36 flex-shrink-0")} placeholder="例: 優勝 / MVP" />
-              <div className="flex-1">
-                <input {...register(`prize_items.${idx}.content`)} aria-label="内容"
-                  className={inputCls(!!errors.prize_items?.[idx]?.content)} placeholder="例: ゲーミングマウス（人数分）" />
-                <FieldError message={errors.prize_items?.[idx]?.target?.message ?? errors.prize_items?.[idx]?.content?.message} />
+        {items.fields.length > 0 && (
+          <div>
+            {items.fields.map((field, idx) => (
+              <div key={field.id} className={o.irow}>
+                <input {...register(`prize_items.${idx}.target`)} aria-label="対象"
+                  className={inputCls(!!errors.prize_items?.[idx]?.target)} placeholder="例: 優勝 / MVP" />
+                <div>
+                  <input {...register(`prize_items.${idx}.content`)} aria-label="内容"
+                    className={inputCls(!!errors.prize_items?.[idx]?.content)} placeholder="例: ゲーミングマウス（人数分）" />
+                  <FieldError message={errors.prize_items?.[idx]?.target?.message ?? errors.prize_items?.[idx]?.content?.message} />
+                </div>
+                <button type="button" onClick={() => items.remove(idx)} aria-label="削除" className={cn(o.ibt, "mt-1.5")} data-del>
+                  <Trash2 aria-hidden />
+                </button>
               </div>
-              <button type="button" onClick={() => items.remove(idx)} aria-label="削除"
-                className="mt-3 text-slate-600 hover:text-red-400 transition-colors">
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => items.append({ target: "", content: "" })}
-          className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-sm text-slate-400 hover:border-brand-500/50 hover:text-brand-400 transition-colors w-full justify-center"
+          className={o.dz}
         >
-          <Gift className="h-4 w-4" />
+          <Gift aria-hidden />
           景品を追加
         </button>
       </SectionCard>
-    </div>
+    </>
   );
 }
 
@@ -819,16 +749,13 @@ function Step7Stream({ register, watch }: any) {
   const isStreamed = watch("is_streamed");
   return (
     <SectionCard title="配信情報" subtitle="大会の配信設定をしてください">
-      <label className="flex cursor-pointer items-center gap-3">
-        <input type="checkbox" {...register("is_streamed")} className="h-4 w-4 rounded accent-brand-500" />
-        <div>
-          <p className="text-sm font-medium text-white">配信を行う</p>
-          <p className="text-xs text-slate-500">Twitch・YouTubeで配信する場合はチェック</p>
-        </div>
+      <label className={cn("ns-chk", o.ckc)}>
+        <input type="checkbox" {...register("is_streamed")} />
+        <span><b>配信を行う</b><small>Twitch・YouTubeで配信する場合はチェック</small></span>
       </label>
 
       {isStreamed && (
-        <div className="space-y-4 pt-2">
+        <>
           <div>
             <Label>Twitch URL</Label>
             <input {...register("twitch_url")} className={inputCls()} placeholder="https://twitch.tv/channel" />
@@ -837,7 +764,7 @@ function Step7Stream({ register, watch }: any) {
             <Label>YouTube URL</Label>
             <input {...register("youtube_url")} className={inputCls()} placeholder="https://youtube.com/live/..." />
           </div>
-        </div>
+        </>
       )}
     </SectionCard>
   );
@@ -845,14 +772,12 @@ function Step7Stream({ register, watch }: any) {
 
 function Step8Discord({ register }: any) {
   return (
-    <div className="space-y-5">
-      <SectionCard title="Discord">
-        <div>
-          <Label>Discord招待URL</Label>
-          <input {...register("discord_invite_url")} className={inputCls()} placeholder="https://discord.gg/..." />
-        </div>
-      </SectionCard>
-    </div>
+    <SectionCard title="Discord">
+      <div>
+        <Label>Discord招待URL</Label>
+        <input {...register("discord_invite_url")} className={inputCls()} placeholder="https://discord.gg/..." />
+      </div>
+    </SectionCard>
   );
 }
 
@@ -860,34 +785,36 @@ function Step9Sponsors({ control, register }: any) {
   const { fields, append, remove } = useFieldArray({ control, name: "sponsors" });
   return (
     <SectionCard title="スポンサー" subtitle="スポンサーがいる場合だけ登録してください（任意）。名前の無い行は保存しません">
-      <div className="space-y-4">
-        {fields.map((field, idx) => (
-          <div key={field.id} className="rounded-xl border border-white/8 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-white">スポンサー {idx + 1}</span>
-              <button type="button" onClick={() => remove(idx)} className="text-slate-600 hover:text-red-400 transition-colors">
-                <Trash2 className="h-4 w-4" />
-              </button>
+      {fields.length > 0 && (
+        <div>
+          {fields.map((field, idx) => (
+            <div key={field.id} className={o.spb}>
+              <header>
+                <span>スポンサー {idx + 1}</span>
+                <button type="button" onClick={() => remove(idx)} className={o.ibt} data-del aria-label={`スポンサー ${idx + 1} を削除`}>
+                  <Trash2 aria-hidden />
+                </button>
+              </header>
+              <div>
+                <Label>スポンサー名</Label>
+                <input {...register(`sponsors.${idx}.name`)} className={inputCls()} placeholder="株式会社〇〇" />
+              </div>
+              <Controller name={`sponsors.${idx}.logo_url`} control={control} render={({ field }) => (
+                <ImageUpload value={field.value ?? ""} onChange={field.onChange}
+                  purpose="team_logo" label="ロゴ画像" aspectRatio="square" />
+              )} />
+              <div>
+                <Label>WebサイトURL</Label>
+                <input {...register(`sponsors.${idx}.website_url`)} className={inputCls()} placeholder="https://example.com" />
+              </div>
             </div>
-            <div>
-              <Label>スポンサー名</Label>
-              <input {...register(`sponsors.${idx}.name`)} className={inputCls()} placeholder="株式会社〇〇" />
-            </div>
-            <Controller name={`sponsors.${idx}.logo_url`} control={control} render={({ field }) => (
-              <ImageUpload value={field.value ?? ""} onChange={field.onChange}
-                purpose="team_logo" label="ロゴ画像" aspectRatio="square" />
-            )} />
-            <div>
-              <Label>WebサイトURL</Label>
-              <input {...register(`sponsors.${idx}.website_url`)} className={inputCls()} placeholder="https://example.com" />
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <button type="button"
         onClick={() => append({ name: "", logo_url: "", website_url: "", display_order: fields.length })}
-        className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-sm text-slate-400 hover:border-brand-500/50 hover:text-brand-400 transition-colors w-full justify-center">
-        <Plus className="h-4 w-4" />スポンサーを追加
+        className={o.dz}>
+        <Plus aria-hidden />スポンサーを追加
       </button>
     </SectionCard>
   );
@@ -913,27 +840,20 @@ function Step10Contact({ register, errors }: any) {
   );
 }
 
-function Step11Visibility({ register, watch, control }: any) {
-  const visibility = watch("visibility");
+function Step11Visibility({ register }: any) {
   return (
     <SectionCard title="公開設定">
-      <div className="space-y-2">
+      <div className={o.opt} data-plain>
         {[
           { value: "public", label: "公開", desc: "誰でも大会を見つけられます", icon: "🌐" },
           { value: "limited", label: "限定公開", desc: "一覧・検索に表示されず、URL を知っている人だけが見られます", icon: "🔗" },
           { value: "private", label: "非公開", desc: "一覧・検索・ホームに表示されません", icon: "🔒" },
         ].map((v) => (
-          <label key={v.value} className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors",
-            visibility === v.value ? "border-brand-500/50 bg-brand-500/5" : "border-white/8 hover:border-white/15",
-          )}>
+          <label key={v.value}>
             <input type="radio" {...register("visibility")} value={v.value} className="sr-only" />
-            <span className="text-xl">{v.icon}</span>
-            <div>
-              <p className="text-sm font-semibold text-white">{v.label}</p>
-              <p className="text-xs text-slate-500">{v.desc}</p>
-            </div>
-            {visibility === v.value && <Check className="ml-auto h-4 w-4 text-brand-400" />}
+            <span className={o.emo} aria-hidden>{v.icon}</span>
+            <span><b>{v.label}</b><small>{v.desc}</small></span>
+            <Check aria-hidden />
           </label>
         ))}
       </div>
@@ -943,35 +863,30 @@ function Step11Visibility({ register, watch, control }: any) {
 
 function Step12Analytics({ register }: any) {
   return (
-    <div className="space-y-5">
-      <SectionCard title="分析設定" subtitle="ランキング・統計データの収集設定">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label>シーズン</Label>
-            <input {...register("analytics_season")} className={inputCls()} placeholder="2026" />
-          </div>
-          <div>
-            <Label>スプリット</Label>
-            <input {...register("analytics_split")} className={inputCls()} placeholder="Spring" />
-          </div>
+    <SectionCard title="分析設定" subtitle="ランキング・統計データの収集設定">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>シーズン</Label>
+          <input {...register("analytics_season")} className={inputCls()} placeholder="2026" />
         </div>
-        <div className="space-y-3 pt-2">
-          {[
-            { field: "ranking_enabled", label: "ランキング集計", desc: "この大会の結果をランキングに反映する" },
-            { field: "player_stats_enabled", label: "プレイヤー統計", desc: "個人統計データを収集・表示する" },
-            { field: "analytics_enabled", label: "アナリティクス", desc: "詳細な統計分析を有効にする" },
-          ].map(({ field, label, desc }) => (
-            <label key={field} className="flex cursor-pointer items-center gap-3">
-              <input type="checkbox" {...register(field)} className="h-4 w-4 rounded accent-brand-500" />
-              <div>
-                <p className="text-sm font-medium text-white">{label}</p>
-                <p className="text-xs text-slate-500">{desc}</p>
-              </div>
-            </label>
-          ))}
+        <div>
+          <Label>スプリット</Label>
+          <input {...register("analytics_split")} className={inputCls()} placeholder="Spring" />
         </div>
-      </SectionCard>
-    </div>
+      </div>
+      <div>
+        {[
+          { field: "ranking_enabled", label: "ランキング集計", desc: "この大会の結果をランキングに反映する" },
+          { field: "player_stats_enabled", label: "プレイヤー統計", desc: "個人統計データを収集・表示する" },
+          { field: "analytics_enabled", label: "アナリティクス", desc: "詳細な統計分析を有効にする" },
+        ].map(({ field, label, desc }) => (
+          <label key={field} className={cn("ns-chk", o.ckc)}>
+            <input type="checkbox" {...register(field)} />
+            <span><b>{label}</b><small>{desc}</small></span>
+          </label>
+        ))}
+      </div>
+    </SectionCard>
   );
 }
 
@@ -1150,131 +1065,94 @@ export default function TournamentCreatePage() {
   if (!ready || !authed) return null;
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col bg-slate-950">
-      {/* ヘッダー */}
-      <div className="border-b border-white/10 bg-slate-900/80 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Trophy className="h-5 w-5 text-brand-400" />
-            <span className="font-bold text-white">大会を作成</span>
-            <span className="text-xs text-slate-500">
-              {steps[currentStep].label}
-              {savedAt && <span className="ml-2 text-green-500/70">・自動保存済み</span>}
-            </span>
-          </div>
-          <button onClick={() => router.back()} className="text-xs text-slate-500 hover:text-white transition-colors">
-            キャンセル
-          </button>
+    <div>
+      <PageHero
+        img={PHOTO.confetti}
+        imgPos="center 40%"
+        height={270}
+        eyebrow={<><Trophy aria-hidden className="h-3.5 w-3.5" />CREATE TOURNAMENT</>}
+        title="大会を作成"
+        sub={<>{steps[currentStep].label}{savedAt && <em className={o.saved}>・自動保存済み</em>}</>}
+        actions={<button type="button" onClick={() => router.back()} className="ns-btn-line">キャンセル</button>}
+      />
+
+      <div className={cn("ns-pad", o.wide)}>
+        <div className={o.wzbar} role="progressbar" aria-label="入力の進み具合"
+          aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={currentStep + 1}>
+          <i style={{ width: `${progress}%` }} />
         </div>
-      </div>
 
-      {/* プログレスバー */}
-      <div className="h-1 bg-white/5">
-        <div className="h-full bg-brand-500 transition-all duration-300" style={{ width: `${progress}%` }} />
-      </div>
-
-      <div className="flex flex-1 overflow-hidden">
-        {/* サイドバー */}
-        <aside className="hidden w-52 flex-shrink-0 overflow-y-auto border-r border-white/10 bg-slate-900/50 py-4 lg:block">
-          <nav className="space-y-0.5 px-2">
+        <div className={o.wz}>
+          <nav className={o.wzs} aria-label="入力のステップ">
             {steps.map((step, idx) => {
               const st = stepStatus(idx, currentStep, left, errorKeys);
               return (
                 <button
                   key={step.id}
                   type="button"
+                  data-s={st}
                   onClick={() => idx !== currentStep && goTo(idx)}
                   aria-current={st === "active" ? "step" : undefined}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                    st === "active" ? "bg-brand-500/10 text-brand-400" :
-                      st === "error" ? "bg-red-500/10 text-red-400 hover:bg-red-500/15" :
-                        st === "done" ? "text-green-400 hover:bg-white/5" : "text-slate-500 hover:bg-white/5 hover:text-white",
-                  )}
                 >
-                  <span className={cn("flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                    st === "active" ? "bg-brand-500 text-white" : st === "error" ? "bg-red-500 text-white" :
-                      st === "done" ? "bg-green-500/20 text-green-400" : "bg-white/5 text-slate-600")}>
-                    {st === "done" ? <Check className="h-3 w-3" /> : st === "error" ? "!" : idx + 1}
-                  </span>
-                  <span className="font-medium">{step.label}</span>
-                  {st === "error" && <span className="ml-auto text-[10px] font-bold">未入力</span>}
+                  <i>{st === "done" ? <Check aria-hidden /> : st === "error" ? "!" : idx + 1}</i>
+                  {step.label}
+                  {st === "error" && <small>未入力</small>}
                 </button>
               );
             })}
           </nav>
-        </aside>
 
-        {/* メインコンテンツ */}
-        <main className="flex-1 overflow-y-auto p-4">
-          <div className="mx-auto max-w-2xl">
-            {/* 画面の確かめで止めたときは、前回のサーバーの失敗を残さない（一覧と食い違って見えるため） */}
-            <form onSubmit={handleSubmit((v) => create.mutate(v), () => { create.reset(); setLeft(new Set(steps.map((_, i) => i))); })}>
-              {createMsg && (
-                <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                  <span>大会を作成できませんでした。{createMsg}</span>
-                </div>
-              )}
+          {/* 画面の確かめで止めたときは、前回のサーバーの失敗を残さない（一覧と食い違って見えるため） */}
+          <form className={o.wzm} onSubmit={handleSubmit((v) => create.mutate(v), () => { create.reset(); setLeft(new Set(steps.map((_, i) => i))); })}>
+            {createMsg && (
+              <p role="alert" className="ns-msg" data-tone="err">
+                <AlertCircle aria-hidden />
+                <span>大会を作成できませんでした。{createMsg}</span>
+              </p>
+            )}
 
-              {badSteps.length > 0 && (
-                <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                  <p className="flex items-center gap-2 font-semibold">
-                    <AlertCircle className="h-4 w-4" /> 未入力・不備の項目があります
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-xs">
-                    {badSteps.map((b) => (
-                      <li key={b.idx} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <button type="button" onClick={() => goTo(b.idx)}
-                          className="font-bold text-red-300 underline underline-offset-2 hover:text-white">
-                          {b.label}
-                        </button>
-                        <span className="text-red-300/90">
-                          {b.keys.map((k) => `${FIELD_LABELS[k] ?? k}：${(errors as Record<string, { message?: string }>)[k]?.message ?? "入力してください"}`).join(" / ")}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {STEP_COMPONENTS[currentStep]}
-
-              {/* ナビゲーション */}
-              <div className="mt-6 flex items-center justify-between pb-8">
-                <button
-                  type="button"
-                  onClick={() => currentStep > 0 ? goTo(currentStep - 1) : router.back()}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 px-5 py-2.5 text-sm text-slate-400 hover:text-white transition-colors"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  {currentStep === 0 ? "キャンセル" : "前へ"}
-                </button>
-
-                <span className="text-xs text-slate-600">{currentStep + 1} / {totalSteps}</span>
-
-                {currentStep < totalSteps - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => goTo(currentStep + 1)}
-                    className="flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-600 transition-colors"
-                  >
-                    次へ <ChevronRight className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || create.isPending}
-                    className="flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors"
-                  >
-                    <Trophy className="h-4 w-4" />
-                    {create.isPending ? "作成中..." : "大会を作成する"}
-                  </button>
-                )}
+            {badSteps.length > 0 && (
+              <div role="alert" className={o.esum}>
+                <p><AlertCircle aria-hidden /> 未入力・不備の項目があります</p>
+                <ul>
+                  {badSteps.map((b) => (
+                    <li key={b.idx}>
+                      <button type="button" onClick={() => goTo(b.idx)}>{b.label}</button>
+                      {b.keys.map((k) => `${FIELD_LABELS[k] ?? k}：${(errors as Record<string, { message?: string }>)[k]?.message ?? "入力してください"}`).join(" / ")}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </form>
-          </div>
-        </main>
+            )}
+
+            {STEP_COMPONENTS[currentStep]}
+
+            {/* ナビゲーション */}
+            <div className={o.wznav}>
+              <button
+                type="button"
+                onClick={() => currentStep > 0 ? goTo(currentStep - 1) : router.back()}
+                className="ns-btn-line"
+              >
+                <ChevronLeft aria-hidden />
+                {currentStep === 0 ? "キャンセル" : "前へ"}
+              </button>
+
+              <span>{currentStep + 1} / {totalSteps}</span>
+
+              {currentStep < totalSteps - 1 ? (
+                <button type="button" onClick={() => goTo(currentStep + 1)} className="ns-btn ns-btn-sm">
+                  次へ <ChevronRight aria-hidden />
+                </button>
+              ) : (
+                <button type="submit" disabled={isSubmitting || create.isPending} className="ns-btn ns-btn-sm">
+                  <Trophy aria-hidden />
+                  {create.isPending ? "作成中..." : "大会を作成する"}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
