@@ -271,7 +271,7 @@ function MemberRow({
   const name = member.display_name || member.username || "Unknown";
 
   return (
-    <div className={a.lrow}>
+    <div className={a.lrow} data-member>
       <span className={a.mav}>
         {member.avatar_url ? (
           <img src={member.avatar_url} alt={member.display_name ?? member.username ?? ""} />
@@ -285,16 +285,17 @@ function MemberRow({
         {(member as any).in_game_name && <p>IGN: {(member as any).in_game_name}</p>}
       </div>
 
-      {member.consent === "unconfirmed" && (
-        <span
-          title="RC4 より前に登録された所属です。本人が「設定 → 所属の確認」で確認するまでは本人未確認と表示します"
-          className={a.unc}
-        >
-          本人未確認
-        </span>
-      )}
-
-      <span className={a.rl2}>{ROLE_LABEL[role] ?? role}</span>
+      <span className={a.bdgs}>
+        {member.consent === "unconfirmed" && (
+          <span
+            title="RC4 より前に登録された所属です。本人が「設定 → 所属の確認」で確認するまでは本人未確認と表示します"
+            className={a.unc}
+          >
+            本人未確認
+          </span>
+        )}
+        <span className={a.rl2}>{ROLE_LABEL[role] ?? role}</span>
+      </span>
 
       {canManage && (
         <button type="button" onClick={onRemove} disabled={isRemoving} className={a.btnNo} data-icon aria-label={`${name} をチームから削除`}>

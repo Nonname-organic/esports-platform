@@ -88,14 +88,14 @@ export default function TeamCreatePage() {
           <h2>基本情報</h2>
           <div className="ns-form mt-5">
             <div className="ns-fl">
-              <label htmlFor="team-name">チーム名<span className="ns-req">*</span></label>
+              <label htmlFor="team-name"><span>チーム名<span className="ns-req">*</span></span></label>
               <input id="team-name" {...register("name")} className="ns-inp" placeholder="Team Awesome" aria-invalid={!!errors.name} />
               {err(errors.name?.message)}
             </div>
 
             <div className={a.frow2}>
               <div className="ns-fl">
-                <label htmlFor="team-tag">タグ<span className="ns-req">*</span></label>
+                <label htmlFor="team-tag"><span>タグ<span className="ns-req">*</span></span></label>
                 <input
                   id="team-tag"
                   {...register("tag")}
@@ -107,7 +107,7 @@ export default function TeamCreatePage() {
                 {err(errors.tag?.message)}
               </div>
               <div className="ns-fl">
-                <label htmlFor="team-game">ゲーム<span className="ns-req">*</span></label>
+                <label htmlFor="team-game"><span>ゲーム<span className="ns-req">*</span></span></label>
                 <span className="ns-selw">
                   <select id="team-game" {...register("game")}>
                     {GAMES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}

@@ -277,7 +277,7 @@ export default function PlayerPage() {
           <h2>ゲーム情報</h2>
           <div className="ns-form mt-5">
             <div className="ns-fl">
-              <label htmlFor="player-riot">Tracker の URL<span className="ns-req">*</span></label>
+              <label htmlFor="player-riot"><span>Tracker の URL<span className="ns-req">*</span></span></label>
               <input
                 id="player-riot"
                 {...register("riot_id")}
