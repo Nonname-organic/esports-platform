@@ -1,0 +1,107 @@
+/* 管理者の画面（案A）：管理ダッシュボード・出場の異議 */
+
+/* 数字のカード（6枚）と運営指標（3列） */
+.kpi6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.k6 { min-width: 0; padding: 18px; border-radius: 20px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.1); }
+.k6[data-hl] { border-color: rgba(185, 168, 255, 0.45); background: linear-gradient(160deg, rgba(138, 92, 255, 0.22), rgba(255, 255, 255, 0.02) 75%); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ki { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.ki svg { width: 18px; height: 18px; }
+.k6 > p { margin-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--dim); }
+.k6 > b { display: block; margin-top: 4px; font-family: var(--en); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.k6 > small, .op small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--faint); }
+.tb { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 999px; font-family: var(--en); font-size: 10.5px; font-weight: 800; background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+.tb[data-dn] { background: rgba(255, 77, 110, 0.14); color: #fda4af; }
+.tb svg { width: 11px; height: 11px; }
+.ops6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.op { min-width: 0; display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
+.op[data-al] { background: rgba(250, 204, 21, 0.07); border-color: rgba(250, 204, 21, 0.34); }
+.op p { font-size: 12px; color: var(--dim); }
+.op b { display: block; margin-top: 3px; font-family: var(--en); font-size: 22px; font-weight: 800; line-height: 1.2; }
+
+/* カードの見出し（右にボタン） */
+.chd { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.chd h2 { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 900; letter-spacing: 0.06em; }
+.chd h2 svg { width: 18px; height: 18px; color: var(--v2); }
+.chd h2 + p { margin-top: 4px; font-size: 12.5px; color: var(--dim); }
+.cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #f43f5e; color: #fff; font-family: var(--en); font-size: 11px; font-weight: 800; letter-spacing: 0; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.lg { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--dim); }
+.lg span { display: inline-flex; align-items: center; gap: 6px; }
+.lg i { width: 12px; height: 8px; border-radius: 3px; }
+.gr4 { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gr4 > div { padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); text-align: center; }
+.gr4 p { font-size: 12px; color: var(--dim); }
+.gr4 b { display: block; margin-top: 2px; font-family: var(--en); font-size: 18px; font-weight: 800; color: #6ee7b7; }
+.gr4 b[data-dn] { color: #fda4af; }
+.gr4 small { font-size: 11px; color: var(--faint); }
+
+/* アクティビティ（線で区切る）と通知（枠つき） */
+.feed, .nt { margin-top: 12px; max-height: 384px; overflow-y: auto; scrollbar-width: thin; }
+.feed > li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.feed > li:last-child { border-bottom: 0; }
+.nt { display: flex; flex-direction: column; gap: 8px; }
+.nt > li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); background: rgba(255, 255, 255, 0.035); }
+.nt > li[data-read] { border-color: var(--line); background: transparent; opacity: 0.55; }
+.fi { width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.fi svg { width: 15px; height: 15px; }
+.fx { min-width: 0; flex: 1; }
+.fx > b { display: block; font-size: 13.5px; font-weight: 700; }
+.fx > p { margin-top: 2px; font-size: 12px; line-height: 1.7; color: var(--dim); overflow-wrap: anywhere; }
+.feed .fx > p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.nt .fx > p { white-space: pre-line; }
+.fm { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--faint); }
+.fm > em { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); font-style: normal; font-weight: 700; }
+.fm > a { color: #c4b5fd; font-weight: 700; }
+.fm > a:hover { text-decoration: underline; }
+.rd { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--faint); }
+.rd:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.rd svg { width: 15px; height: 15px; }
+
+/* ユーザー管理 */
+.usr { display: flex; gap: 10px; margin-top: 16px; }
+.usr > :global(.ns-inp) { flex: 1; max-width: 460px; }
+.utw { position: relative; overflow-x: auto; margin-top: 16px; }
+.utbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.utbl th { text-align: left; padding: 0 12px 10px; border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--faint); white-space: nowrap; }
+.utbl td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.utbl tr:last-child td { border-bottom: 0; }
+.utbl td > b { display: block; font-weight: 800; }
+.utbl td > small { display: block; margin-top: 2px; font-family: var(--en); font-size: 12px; color: var(--faint); }
+.utbl td:last-child { text-align: right; }
+.utbl :global(.ns-selw) { width: 180px; }
+.utbl :global(.ns-selw) > select { height: 40px; font-size: 13px; }
+.stb { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+.stb::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.stb[data-off] { background: rgba(255, 77, 110, 0.14); color: #fda4af; }
+
+/* 出場の異議 */
+.dsp { padding: 20px 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
+.dsp + .dsp { margin-top: 12px; }
+.dtop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 12.5px; }
+.dtop a { display: inline-flex; align-items: center; gap: 6px; color: #c4b5fd; font-weight: 700; }
+.dtop a svg { width: 14px; height: 14px; }
+.dtop a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dtop time { margin-left: auto; font-family: var(--en); color: var(--faint); }
+.rs { margin-top: 12px; font-size: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.act { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
+.act > :global(.ns-inp) { flex: 1; min-width: 0; height: 44px; font-size: 13.5px; }
+
+@media (max-width: 1279px) {
+  .kpi6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .kpi6, .gr4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops6, .two { grid-template-columns: minmax(0, 1fr); }
+  .chd { flex-wrap: wrap; }
+  .k6 { padding: 16px; }
+  .k6 > b { font-size: 24px; }
+  .act { flex-wrap: wrap; }
+  .act > :global(.ns-inp) { flex-basis: 100%; }
+}
+
+/* 見出しの横の「Admin Only」 */
+.aob { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 14px; height: 26px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 122, 138, 0.5); background: rgba(255, 77, 110, 0.14); color: #ffb1bd; font-family: var(--en); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; }
+@media (max-width: 767px) {
+  .aob { margin-left: 8px; height: 22px; padding: 0 9px; font-size: 10.5px; }
+}

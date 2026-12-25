@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { Users, Search, AlertCircle } from "lucide-react";
 import { useAdminUsers, useUpdateAdminUser } from "@/features/admin/hooks/use-admin";
 import type { AdminUserItem } from "@/features/admin/api/admin-api";
 import { useAuthStore } from "@/store/auth-store";
+import { NightSelect } from "@/components/night/night-select";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 
 const ROLE_LABELS: Record<AdminUserItem["role"], string> = {
   admin: "管理者",
@@ -18,80 +21,76 @@ const ROLE_LABELS: Record<AdminUserItem["role"], string> = {
 export function UserManagementSection() {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
-  const me = useAuthStore((s) => s.user);
+  const me = useAuthStore((st) => st.user);
   const { data: users, isLoading, isError } = useAdminUsers(query);
   const update = useUpdateAdminUser();
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-      <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
-        <Users className="h-4 w-4 text-brand-400" /> ユーザー管理
-      </h2>
-      <form
-        className="mb-4 flex gap-2"
-        onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}
-      >
+    <section className={a.card2}>
+      <h2><Users aria-hidden />ユーザー管理</h2>
+      <form className={s.usr} onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
         <label htmlFor="admin-user-search" className="sr-only">ユーザー名またはメールで検索</label>
         <input
           id="admin-user-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="ユーザー名またはメールで検索"
-          className="flex-1 rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600"
+          className="ns-inp"
         />
-        <button type="submit" className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600">
-          検索
+        <button type="submit" className="ns-btn-line h-[50px]">
+          <Search aria-hidden />検索
         </button>
       </form>
 
       {update.isError && (
-        <p role="alert" className="mb-3 text-sm text-red-400">
-          {update.error instanceof Error ? update.error.message : "更新に失敗しました"}
+        <p role="alert" className="ns-msg mt-4" data-tone="err">
+          <AlertCircle aria-hidden />{update.error instanceof Error ? update.error.message : "更新に失敗しました"}
         </p>
       )}
-      {isLoading && <p className="text-sm text-slate-500">読み込み中…</p>}
-      {isError && <p className="text-sm text-red-400">ユーザー一覧の読み込みに失敗しました</p>}
-      {users && users.length === 0 && <p className="text-sm text-slate-500">該当するユーザーはいません</p>}
+      {isLoading && <p className={a.lead2}>読み込み中…</p>}
+      {isError && (
+        <p className="ns-msg mt-4" data-tone="err"><AlertCircle aria-hidden />ユーザー一覧の読み込みに失敗しました</p>
+      )}
+      {users && users.length === 0 && <p className={`${a.lead2} mt-4`}>該当するユーザーはいません</p>}
 
       {users && users.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-500">
+        <div className={s.utw}>
+          <table className={s.utbl}>
+            <thead>
               <tr>
-                <th className="py-2 pr-3">ユーザー</th>
-                <th className="py-2 pr-3">ロール</th>
-                <th className="py-2 pr-3">状態</th>
-                <th className="py-2" />
+                <th>ユーザー</th>
+                <th>ロール</th>
+                <th>状態</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {users.map((u) => {
                 const isSelf = me?.id === u.id;
                 return (
-                  <tr key={u.id} className="border-t border-white/5">
-                    <td className="py-2 pr-3">
-                      <p className="font-semibold text-white">{u.username}</p>
-                      <p className="text-xs text-slate-500">{u.email}</p>
+                  <tr key={u.id}>
+                    <td>
+                      <b>{u.username}</b>
+                      <small>{u.email}</small>
                     </td>
-                    <td className="py-2 pr-3">
-                      <select
+                    <td>
+                      <NightSelect
                         aria-label={`${u.username} のロール`}
                         value={u.role}
                         disabled={isSelf || update.isPending}
                         onChange={(e) => update.mutate({ id: u.id, role: e.target.value as AdminUserItem["role"] })}
-                        className="rounded-lg border border-white/10 bg-slate-950 px-2 py-1 text-xs text-white disabled:opacity-50"
                       >
                         {(Object.keys(ROLE_LABELS) as AdminUserItem["role"][]).map((r) => (
                           <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                         ))}
-                      </select>
+                      </NightSelect>
                     </td>
-                    <td className="py-2 pr-3">
-                      <span className={u.is_active ? "text-emerald-400" : "text-red-400"}>
+                    <td>
+                      <span className={s.stb} data-off={!u.is_active || undefined}>
                         {u.is_active ? "利用中" : "停止中"}
                       </span>
                     </td>
-                    <td className="py-2 text-right">
+                    <td>
                       {!isSelf && (
                         <button
                           type="button"
@@ -100,7 +99,8 @@ export function UserManagementSection() {
                             if (u.is_active && !window.confirm(`${u.username} を利用停止にしますか？`)) return;
                             update.mutate({ id: u.id, is_active: !u.is_active });
                           }}
-                          className="rounded-lg border border-white/10 px-3 py-1 text-xs text-slate-300 hover:text-white disabled:opacity-50"
+                          className={u.is_active ? a.btnNo : "ns-btn-line"}
+                          data-small={!u.is_active || undefined}
                         >
                           {u.is_active ? "利用停止" : "再開"}
                         </button>

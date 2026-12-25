@@ -4,11 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Scale } from "lucide-react";
+import { Loader2, Scale, Swords, User, AlertCircle } from "lucide-react";
 import { rosterApi, type ParticipationDispute } from "@/features/rosters/api/roster-api";
 import { rosterKeys, useDisputes } from "@/features/rosters/hooks/use-rosters";
 import { useAuthStore } from "@/store/auth-store";
 import { cn } from "@/lib/utils";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
+import o from "@/components/night/org.module.css";
 
 const TABS: { status: ParticipationDispute["status"]; label: string }[] = [
   { status: "open", label: "裁定待ち" },
@@ -42,66 +47,67 @@ export default function AdminDisputesPage() {
   if (!isAdmin) return null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-xl bg-red-500/10 p-2.5"><Scale className="h-6 w-6 text-red-400" /></div>
-        <div>
-          <h1 className="text-xl font-black text-white">出場の異議</h1>
-          <p className="text-sm text-slate-500">認めると、その試合の本人の成績を個人の記録に数えなくなります</p>
-        </div>
-      </div>
+    <>
+      <PageHero
+        img={PHOTO.players}
+        imgPos="center 40%"
+        height={270}
+        eyebrow={<><Scale aria-hidden className="h-3.5 w-3.5" />ADMIN</>}
+        title="出場の異議"
+        sub="認めると、その試合の本人の成績を個人の記録に数えなくなります"
+      />
 
-      <nav className="mb-4 flex gap-1 border-b border-white/10">
-        {TABS.map((t) => (
-          <button key={t.status} type="button" onClick={() => setStatus(t.status)}
-            className={cn("border-b-2 px-4 py-2 text-sm", status === t.status
-              ? "border-brand-500 font-semibold text-brand-400" : "border-transparent text-slate-400 hover:text-white")}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {resolve.isError && (
-        <p role="alert" className="mb-3 text-xs text-red-400">
-          {resolve.error instanceof Error ? resolve.error.message : "裁定できませんでした"}
-        </p>
-      )}
-
-      {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>
-      ) : !rows || rows.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-900 py-14 text-center text-sm text-slate-500">ありません</div>
-      ) : (
-        <div className="space-y-2">
-          {rows.map((d) => (
-            <div key={d.id} className="space-y-2 rounded-xl border border-white/8 bg-slate-900 px-4 py-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <Link href={`/matches/${d.match_id}`} className="text-brand-400 hover:underline">試合を開く</Link>
-                <Link href={`/players/${d.player_id}`} className="text-brand-400 hover:underline">選手</Link>
-                <span>{new Date(d.created_at).toLocaleString("ja-JP")}</span>
-              </div>
-              <p className="whitespace-pre-wrap text-slate-200">{d.reason}</p>
-              {d.status === "open" ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    value={notes[d.id] ?? ""}
-                    onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })}
-                    placeholder="裁定のメモ（本人には送らない）"
-                    aria-label="裁定のメモ"
-                    className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white outline-none focus:border-brand-500"
-                  />
-                  <button type="button" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: d.id, decision: "upheld" })}
-                    className="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">認める</button>
-                  <button type="button" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: d.id, decision: "dismissed" })}
-                    className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-50">退ける</button>
-                </div>
-              ) : (
-                d.resolution_note && <p className="text-xs text-slate-500">メモ: {d.resolution_note}</p>
-              )}
-            </div>
+      <div className={cn("ns-pad", o.wide)}>
+        <nav className={o.otabs} aria-label="裁定の状態">
+          {TABS.map((t) => (
+            <button key={t.status} type="button" onClick={() => setStatus(t.status)} aria-current={status === t.status ? "page" : undefined}>
+              {t.label}
+            </button>
           ))}
-        </div>
-      )}
-    </div>
+        </nav>
+
+        {resolve.isError && (
+          <p role="alert" className="ns-msg" data-tone="err">
+            <AlertCircle aria-hidden />{resolve.error instanceof Error ? resolve.error.message : "裁定できませんでした"}
+          </p>
+        )}
+
+        {isLoading ? (
+          <div className="flex justify-center py-16"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-[var(--v2)]" /></div>
+        ) : !rows || rows.length === 0 ? (
+          <div className={a.emp} style={{ marginTop: 0 }}>ありません</div>
+        ) : (
+          <div>
+            {rows.map((d) => (
+              <div key={d.id} className={s.dsp}>
+                <div className={s.dtop}>
+                  <Link href={`/matches/${d.match_id}`}><Swords aria-hidden />試合を開く</Link>
+                  <Link href={`/players/${d.player_id}`}><User aria-hidden />選手</Link>
+                  <time dateTime={d.created_at}>{new Date(d.created_at).toLocaleString("ja-JP")}</time>
+                </div>
+                <p className={s.rs}>{d.reason}</p>
+                {d.status === "open" ? (
+                  <div className={s.act}>
+                    <input
+                      value={notes[d.id] ?? ""}
+                      onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })}
+                      placeholder="裁定のメモ（本人には送らない）"
+                      aria-label="裁定のメモ"
+                      className="ns-inp"
+                    />
+                    <button type="button" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: d.id, decision: "upheld" })}
+                      className={a.btnOk}>認める</button>
+                    <button type="button" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: d.id, decision: "dismissed" })}
+                      className={a.btnNo}>退ける</button>
+                  </div>
+                ) : (
+                  d.resolution_note && <p className={o.memo}>メモ: {d.resolution_note}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
