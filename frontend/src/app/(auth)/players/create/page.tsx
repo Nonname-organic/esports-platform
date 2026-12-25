@@ -9,18 +9,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { User2, AlertCircle, Check, Gamepad2, Info, Trash2, ExternalLink, Loader2, Users, UserSearch } from "lucide-react";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
 import { apiClient } from "@/lib/api-client";
-import { cn, getGameColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { SELECTABLE_GAMES, type GameType } from "@/types/tournament";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
-const GAME_COLOR: Record<string, string> = {
-  VALORANT: "border-red-500/50 text-red-400 bg-red-500/5",
-};
-const GAMES: { value: GameType; label: string; color: string }[] = SELECTABLE_GAMES.map((g) => ({
-  ...g,
-  color: GAME_COLOR[g.value] ?? "border-brand-500/50 text-brand-400 bg-brand-500/5",
-}));
+const GAMES: { value: GameType; label: string }[] = SELECTABLE_GAMES;
 
 const schema = z.object({
   game: z.enum(["VALORANT"] as const),
@@ -90,26 +87,31 @@ export default function PlayerPage() {
   });
 
   const {
-    register, handleSubmit, watch,
+    register, handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { game: "VALORANT" },
   });
 
-  const selectedGame = watch("game");
-
-  const inputCls = (err?: boolean) => cn(
-    "w-full rounded-xl border bg-white/5 px-4 py-3 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-    err ? "border-red-500/50 focus:border-red-500" : "border-white/10 focus:border-brand-500",
+  const hero = (title: string, sub: string) => (
+    <PageHero
+      className={a.ac}
+      height={270}
+      img={PHOTO.players}
+      imgPos="center 30%"
+      eyebrow={<><User2 aria-hidden className="h-3.5 w-3.5" />PLAYER</>}
+      title={title}
+      sub={sub}
+    />
   );
 
   if (!ready || !authed) return null;
 
   if (meLoading) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+      <div className="flex h-[calc(100vh-var(--hh))] items-center justify-center">
+        <Loader2 aria-label="読み込み中" className="h-8 w-8 animate-spin text-[var(--v2)]" />
       </div>
     );
   }
@@ -117,258 +119,200 @@ export default function PlayerPage() {
   // 登録済みの場合：プレイヤー情報を表示
   if (myPlayer) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-10">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="rounded-2xl bg-brand-500/10 p-3">
-            <User2 className="h-7 w-7 text-brand-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-white">プレイヤー</h1>
-            <p className="text-sm text-slate-500">登録済みのプレイヤー情報</p>
-          </div>
-        </div>
+      <>
+        {hero("プレイヤー", "登録済みのプレイヤー情報")}
 
-        {/* プレイヤーカード */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className={cn("rounded-full border px-3 py-1 text-xs font-bold", getGameColor(myPlayer.game))}>
-              {myPlayer.game}
-            </span>
-            <a
-              href={`/players/${myPlayer.id}`}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-            >
-              公開プロフィール <ExternalLink className="h-3 w-3" />
-            </a>
+        <div className={cn("ns-pad", a.acc, a.nar)}>
+          {/* プレイヤーカード */}
+          <section className={a.card2}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="ns-tg" data-en data-tone="v">{myPlayer.game}</span>
+              <a href={`/players/${myPlayer.id}`} className={cn(a.lnk2, "inline-flex items-center gap-1.5")}>
+                公開プロフィール <ExternalLink aria-hidden className="h-3 w-3" />
+              </a>
+            </div>
+
+            {/* Riot ID / Discord（インライン編集可能） */}
+            <div className="ns-form mt-5">
+              <div className="ns-fl">
+                <label htmlFor="player-riot">Tracker の URL または Riot ID</label>
+                <input
+                  id="player-riot"
+                  value={editRiotId}
+                  onChange={(e) => setEditRiotId(e.target.value)}
+                  className="ns-inp"
+                  placeholder={TRACKER_PLACEHOLDER}
+                  maxLength={300}
+                />
+                <p className="ns-hint flex flex-wrap items-center gap-x-3">
+                  <span>登録中の Riot ID: {myPlayer.riot_id ?? "—"}</span>
+                  {myPlayer.tracker_url && (
+                    <a href={myPlayer.tracker_url} target="_blank" rel="noopener noreferrer" className={cn(a.lnk2, "inline-flex items-center gap-1")}>
+                      Tracker で確認 <ExternalLink aria-hidden className="h-3 w-3" />
+                    </a>
+                  )}
+                </p>
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="player-reading">選手名の読み方</label>
+                <input
+                  id="player-reading"
+                  value={editReading}
+                  onChange={(e) => setEditReading(e.target.value)}
+                  className="ns-inp"
+                  placeholder="例: えーす（実況が読み上げます。公開されます）"
+                  maxLength={100}
+                />
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="player-discord">Discord</label>
+                <input
+                  id="player-discord"
+                  value={editDiscord}
+                  onChange={(e) => setEditDiscord(e.target.value)}
+                  className="ns-inp"
+                  placeholder="Discordユーザー名（任意）"
+                  maxLength={100}
+                />
+              </div>
+              <div className={a.fbt}>
+                <button
+                  type="button"
+                  onClick={() => update.mutate()}
+                  disabled={update.isPending || !editRiotId.trim()}
+                  className="ns-btn ns-btn-sm"
+                >
+                  {update.isPending ? <Loader2 aria-hidden className="animate-spin" /> : update.isSuccess ? <Check aria-hidden /> : null}
+                  {update.isSuccess && !update.isPending ? "保存しました" : "変更を保存"}
+                </button>
+              </div>
+              {update.isError && (
+                <p role="alert" className="ns-msg" data-tone="err">
+                  <AlertCircle aria-hidden />
+                  {update.error instanceof Error ? update.error.message : "保存に失敗しました"}
+                </p>
+              )}
+              <dl className={cn(a.kv2, a.more)}>
+                <div><dt>登録日</dt><dd>{new Date(myPlayer.created_at).toLocaleDateString("ja-JP")}</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <div className={a.frow2}>
+            {/* チームを探す (LFT) — 自分のLFT掲載の作成・編集 */}
+            <Link href="/scout/lft/me" className={a.ltile}>
+              <span className={a.hi}><UserSearch aria-hidden /></span>
+              <span><b>チームを探す (LFT)</b><small>自分のLFT掲載を作成・編集する</small></span>
+              <ExternalLink aria-hidden />
+            </Link>
+
+            {/* メンバー募集 (LFP) — 自分のチームの募集の作成・編集 */}
+            <Link href="/scout/lfp" className={a.ltile}>
+              <span className={a.hi}><Users aria-hidden /></span>
+              <span><b>メンバー募集 (LFP)</b><small>チームの募集を作成・編集する（自分の募集は詳細ページから編集）</small></span>
+              <ExternalLink aria-hidden />
+            </Link>
           </div>
 
-          {/* Riot ID / Discord（インライン編集可能） */}
-          <div className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs text-slate-500">Tracker の URL または Riot ID</label>
-              <input
-                value={editRiotId}
-                onChange={(e) => setEditRiotId(e.target.value)}
-                className={inputCls()}
-                placeholder={TRACKER_PLACEHOLDER}
-                maxLength={300}
-              />
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
-                <span>登録中の Riot ID: {myPlayer.riot_id ?? "—"}</span>
-                {myPlayer.tracker_url && (
-                  <a href={myPlayer.tracker_url} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-brand-400 hover:underline">
-                    Tracker で確認 <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </p>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-slate-500">選手名の読み方</label>
-              <input
-                value={editReading}
-                onChange={(e) => setEditReading(e.target.value)}
-                className={inputCls()}
-                placeholder="例: えーす（実況が読み上げます。公開されます）"
-                maxLength={100}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-slate-500">Discord</label>
-              <input
-                value={editDiscord}
-                onChange={(e) => setEditDiscord(e.target.value)}
-                className={inputCls()}
-                placeholder="Discordユーザー名（任意）"
-                maxLength={100}
-              />
-            </div>
-            <button
-              onClick={() => update.mutate()}
-              disabled={update.isPending || !editRiotId.trim()}
-              className="flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors"
-            >
-              {update.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : update.isSuccess ? <Check className="h-4 w-4" /> : null}
-              {update.isSuccess && !update.isPending ? "保存しました" : "変更を保存"}
-            </button>
-            {update.isError && (
-              <p className="text-xs text-red-400">
-                {update.error instanceof Error ? update.error.message : "保存に失敗しました"}
+          {/* 登録解除 */}
+          <section className={a.card2} data-danger>
+            <h2><Trash2 aria-hidden /> プレイヤー登録を解除</h2>
+            <p className={a.lead2}>解除するとチームメンバーシップも失われます。再登録は可能です。</p>
+            {!confirmDelete ? (
+              <button type="button" onClick={() => setConfirmDelete(true)} className="ns-btn-danger mt-4">
+                登録解除へ
+              </button>
+            ) : (
+              <div className={cn(a.fbt, "mt-4")}>
+                <button type="button" onClick={() => unregister.mutate(myPlayer.id)} disabled={unregister.isPending} className="ns-btn-danger">
+                  {unregister.isPending && <Loader2 aria-hidden className="animate-spin" />}
+                  解除する
+                </button>
+                <button type="button" onClick={() => setConfirmDelete(false)} className="ns-btn-line">
+                  キャンセル
+                </button>
+              </div>
+            )}
+            {unregister.isError && (
+              <p role="alert" className="ns-msg mt-4" data-tone="err">
+                <AlertCircle aria-hidden />
+                {unregister.error instanceof Error ? unregister.error.message : "解除に失敗しました"}
               </p>
             )}
-            <div className="border-t border-white/5 pt-3">
-              <p className="text-xs text-slate-500 mb-1">登録日</p>
-              <p className="text-sm text-white">
-                {new Date(myPlayer.created_at).toLocaleDateString("ja-JP")}
-              </p>
-            </div>
-          </div>
+          </section>
         </div>
-
-        {/* チームを探す (LFT) — 自分のLFT掲載の作成・編集 */}
-        <Link
-          href="/scout/lft/me"
-          className="mt-4 flex items-center justify-between rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5 hover:bg-purple-500/10 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-purple-500/10 p-2.5">
-              <UserSearch className="h-5 w-5 text-purple-400" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-white">チームを探す (LFT)</p>
-              <p className="text-xs text-slate-500">自分のLFT掲載を作成・編集する</p>
-            </div>
-          </div>
-          <ExternalLink className="h-4 w-4 text-slate-500" />
-        </Link>
-
-        {/* メンバー募集 (LFP) — 自分のチームの募集の作成・編集 */}
-        <Link
-          href="/scout/lfp"
-          className="mt-3 flex items-center justify-between rounded-2xl border border-brand-500/20 bg-brand-500/5 p-5 hover:bg-brand-500/10 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-brand-500/10 p-2.5">
-              <Users className="h-5 w-5 text-brand-400" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-white">メンバー募集 (LFP)</p>
-              <p className="text-xs text-slate-500">チームの募集を作成・編集する（自分の募集は詳細ページから編集）</p>
-            </div>
-          </div>
-          <ExternalLink className="h-4 w-4 text-slate-500" />
-        </Link>
-
-        {/* 登録解除 */}
-        <div className="mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-red-400">
-            <Trash2 className="h-4 w-4" /> プレイヤー登録を解除
-          </h2>
-          <p className="mb-4 text-xs text-slate-500">
-            解除するとチームメンバーシップも失われます。再登録は可能です。
-          </p>
-          {!confirmDelete ? (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
-            >
-              登録解除へ
-            </button>
-          ) : (
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => unregister.mutate(myPlayer.id)}
-                disabled={unregister.isPending}
-                className="flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-40 transition-colors"
-              >
-                {unregister.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                解除する
-              </button>
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors"
-              >
-                キャンセル
-              </button>
-            </div>
-          )}
-          {unregister.isError && (
-            <p className="mt-2 text-xs text-red-400">
-              {unregister.error instanceof Error ? unregister.error.message : "解除に失敗しました"}
-            </p>
-          )}
-        </div>
-      </div>
+      </>
     );
   }
 
   // 未登録の場合：登録フォームを表示
   return (
-    <div className="mx-auto max-w-lg px-4 py-10">
-      <div className="mb-8 flex items-center gap-3">
-        <div className="rounded-2xl bg-brand-500/10 p-3">
-          <User2 className="h-7 w-7 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-black text-white">プレイヤー登録</h1>
-          <p className="text-sm text-slate-500">チームに参加してトーナメントに出場しよう</p>
-        </div>
-      </div>
+    <>
+      {hero("プレイヤー登録", "チームに参加してトーナメントに出場しよう")}
 
-      <form onSubmit={handleSubmit((v) => create.mutate(v))} className="space-y-5">
+      <form onSubmit={handleSubmit((v) => create.mutate(v))} className={cn("ns-pad", a.acc, a.nar)}>
         {create.isError && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <p role="alert" className="ns-msg" data-tone="err">
+            <AlertCircle aria-hidden />
             {create.error instanceof Error ? create.error.message : "登録に失敗しました"}
-          </div>
+          </p>
         )}
 
         {/* ゲーム選択 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-3">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Gamepad2 className="h-4 w-4 text-brand-400" />
-            プレイするゲーム
-          </h2>
-          <div className="space-y-2">
+        <section className={a.card2}>
+          <h2><Gamepad2 aria-hidden /> プレイするゲーム</h2>
+          <div className="ns-choice mt-4" style={{ "--n": 3 } as React.CSSProperties} role="radiogroup" aria-label="プレイするゲーム">
             {GAMES.map((g) => (
-              <label key={g.value} className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
-                selectedGame === g.value ? g.color : "border-white/8 text-slate-400 hover:border-white/15",
-              )}>
+              <label key={g.value}>
                 <input type="radio" {...register("game")} value={g.value} className="sr-only" />
-                <div className={cn("h-2.5 w-2.5 rounded-full border-2",
-                  selectedGame === g.value ? "border-current bg-current" : "border-slate-600")} />
-                <span className="text-sm font-semibold">{g.label}</span>
+                <Gamepad2 aria-hidden />
+                <b>{g.label}</b>
               </label>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Riot ID */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">ゲーム情報</h2>
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-400">
-              Tracker の URL <span className="text-red-400">*</span>
-            </label>
-            <input
-              {...register("riot_id")}
-              className={inputCls(!!errors.riot_id)}
-              placeholder={TRACKER_PLACEHOLDER}
-            />
-            {errors.riot_id && <p className="mt-1 text-xs text-red-400">{errors.riot_id.message}</p>}
-            <p className="mt-1.5 flex items-start gap-1 text-xs text-slate-600">
-              <Info className="mt-0.5 h-3 w-3 flex-shrink-0" />
+        <section className={a.card2}>
+          <h2>ゲーム情報</h2>
+          <div className="ns-form mt-5">
+            <div className="ns-fl">
+              <label htmlFor="player-riot">Tracker の URL<span className="ns-req">*</span></label>
+              <input
+                id="player-riot"
+                {...register("riot_id")}
+                className="ns-inp"
+                aria-invalid={!!errors.riot_id}
+                placeholder={TRACKER_PLACEHOLDER}
+              />
+              {errors.riot_id && <p className="ns-ferr"><AlertCircle aria-hidden />{errors.riot_id.message}</p>}
+            </div>
+            <p className="ns-msg">
+              <Info aria-hidden />
               tracker.gg で自分のプロフィールを開き、アドレスをそのまま貼り付けてください。Riot ID（名前#タグ）はこの URL から読み取ります。Riot ID を直接入力しても登録できます。
             </p>
           </div>
-        </div>
+        </section>
 
         {/* Discord */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-3 text-sm font-bold text-white">Discord（任意）</h2>
-          <input
-            {...register("discord_id")}
-            className={inputCls()}
-            placeholder="username または username#1234"
-          />
-          <p className="mt-1.5 text-xs text-slate-600">チームマネージャーからの連絡に使用されます</p>
-        </div>
+        <section className={a.card2}>
+          <h2>Discord（任意）</h2>
+          <div className="ns-fl mt-4">
+            <input {...register("discord_id")} className="ns-inp" placeholder="username または username#1234" aria-label="Discord" />
+            <p className="ns-hint">チームマネージャーからの連絡に使用されます</p>
+          </div>
+        </section>
 
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting || create.isPending}
-            className="flex-1 rounded-xl bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors"
-          >
+        <div className={a.fbt}>
+          <button type="submit" disabled={isSubmitting || create.isPending} className="ns-btn">
+            {(isSubmitting || create.isPending) && <Loader2 aria-hidden className="animate-spin" />}
             {isSubmitting || create.isPending ? "登録中..." : "プレイヤー登録する"}
           </button>
-          <button type="button" onClick={() => router.back()}
-            className="rounded-xl border border-white/10 px-5 py-3 text-sm text-slate-400 hover:text-white transition-colors">
+          <button type="button" onClick={() => router.back()} className="ns-btn-line">
             キャンセル
           </button>
         </div>
       </form>
-    </div>
+    </>
   );
 }

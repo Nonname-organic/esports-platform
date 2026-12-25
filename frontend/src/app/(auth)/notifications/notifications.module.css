@@ -1,0 +1,37 @@
+/* 通知センター：検索と絞り込み、通知の行（案A a-notifications を移植） */
+.nf { display: flex; gap: 12px; align-items: center; }
+.q { position: relative; flex: 1; }
+.q > svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--faint); pointer-events: none; }
+.q > input { padding-left: 44px; }
+
+.nl { display: flex; flex-direction: column; gap: 10px; }
+.nr { display: flex; gap: 16px; padding: 18px 20px; border-radius: 18px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); cursor: pointer; transition: border-color 0.2s; }
+.nr:hover { border-color: rgba(255, 255, 255, 0.18); }
+.nr:focus-visible { outline: 2px solid var(--v2); outline-offset: 2px; }
+.nr[data-unread] { background: linear-gradient(100deg, rgba(138, 92, 255, 0.13), rgba(255, 255, 255, 0.03) 45%); border-color: rgba(185, 168, 255, 0.28); }
+.ni { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.ni svg { width: 18px; height: 18px; }
+.nb { flex: 1; min-width: 0; }
+.nt { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nt b { min-width: 0; font-size: 14.5px; font-weight: 700; color: var(--mute); }
+.nr[data-unread] .nt b { font-weight: 900; color: #fff; }
+.nt time { margin-left: auto; flex: none; font-size: 12px; color: var(--faint); white-space: nowrap; }
+.rp { flex: none; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 6px; font-size: 10.5px; font-weight: 700; background: rgba(255, 255, 255, 0.06); color: var(--dim); }
+.nr[data-unread] .rp { background: rgba(138, 92, 255, 0.2); color: #dcd3ff; }
+.nd { margin-top: 5px; font-size: 13px; line-height: 1.7; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nr[data-open] .nd { display: block; white-space: pre-wrap; color: var(--mute); }
+.na { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.dc { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: #5865f2; color: #fff; font-size: 12.5px; font-weight: 700; }
+.dc:hover { background: #4752c4; }
+.nx { display: flex; gap: 4px; align-self: flex-start; }
+.nx button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--faint); }
+.nx button:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.nx svg { width: 15px; height: 15px; }
+
+@media (max-width: 767px) {
+  .nf { flex-direction: column; align-items: stretch; }
+  .nr { gap: 12px; padding: 14px; }
+  .ni { width: 36px; height: 36px; border-radius: 11px; }
+  .nt { flex-wrap: wrap; row-gap: 4px; }
+  .nt time { margin-left: 0; width: 100%; }
+}

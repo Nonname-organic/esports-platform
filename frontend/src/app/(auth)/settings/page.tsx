@@ -7,15 +7,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { AlertTriangle, BarChart3, Bell, Check, ChevronRight, ClipboardList, Loader2, Lock, Mail, Settings as SettingsIcon, Shield, ShieldCheck } from "lucide-react";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 
-const inputCls =
-  "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500 transition-colors";
+const inputCls = "ns-inp";
 
 function Notice({ type, msg }: { type: "ok" | "err"; msg: string }) {
   return (
-    <p className={`mt-2 flex items-center gap-1.5 text-xs ${type === "ok" ? "text-green-400" : "text-red-400"}`}>
-      {type === "ok" ? <Check className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+    <p role={type === "ok" ? "status" : "alert"} className="ns-msg mt-4" data-tone={type}>
+      {type === "ok" ? <Check aria-hidden /> : <AlertTriangle aria-hidden />}
       {msg}
     </p>
   );
@@ -39,22 +42,20 @@ function StatsVisibility() {
   const isPublic = me?.stats_public !== false;
 
   return (
-    <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
-      <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-white">
-        <BarChart3 className="h-4 w-4 text-brand-400" /> 試合の成績の公開
-      </h2>
-      <p className="mb-3 text-xs leading-relaxed text-slate-500">
+    <section className={a.card2}>
+      <h2><BarChart3 aria-hidden /> 試合の成績の公開</h2>
+      <p className={a.lead2}>
         非公開にすると、試合ページのあなたの成績（K/D/A など）はあなた・その大会の主催者・管理者だけに、
         個人ページの成績・分析・ランキングはあなたと管理者だけに見えます。チームへの所属と、勝敗・順位などの試合の結果は公開のままです。
       </p>
       {isLoading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
+        <Loader2 aria-label="読み込み中" className="mt-4 h-4 w-4 animate-spin text-[var(--dim)]" />
       ) : !me ? (
-        <p className="text-xs text-slate-400">
-          プレイヤープロフィールを作ると設定できます（<Link href="/players/create" className="text-brand-400 hover:underline">プレイヤー登録</Link>）
+        <p className={cn(a.lead2, "mt-4")}>
+          プレイヤープロフィールを作ると設定できます（<Link href="/players/create" className="ns-lnk">プレイヤー登録</Link>）
         </p>
       ) : (
-        <div role="radiogroup" aria-label="試合の成績の公開" className="flex gap-2">
+        <div role="radiogroup" aria-label="試合の成績の公開" className={cn(a.radio2, "mt-4")}>
           {[{ value: true, label: "公開" }, { value: false, label: "非公開" }].map((o) => (
             <button
               key={o.label}
@@ -63,11 +64,7 @@ function StatsVisibility() {
               aria-checked={isPublic === o.value}
               disabled={save.isPending}
               onClick={() => isPublic !== o.value && save.mutate(o.value)}
-              className={`rounded-lg border px-4 py-1.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
-                isPublic === o.value
-                  ? "border-brand-500 bg-brand-500/10 text-brand-400"
-                  : "border-white/10 text-slate-400 hover:text-white"
-              }`}
+              className="disabled:opacity-50"
             >
               {o.label}
             </button>
@@ -173,146 +170,130 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-xl bg-brand-500/10 p-2.5">
-          <SettingsIcon className="h-6 w-6 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-xl font-black text-white">ユーザー設定</h1>
-          <p className="text-sm text-slate-500">{user?.username} ({user?.email ?? "—"})</p>
-        </div>
-      </div>
+    <>
+      <PageHero
+        className={a.ac}
+        height={270}
+        img={PHOTO.stage}
+        imgPos="center 50%"
+        eyebrow={<><SettingsIcon aria-hidden className="h-3.5 w-3.5" />SETTINGS</>}
+        title="ユーザー設定"
+        sub={`${user?.username ?? ""} (${user?.email ?? "—"})`}
+      />
 
-      {/* 通知設定への導線 */}
-      <Link href="/settings/notifications"
-        className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 p-5 hover:border-white/20 transition-colors">
-        <div className="rounded-lg bg-brand-500/10 p-2"><Bell className="h-5 w-5 text-brand-400" /></div>
-        <div className="flex-1">
-          <p className="text-sm font-bold text-white">通知設定</p>
-          <p className="text-xs text-slate-500">チャネル・種別ごとの通知ON/OFF</p>
-        </div>
-        <ChevronRight className="h-4 w-4 text-slate-600" />
-      </Link>
-
-      {/* RC4: 所属は本人の承諾で決まる。大会の名簿はチームが載せた時点で参加（質問への回答だけ本人がする） */}
-      {[
-        { href: "/settings/memberships", icon: ShieldCheck, title: "所属の確認", note: "本人未確認の所属の確認・否認" },
-        { href: "/teams/invitations", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
-        { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "参加する大会", note: "チームが名簿に載せた大会と、大会の質問への回答" },
-      ].map(({ href, icon: Icon, title, note }) => (
-        <Link key={href} href={href}
-          className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 p-5 hover:border-white/20 transition-colors">
-          <div className="rounded-lg bg-brand-500/10 p-2"><Icon className="h-5 w-5 text-brand-400" /></div>
-          <div className="flex-1">
-            <p className="text-sm font-bold text-white">{title}</p>
-            <p className="text-xs text-slate-500">{note}</p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-slate-600" />
+      <div className={cn("ns-pad", a.acc, a.nar)}>
+        {/* 通知設定への導線 */}
+        <Link href="/settings/notifications" className={a.ltile}>
+          <span className={a.hi}><Bell aria-hidden /></span>
+          <span><b>通知設定</b><small>チャネル・種別ごとの通知ON/OFF</small></span>
+          <ChevronRight aria-hidden />
         </Link>
-      ))}
 
-      <StatsVisibility />
-
-      {/* 主催者機能（ここで切り替えられるのはプレイヤーと主催者だけ。管理者は最初から使える） */}
-      {(role === "player" || role === "organizer" || role === "admin") && (
-      <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-white">
-          <Shield className="h-4 w-4 text-brand-400" /> 主催者機能
-        </h2>
-        {role === "admin" ? (
-          <p className="text-xs text-slate-400">
-            管理者アカウントなので、主催者機能はそのまま使えます。サイドバーの「大会を作成」から大会を開けます。
-          </p>
-        ) : role === "organizer" ? (
-          <>
-            <p className="text-xs text-slate-400">
-              有効です。サイドバーの「大会を作成」から大会を開けます。
-            </p>
-            <button onClick={() => setOrganizer(false)} disabled={orgState.loading}
-              className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40 transition-colors">
-              {orgState.loading && <Loader2 className="h-4 w-4 animate-spin" />} 無効にする
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-xs text-slate-400">
-              大会を主催する場合は有効にしてください。参加者としての利用はそのまま続けられます。
-            </p>
-            <button onClick={() => setOrganizer(true)} disabled={orgState.loading}
-              className="mt-3 flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-              {orgState.loading && <Loader2 className="h-4 w-4 animate-spin" />} 主催者機能を有効にする
-            </button>
-          </>
-        )}
-        {orgState.ok && <Notice type="ok" msg={orgState.ok} />}
-        {orgState.err && <Notice type="err" msg={orgState.err} />}
-      </section>
-      )}
-
-      {/* メールアドレス変更 */}
-      <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
-          <Mail className="h-4 w-4 text-brand-400" /> メールアドレス変更
-        </h2>
-        <div className="space-y-3">
-          <input type="email" name="new-email" autoComplete="off" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} placeholder="新しいメールアドレス" />
-          {/* new-password: ブラウザはここに保存済みのパスワードを自動では入れない（ログインのフォームと見なさない） */}
-          <input type="password" name="email-change-password" autoComplete="new-password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} placeholder="現在のパスワード（確認）" />
-          <button onClick={changeEmail} disabled={emailState.loading || !newEmail || !emailPw}
-            className="flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-            {emailState.loading && <Loader2 className="h-4 w-4 animate-spin" />} メールを変更
-          </button>
-          {emailState.ok && <Notice type="ok" msg={emailState.ok} />}
-          {emailState.err && <Notice type="err" msg={emailState.err} />}
+        {/* RC4: 所属は本人の承諾で決まる。大会の名簿はチームが載せた時点で参加（質問への回答だけ本人がする） */}
+        <div className={a.lt3}>
+          {[
+            { href: "/settings/memberships", icon: ShieldCheck, title: "所属の確認", note: "本人未確認の所属の確認・否認" },
+            { href: "/teams/invitations", icon: Mail, title: "チームからの招待", note: "届いた招待への返事" },
+            { href: "/tournaments/roster-invitations", icon: ClipboardList, title: "参加する大会", note: "チームが名簿に載せた大会と、大会の質問への回答" },
+          ].map(({ href, icon: Icon, title, note }) => (
+            <Link key={href} href={href} className={a.ltile}>
+              <span className={a.hi}><Icon aria-hidden /></span>
+              <span><b>{title}</b><small>{note}</small></span>
+            </Link>
+          ))}
         </div>
-      </section>
 
-      {/* パスワード変更 */}
-      <section className="mb-5 rounded-2xl border border-white/10 bg-slate-900 p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
-          <Lock className="h-4 w-4 text-brand-400" /> パスワード変更
-        </h2>
-        <div className="space-y-3">
-          <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} className={inputCls} placeholder="現在のパスワード" />
-          <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} placeholder="新しいパスワード（8文字以上）" />
-          <button onClick={changePassword} disabled={pwState.loading || !curPw || newPw.length < 8}
-            className="flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-            {pwState.loading && <Loader2 className="h-4 w-4 animate-spin" />} パスワードを変更
-          </button>
-          {pwState.ok && <Notice type="ok" msg={pwState.ok} />}
-          {pwState.err && <Notice type="err" msg={pwState.err} />}
-        </div>
-      </section>
+        <StatsVisibility />
 
-      {/* 退会 */}
-      <section className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-        <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-red-400">
-          <AlertTriangle className="h-4 w-4" /> 退会
-        </h2>
-        <p className="mb-4 text-xs text-slate-500">退会するとアカウントは無効化され、ログインできなくなります。</p>
-        {!delConfirm ? (
-          <button onClick={() => setDelConfirm(true)}
-            className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors">
-            退会手続きへ
-          </button>
-        ) : (
-          <div className="space-y-3">
-            <input type="password" value={delPw} onChange={(e) => setDelPw(e.target.value)} className={inputCls} placeholder="パスワードを入力して確認" />
-            <div className="flex gap-2">
-              <button onClick={deleteAccount} disabled={delState.loading || !delPw}
-                className="flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-40 transition-colors">
-                {delState.loading && <Loader2 className="h-4 w-4 animate-spin" />} 退会する
+        {/* 主催者機能（ここで切り替えられるのはプレイヤーと主催者だけ。管理者は最初から使える） */}
+        {(role === "player" || role === "organizer" || role === "admin") && (
+        <section className={a.card2}>
+          <h2><Shield aria-hidden /> 主催者機能</h2>
+          {role === "admin" ? (
+            <p className={a.lead2}>
+              管理者アカウントなので、主催者機能はそのまま使えます。サイドバーの「大会を作成」から大会を開けます。
+            </p>
+          ) : role === "organizer" ? (
+            <>
+              <p className={a.lead2}>
+                有効です。サイドバーの「大会を作成」から大会を開けます。
+              </p>
+              <button type="button" onClick={() => setOrganizer(false)} disabled={orgState.loading} className="ns-btn-line mt-4">
+                {orgState.loading && <Loader2 aria-hidden className="animate-spin" />} 無効にする
               </button>
-              <button onClick={() => { setDelConfirm(false); setDelPw(""); setDelState({ loading: false }); }}
-                className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors">
-                キャンセル
+            </>
+          ) : (
+            <>
+              <p className={a.lead2}>
+                大会を主催する場合は有効にしてください。参加者としての利用はそのまま続けられます。
+              </p>
+              <button type="button" onClick={() => setOrganizer(true)} disabled={orgState.loading} className="ns-btn ns-btn-sm mt-4">
+                {orgState.loading && <Loader2 aria-hidden className="animate-spin" />} 主催者機能を有効にする
+              </button>
+            </>
+          )}
+          {orgState.ok && <Notice type="ok" msg={orgState.ok} />}
+          {orgState.err && <Notice type="err" msg={orgState.err} />}
+        </section>
+        )}
+
+        {/* メールアドレス変更 */}
+        <section className={a.card2}>
+          <h2><Mail aria-hidden /> メールアドレス変更</h2>
+          <div className="ns-form mt-5 !gap-3">
+            <input type="email" name="new-email" autoComplete="off" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} placeholder="新しいメールアドレス" aria-label="新しいメールアドレス" />
+            {/* new-password: ブラウザはここに保存済みのパスワードを自動では入れない（ログインのフォームと見なさない） */}
+            <input type="password" name="email-change-password" autoComplete="new-password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className={inputCls} placeholder="現在のパスワード（確認）" aria-label="現在のパスワード（確認）" />
+            <div>
+              <button type="button" onClick={changeEmail} disabled={emailState.loading || !newEmail || !emailPw} className="ns-btn ns-btn-sm">
+                {emailState.loading && <Loader2 aria-hidden className="animate-spin" />} メールを変更
               </button>
             </div>
-            {delState.err && <Notice type="err" msg={delState.err} />}
           </div>
-        )}
-      </section>
-    </div>
+          {emailState.ok && <Notice type="ok" msg={emailState.ok} />}
+          {emailState.err && <Notice type="err" msg={emailState.err} />}
+        </section>
+
+        {/* パスワード変更 */}
+        <section className={a.card2}>
+          <h2><Lock aria-hidden /> パスワード変更</h2>
+          <div className="ns-form mt-5 !gap-3">
+            <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} className={inputCls} placeholder="現在のパスワード" aria-label="現在のパスワード" />
+            <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} placeholder="新しいパスワード（8文字以上）" aria-label="新しいパスワード（8文字以上）" />
+            <div>
+              <button type="button" onClick={changePassword} disabled={pwState.loading || !curPw || newPw.length < 8} className="ns-btn ns-btn-sm">
+                {pwState.loading && <Loader2 aria-hidden className="animate-spin" />} パスワードを変更
+              </button>
+            </div>
+          </div>
+          {pwState.ok && <Notice type="ok" msg={pwState.ok} />}
+          {pwState.err && <Notice type="err" msg={pwState.err} />}
+        </section>
+
+        {/* 退会 */}
+        <section className={a.card2} data-danger>
+          <h2><AlertTriangle aria-hidden /> 退会</h2>
+          <p className={a.lead2}>退会するとアカウントは無効化され、ログインできなくなります。</p>
+          {!delConfirm ? (
+            <button type="button" onClick={() => setDelConfirm(true)} className="ns-btn-danger mt-4">
+              退会手続きへ
+            </button>
+          ) : (
+            <div className="ns-form mt-4 !gap-3">
+              <input type="password" value={delPw} onChange={(e) => setDelPw(e.target.value)} className={inputCls} placeholder="パスワードを入力して確認" aria-label="パスワードを入力して確認" />
+              <div className={a.fbt}>
+                <button type="button" onClick={deleteAccount} disabled={delState.loading || !delPw} className="ns-btn-danger">
+                  {delState.loading && <Loader2 aria-hidden className="animate-spin" />} 退会する
+                </button>
+                <button type="button" onClick={() => { setDelConfirm(false); setDelPw(""); setDelState({ loading: false }); }} className="ns-btn-line">
+                  キャンセル
+                </button>
+              </div>
+            </div>
+          )}
+          {delState.err && <Notice type="err" msg={delState.err} />}
+        </section>
+      </div>
+    </>
   );
 }

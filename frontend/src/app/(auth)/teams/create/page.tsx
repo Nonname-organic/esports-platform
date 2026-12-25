@@ -5,9 +5,12 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Shield, AlertCircle } from "lucide-react";
+import { Shield, AlertCircle, ChevronDown, Loader2 } from "lucide-react";
 import { useCreateTeam } from "@/features/teams/hooks/use-teams";
 import { ImageUpload } from "@/components/image-upload";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import a from "@/components/night/acct.module.css";
 import { cn } from "@/lib/utils";
 import { SELECTABLE_GAMES } from "@/types/tournament";
 
@@ -34,19 +37,12 @@ export default function TeamCreatePage() {
   const createTeam = useCreateTeam();
 
   const {
-    register, handleSubmit, control, watch,
+    register, handleSubmit, control,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { game: "VALORANT", logo_url: "", banner_url: "" },
   });
-
-  const selectedGame = watch("game");
-
-  const inputCls = (err?: boolean) => cn(
-    "w-full rounded-xl border bg-white/5 px-4 py-3 text-sm text-white placeholder-slate-600 outline-none transition-colors",
-    err ? "border-red-500/50" : "border-white/10 focus:border-brand-500",
-  );
 
   const onSubmit = handleSubmit(async (values) => {
     const res = await createTeam.mutateAsync({
@@ -64,118 +60,105 @@ export default function TeamCreatePage() {
   // フックを全部呼んだ後で抜ける（途中で return するとログアウト時にフック数が変わって落ちる）
   if (!ready || !authed) return null;
 
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <div className="mb-8 flex items-center gap-3">
-        <div className="rounded-2xl bg-brand-500/10 p-3">
-          <Shield className="h-7 w-7 text-brand-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-black text-white">チームを作成</h1>
-          <p className="text-sm text-slate-500">あなたが作成したチームのオーナーになります</p>
-        </div>
-      </div>
+  const busy = isSubmitting || createTeam.isPending;
+  const err = (m?: string) => m && <p className="ns-ferr"><AlertCircle aria-hidden />{m}</p>;
 
-      <form onSubmit={onSubmit} className="space-y-5">
+  return (
+    <>
+      <PageHero
+        className={a.ac}
+        height={270}
+        img={PHOTO.players}
+        imgPos="center 40%"
+        eyebrow={<><Shield aria-hidden className="h-3.5 w-3.5" />CREATE TEAM</>}
+        title="チームを作成"
+        sub="あなたが作成したチームのオーナーになります"
+      />
+
+      <form onSubmit={onSubmit} className={cn("ns-pad", a.acc, a.nar)}>
         {createTeam.isError && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <p role="alert" className="ns-msg" data-tone="err">
+            <AlertCircle aria-hidden />
             {createTeam.error instanceof Error ? createTeam.error.message : "作成に失敗しました"}
-          </div>
+          </p>
         )}
 
         {/* 基本情報 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">基本情報</h2>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-400">チーム名 <span className="text-red-400">*</span></label>
-            <input {...register("name")} className={inputCls(!!errors.name)} placeholder="Team Awesome" />
-            {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-400">タグ <span className="text-red-400">*</span></label>
-              <input
-                {...register("tag")}
-                className={inputCls(!!errors.tag)}
-                placeholder="AWE"
-                onChange={(e) => { e.target.value = e.target.value.toUpperCase(); register("tag").onChange(e); }}
-              />
-              {errors.tag && <p className="mt-1 text-xs text-red-400">{errors.tag.message}</p>}
+        <section className={a.card2}>
+          <h2>基本情報</h2>
+          <div className="ns-form mt-5">
+            <div className="ns-fl">
+              <label htmlFor="team-name">チーム名<span className="ns-req">*</span></label>
+              <input id="team-name" {...register("name")} className="ns-inp" placeholder="Team Awesome" aria-invalid={!!errors.name} />
+              {err(errors.name?.message)}
             </div>
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-400">ゲーム <span className="text-red-400">*</span></label>
-              <select {...register("game")} className={cn(inputCls(), "bg-slate-800")}>
-                {GAMES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-              </select>
-            </div>
-          </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-400">説明</label>
-            <textarea {...register("description")} rows={3} className={inputCls()} placeholder="チームの紹介、活動方針など..." />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-400">国・地域</label>
-            <input {...register("country")} className={inputCls()} placeholder="Japan" />
-          </div>
-        </div>
-
-        {/* ブランディング */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-5">
-          <h2 className="text-sm font-bold text-white">ブランディング</h2>
-
-          <div className="flex gap-5">
-            {/* ロゴ */}
-            <Controller name="logo_url" control={control} render={({ field }) => (
-              <ImageUpload
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                purpose="team_logo"
-                label="チームロゴ"
-                aspectRatio="square"
-              />
-            )} />
-
-            <div className="flex-1 space-y-4">
-              {/* バナー */}
-              <Controller name="banner_url" control={control} render={({ field }) => (
-                <ImageUpload
-                  value={field.value ?? ""}
-                  onChange={field.onChange}
-                  purpose="team_banner"
-                  label="バナー画像"
-                  aspectRatio="banner"
-                  className="w-full"
+            <div className={a.frow2}>
+              <div className="ns-fl">
+                <label htmlFor="team-tag">タグ<span className="ns-req">*</span></label>
+                <input
+                  id="team-tag"
+                  {...register("tag")}
+                  className="ns-inp"
+                  placeholder="AWE"
+                  aria-invalid={!!errors.tag}
+                  onChange={(e) => { e.target.value = e.target.value.toUpperCase(); register("tag").onChange(e); }}
                 />
-              )} />
-
-              {/* Twitter */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-400">Twitter (@なし)</label>
-                <input {...register("twitter_handle")} className={inputCls()} placeholder="teamhandle" />
+                {err(errors.tag?.message)}
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="team-game">ゲーム<span className="ns-req">*</span></label>
+                <span className="ns-selw">
+                  <select id="team-game" {...register("game")}>
+                    {GAMES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
               </div>
             </div>
-          </div>
-        </div>
 
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting || createTeam.isPending}
-            className="flex-1 rounded-xl bg-brand-500 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors"
-          >
-            {isSubmitting || createTeam.isPending ? "作成中..." : "チームを作成する"}
+            <div className="ns-fl">
+              <label htmlFor="team-desc">説明</label>
+              <textarea id="team-desc" {...register("description")} rows={3} className="ns-tarea" placeholder="チームの紹介、活動方針など..." />
+            </div>
+
+            <div className="ns-fl">
+              <label htmlFor="team-country">国・地域</label>
+              <input id="team-country" {...register("country")} className="ns-inp" placeholder="Japan" />
+            </div>
+          </div>
+        </section>
+
+        {/* ブランディング */}
+        <section className={a.card2}>
+          <h2>ブランディング</h2>
+          <div className="ns-form mt-5">
+            <div className={a.frow2}>
+              <Controller name="logo_url" control={control} render={({ field }) => (
+                <ImageUpload value={field.value ?? ""} onChange={field.onChange} purpose="team_logo" label="チームロゴ" aspectRatio="square" />
+              )} />
+              <Controller name="banner_url" control={control} render={({ field }) => (
+                <ImageUpload value={field.value ?? ""} onChange={field.onChange} purpose="team_banner" label="バナー画像" aspectRatio="banner" />
+              )} />
+            </div>
+
+            <div className="ns-fl">
+              <label htmlFor="team-twitter">Twitter (@なし)</label>
+              <input id="team-twitter" {...register("twitter_handle")} className="ns-inp" placeholder="teamhandle" />
+            </div>
+          </div>
+        </section>
+
+        <div className={a.fbt}>
+          <button type="submit" disabled={busy} className="ns-btn">
+            {busy && <Loader2 aria-hidden className="animate-spin" />}
+            {busy ? "作成中..." : "チームを作成する"}
           </button>
-          <button type="button" onClick={() => router.back()}
-            className="rounded-xl border border-white/10 px-6 py-3 text-sm text-slate-400 hover:text-white transition-colors">
+          <button type="button" onClick={() => router.back()} className="ns-btn-line">
             キャンセル
           </button>
         </div>
       </form>
-    </div>
+    </>
   );
 }

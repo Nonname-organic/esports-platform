@@ -273,9 +273,11 @@
   .ns-rules li[data-ok] { color: #7cf0c5; }
   .ns-rules svg { width: 14px; height: 14px; flex: none; }
   .ns-choice { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 10px; }
-  .ns-choice > button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.03); color: var(--mute); text-align: center; transition: border-color 0.2s, background 0.2s, color 0.2s; }
-  .ns-choice > button:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
-  .ns-choice > button[aria-pressed="true"] { border-color: rgba(185, 168, 255, 0.75); background: rgba(138, 92, 255, 0.14); color: #fff; box-shadow: 0 0 0 4px rgba(138, 92, 255, 0.1); }
+  .ns-choice > button, .ns-choice > label { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 16px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.03); color: var(--mute); text-align: center; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+  .ns-choice > label { cursor: pointer; }
+  .ns-choice > button:hover, .ns-choice > label:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+  .ns-choice > label:has(input:focus-visible) { outline: 2px solid var(--v2); outline-offset: 2px; }
+  .ns-choice > button[aria-pressed="true"], .ns-choice > label:has(input:checked) { border-color: rgba(185, 168, 255, 0.75); background: rgba(138, 92, 255, 0.14); color: #fff; box-shadow: 0 0 0 4px rgba(138, 92, 255, 0.1); }
   .ns-choice svg { width: 24px; height: 24px; }
   .ns-choice b { font-size: 15px; letter-spacing: 0.06em; }
   .ns-choice small { font-size: 12px; color: var(--dim); }
