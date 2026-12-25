@@ -106,7 +106,7 @@ test("回答欄は形式ごとの入力を出し、必須と公開に印を付�
   expect(html).toContain('type="url"');
   expect(html).toContain("（公開）");
   expect(html).toContain("配信者");
-  expect(html.match(/text-red-400/g)).toHaveLength(2); // 必須は同意と最高ランク
+  expect(html.match(/class="ns-req"/g)).toHaveLength(2); // 必須は同意と最高ランク
 });
 
 // ── 質問の編集 ────────────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ test("一覧: チームの見出しの行の下に選手とコーチが並び、
   expect(html).toContain("Alpha");
   expect(html).not.toContain("Bravo");
   expect(html).toContain("33 / 30 点（上限超え）");
-  expect(html).toContain("text-red-400");
+  expect(html).toContain('class="ovr"'); // 上限超えの印（赤）
   expect(html).toContain("運営メモ（運営）");
   expect(html).toContain("支払い済み");
   expect(html).toContain("コーチ");

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, UserMinus, UserPlus } from "lucide-react";
+import { Loader2, UserCog, UserMinus, UserPlus } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useAuthStore } from "@/store/auth-store";
+import a from "@/components/night/acct.module.css";
+import o from "@/components/night/org.module.css";
 import { cn } from "@/lib/utils";
 import { STAFF_PERMISSIONS, staffApi, type StaffMember, type StaffPermission } from "../api/staff-api";
 
@@ -17,20 +19,12 @@ function PermissionChips({ value, onToggle, disabled }: {
   disabled?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className={o.pch}>
       {STAFF_PERMISSIONS.map(({ key, label }) => {
         const on = value.includes(key);
-        if (!onToggle) {
-          return on ? (
-            <span key={key} className="rounded-md bg-brand-500/10 px-2 py-0.5 text-[11px] font-semibold text-brand-400">{label}</span>
-          ) : null;
-        }
+        if (!onToggle) return on ? <span key={key}>{label}</span> : null;
         return (
-          <button key={key} type="button" aria-pressed={on} disabled={disabled} onClick={() => onToggle(key)}
-            className={cn(
-              "rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-50",
-              on ? "border-brand-500/50 bg-brand-500/10 text-brand-400" : "border-white/10 text-slate-500 hover:text-white",
-            )}>
+          <button key={key} type="button" aria-pressed={on} disabled={disabled} onClick={() => onToggle(key)}>
             {label}
           </button>
         );
@@ -79,55 +73,52 @@ export function StaffPanel({ tournamentId, isOwner }: { tournamentId: string; is
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-[18px]">
       {isOwner && (
-        <form className="space-y-3 rounded-xl border border-white/10 bg-slate-900 p-5"
+        <form className={a.card2}
           onSubmit={(e) => { e.preventDefault(); if (username.trim() && perms.length) invite.mutate(); }}>
-          <h3 className="text-sm font-bold text-white">スタッフを招待</h3>
-          <p className="text-xs text-slate-500">
+          <h2><UserPlus aria-hidden />スタッフを招待</h2>
+          <p className={a.lead2}>
             ユーザー名で招待し、本人が承諾すると、選んだ種類の操作ができるようになります。
             大会の削除とスタッフの管理は主催者だけが行えます。
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ユーザー名"
-              autoComplete="off" aria-label="招待するユーザー名"
-              className="flex-1 rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500" />
-            <button type="submit" disabled={invite.isPending || !username.trim() || perms.length === 0}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-              {invite.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              招待する
-            </button>
+          <div className="ns-form mt-5 !gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="ユーザー名"
+                autoComplete="off" aria-label="招待するユーザー名" className="ns-inp sm:flex-1" />
+              <button type="submit" disabled={invite.isPending || !username.trim() || perms.length === 0}
+                className="ns-btn ns-btn-sm sm:!h-[50px]">
+                {invite.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <UserPlus aria-hidden />}
+                招待する
+              </button>
+            </div>
+            <PermissionChips value={perms} onToggle={(p) => setPerms((v) => toggled(v, p))} />
+            {perms.length === 0 && <p className="ns-msg" data-tone="warn">権限を 1 つ以上選んでください</p>}
+            {invite.isError && <p role="alert" className="ns-msg" data-tone="err">{errorText(invite.error, "招待できませんでした")}</p>}
           </div>
-          <PermissionChips value={perms} onToggle={(p) => setPerms((v) => toggled(v, p))} />
-          {perms.length === 0 && <p className="text-xs text-amber-400">権限を 1 つ以上選んでください</p>}
-          {invite.isError && <p className="text-xs text-red-400">{errorText(invite.error, "招待できませんでした")}</p>}
         </form>
       )}
 
-      <div className="rounded-xl border border-white/10 bg-slate-900">
-        <h3 className="border-b border-white/10 px-5 py-3 text-sm font-bold text-white">スタッフ</h3>
+      <section className={a.card2}>
+        <h2><UserCog aria-hidden />スタッフ</h2>
         {isLoading ? (
-          <div className="flex items-center gap-2 px-5 py-4 text-xs text-slate-500">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> 読み込み中...
-          </div>
+          <p className={o.ldg}><Loader2 aria-hidden className="animate-spin" /> 読み込み中...</p>
         ) : !staff || staff.length === 0 ? (
-          <p className="px-5 py-4 text-xs text-slate-500">スタッフはまだいません</p>
+          <p className={a.lead2}>スタッフはまだいません</p>
         ) : (
-          <ul className="divide-y divide-white/5">
+          <ul className="mt-2">
             {staff.map((s) => {
               const self = s.user_id === me?.id;
               return (
-                <li key={s.id} className="space-y-2 px-5 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-white">@{s.username}</span>
-                    <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-semibold",
-                      s.status === "accepted" ? "bg-green-500/10 text-green-400" : "bg-amber-500/10 text-amber-400")}>
+                <li key={s.id} className={o.srow}>
+                  <div>
+                    <b>@{s.username}</b>
+                    <span className={a.stx} data-c={s.status === "accepted" ? "g" : "a"}>
                       {s.status === "accepted" ? "参加中" : "招待中（返事待ち）"}
                     </span>
                     {(isOwner || (self && s.status === "accepted")) && (
-                      <button type="button" onClick={() => setLeaving(s)}
-                        className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors">
-                        <UserMinus className="h-3.5 w-3.5" />
+                      <button type="button" onClick={() => setLeaving(s)} className={cn(a.btnNo, "ml-auto !h-8 !text-xs")}>
+                        <UserMinus aria-hidden />
                         {isOwner ? (s.status === "accepted" ? "外す" : "招待を取り消す") : "スタッフをやめる"}
                       </button>
                     )}
@@ -143,9 +134,9 @@ export function StaffPanel({ tournamentId, isOwner }: { tournamentId: string; is
           </ul>
         )}
         {(update.isError || remove.isError) && (
-          <p className="px-5 pb-3 text-xs text-red-400">{errorText(update.error ?? remove.error, "変更できませんでした")}</p>
+          <p role="alert" className="ns-msg mt-3" data-tone="err">{errorText(update.error ?? remove.error, "変更できませんでした")}</p>
         )}
-      </div>
+      </section>
 
       <ConfirmDialog
         open={leaving !== null}

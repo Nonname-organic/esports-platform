@@ -1,10 +1,10 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
+import o from "@/components/night/org.module.css";
 import { VALORANT_RANKS } from "@/lib/valorant";
 import type { AnswerValue, Answers, Question } from "../api/participants-api";
 
-const INPUT =
-  "mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-slate-600 outline-none transition-colors focus:border-brand-500";
 const MAX: Record<string, number> = { text: 200, long_text: 1000, url: 500 };
 
 interface Props {
@@ -25,27 +25,27 @@ export function AnswerFields({ questions, value, onChange, idPrefix }: Props) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={o.af}>
       {questions.map((q) => {
         const id = `${idPrefix}-${q.id}`;
         const v = q.id ? value[q.id] : undefined;
+        // 見出しは両端揃えの行に入るので、文字と印をひとつの span にまとめる
         const label = (
-          <span className="text-xs font-medium text-slate-400">
+          <span>
             {q.label}
-            {q.required && <span className="text-red-400"> *</span>}
-            {q.visibility === "public" && <span className="ml-1 text-[10px] text-slate-500">（公開）</span>}
+            {q.required && <span className="ns-req">*</span>}
+            {q.visibility === "public" && <span className={o.pub}>（公開）</span>}
           </span>
         );
-        const help = q.help ? <p className="mt-0.5 text-[11px] text-slate-500">{q.help}</p> : null;
+        const help = q.help ? <p className="ns-hint">{q.help}</p> : null;
         if (!q.id) return null;
         const qid = q.id;
 
         if (q.kind === "agree") {
           return (
             <div key={qid}>
-              <label htmlFor={id} className="flex items-start gap-2">
-                <input id={id} type="checkbox" checked={v === true} onChange={(e) => set(qid, e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-brand-500" />
+              <label htmlFor={id} className="ns-chk">
+                <input id={id} type="checkbox" checked={v === true} onChange={(e) => set(qid, e.target.checked)} />
                 {label}
               </label>
               {help}
@@ -57,39 +57,42 @@ export function AnswerFields({ questions, value, onChange, idPrefix }: Props) {
           return (
             <fieldset key={qid}>
               <legend>{label}</legend>
-              {help}
-              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              <div className={o.chks}>
                 {q.choices.map((c) => (
-                  <label key={c} className="flex items-center gap-1.5 text-sm text-slate-300">
-                    <input type="checkbox" checked={picked.includes(c)} className="h-4 w-4 accent-brand-500"
+                  <label key={c} className="ns-chk">
+                    <input type="checkbox" checked={picked.includes(c)}
                       onChange={(e) => set(qid, e.target.checked ? [...picked, c] : picked.filter((x) => x !== c))} />
                     {c}
                   </label>
                 ))}
               </div>
+              {help}
             </fieldset>
           );
         }
         return (
-          <div key={qid}>
+          <div key={qid} className="ns-fl">
             <label htmlFor={id}>{label}</label>
-            {help}
             {q.kind === "long_text" ? (
               <textarea id={id} rows={3} maxLength={MAX.long_text} value={typeof v === "string" ? v : ""}
-                onChange={(e) => set(qid, e.target.value)} className={`${INPUT} resize-y`} />
+                onChange={(e) => set(qid, e.target.value)} className="ns-tarea !min-h-[96px]" />
             ) : q.kind === "choice" || q.kind === "rank" ? (
-              <select id={id} value={typeof v === "string" ? v : ""} onChange={(e) => set(qid, e.target.value)} className={INPUT}>
-                <option value="" className="bg-slate-900">選んでください</option>
-                {(q.kind === "rank" ? VALORANT_RANKS : q.choices).map((c) => (
-                  <option key={c} value={c} className="bg-slate-900">{c}</option>
-                ))}
-              </select>
+              <div className="ns-selw">
+                <select id={id} value={typeof v === "string" ? v : ""} onChange={(e) => set(qid, e.target.value)} className="!h-11">
+                  <option value="">選んでください</option>
+                  {(q.kind === "rank" ? VALORANT_RANKS : q.choices).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden />
+              </div>
             ) : (
               <input id={id} type={q.kind === "number" ? "number" : q.kind === "url" ? "url" : "text"}
                 step={q.kind === "number" ? 1 : undefined} maxLength={MAX[q.kind]}
                 placeholder={q.kind === "url" ? "https://" : undefined}
-                value={v === undefined ? "" : String(v)} onChange={(e) => set(qid, e.target.value)} className={INPUT} />
+                value={v === undefined ? "" : String(v)} onChange={(e) => set(qid, e.target.value)} className="ns-inp !h-11" />
             )}
+            {help}
           </div>
         );
       })}
