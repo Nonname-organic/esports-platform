@@ -1,8 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
-import { BarChart3, RefreshCw } from "lucide-react";
-import { FilterBar } from "./_components/filter-bar";
+import { RefreshCw } from "lucide-react";
+import { PageHero } from "@/components/night/page-hero";
+import { PHOTO } from "@/components/night/photos";
+import { useAnalyticsWinRate } from "@/features/analytics/hooks/use-analytics";
+import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
+import { FilterBar, useCompletedTournaments } from "./_components/filter-bar";
 import { KpiCards } from "./_components/kpi-cards";
 import { TrendSection } from "./_components/trend-section";
 import { MapSection } from "./_components/map-section";
@@ -11,106 +14,68 @@ import { CompositionSection } from "./_components/composition-section";
 import { HeatMapSection } from "./_components/heatmap-section";
 import { RankingsSection } from "./_components/rankings-section";
 import { VetoSection } from "./_components/veto-section";
+import s from "./_components/analytics.module.css";
 
-// ── スケルトン ────────────────────────────────────────────────────────────────
-function SectionSkeleton({ h = 72 }: { h?: number }) {
+const ymd = (d: string) => d.replaceAll("-", "/");
+
+/** 上の帯：いちばん使われたエージェントを一文で。数字は KPI と同じ条件 */
+function Hero() {
+  const { game, tournamentId, dateFrom, dateTo } = useAnalyticsFilterStore();
+  const { data } = useAnalyticsWinRate({
+    game,
+    tournamentId: tournamentId || undefined,
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined,
+  });
+  const tournament = useCompletedTournaments(game).find((t) => t.id === tournamentId);
+  const k = data?.overview;
+  const agent = k?.most_played_agent;
+  const range = dateFrom || dateTo ? `${dateFrom ? ymd(dateFrom) : ""} 〜 ${dateTo ? ymd(dateTo) : ""}`.trim() : "全期間";
+
   return (
-    <div
-      className="animate-pulse rounded-xl bg-white/5"
-      style={{ height: `${h * 4}px` }}
-    />
+    <PageHero
+      className={s.hero}
+      height={640}
+      img={PHOTO.stage}
+      eyebrow={<>ANALYTICS DASHBOARD<i aria-hidden /><span>BIツール · リアルタイム統計分析</span></>}
+      title={agent ? <>いちばん選ばれているのは、<br /><em>{agent}</em>。</> : "統計分析"}
+      titleClassName={s.head}
+    >
+      {k && (
+        <p className={s.lead}>
+          {k.most_played_map && <>人気のマップは <em>{k.most_played_map}</em>。</>}
+          総試合数 {k.total_matches.toLocaleString()}、{k.total_tournaments.toLocaleString()} 大会の集計です。
+        </p>
+      )}
+      <div className={s.meta}>
+        <span className="ns-chip" data-game>{game}</span>
+        <span className="ns-chip">{range}</span>
+        <span className="ns-chip">{tournament?.name ?? "全大会"}</span>
+        <button type="button" className="ns-btn-ghost" onClick={() => window.location.reload()}>
+          <RefreshCw aria-hidden />更新
+        </button>
+      </div>
+      <p className={s.vert} aria-hidden>統計分析<small>ANALYTICS</small></p>
+    </PageHero>
   );
 }
 
-// ── メインページ ──────────────────────────────────────────────────────────────
 export default function AnalyticsDashboardPage() {
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-6 sm:px-6 lg:px-8">
-      {/* ページヘッダー */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-brand-500/10 p-2">
-            <BarChart3 className="h-6 w-6 text-brand-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-white">Analytics Dashboard</h1>
-            <p className="text-xs text-slate-500">
-              BIツール · リアルタイム統計分析
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => window.location.reload()}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          更新
-        </button>
+    <>
+      <Hero />
+      <div className="ns-pad">
+        <FilterBar />
+        <KpiCards />
+        <AgentSection />
+        <TrendSection />
+        <MapSection />
+        <VetoSection />
+        <CompositionSection />
+        <HeatMapSection />
+        <RankingsSection />
+        <p className={s.foot}>AXELIA Analytics · データは10分ごとにキャッシュ更新</p>
       </div>
-
-      <div className="space-y-5">
-        {/* ── フィルターバー ── */}
-        <Suspense fallback={<div className="h-12 animate-pulse rounded-xl bg-white/5" />}>
-          <FilterBar />
-        </Suspense>
-
-        {/* ── KPI カード ── */}
-        <Suspense fallback={
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-24 animate-pulse rounded-xl bg-white/5" />
-            ))}
-          </div>
-        }>
-          <KpiCards />
-        </Suspense>
-
-        {/* ── トレンド ── */}
-        <Suspense fallback={<SectionSkeleton h={72} />}>
-          <TrendSection />
-        </Suspense>
-
-        {/* ── MAP / Agent 2カラム ── */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Suspense fallback={<SectionSkeleton h={80} />}>
-            <MapSection />
-          </Suspense>
-          <Suspense fallback={<SectionSkeleton h={80} />}>
-            <AgentSection />
-          </Suspense>
-        </div>
-
-        {/* ── マップ別の構成 ── */}
-        <Suspense fallback={<SectionSkeleton h={64} />}>
-          <CompositionSection />
-        </Suspense>
-
-        {/* ── ヒートマップ ── */}
-        <Suspense fallback={<SectionSkeleton h={48} />}>
-          <HeatMapSection />
-        </Suspense>
-
-        {/* ── マップ BAN/PICK 率 ── */}
-        <Suspense fallback={<SectionSkeleton h={64} />}>
-          <VetoSection />
-        </Suspense>
-
-        {/* ── ランキング ── */}
-        <Suspense fallback={
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <SectionSkeleton h={64} />
-            <SectionSkeleton h={64} />
-          </div>
-        }>
-          <RankingsSection />
-        </Suspense>
-      </div>
-
-      {/* フッター */}
-      <div className="mt-8 border-t border-white/5 pt-4 text-center text-xs text-slate-700">
-        AXELIA Analytics · データは10分ごとにキャッシュ更新
-      </div>
-    </div>
+    </>
   );
 }
