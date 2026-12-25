@@ -216,7 +216,7 @@ function BpRow({
       <span className={s.bpa} data-a={bp.action}>{bp.action}</span>
       <TeamLabel team={isTeam1 ? team1 : team2} right={!isTeam1} />
       <span className={s.bpm}>{bp.map_name}</span>
-      <span className={s.bpi}>{bp.map_id}</span>
+      <span className={s.bpi} title={bp.map_id}>{bp.map_id}</span>
     </div>
   );
 }
