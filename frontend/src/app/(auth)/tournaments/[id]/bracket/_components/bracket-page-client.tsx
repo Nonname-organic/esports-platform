@@ -51,7 +51,8 @@ export function BracketPageClient({ tournamentId, initialBracket, theme }: Props
   return (
     <div>
       <div className={b.cli}>
-        <span>{isFetching ? "更新中..." : "30秒ごとに自動更新"}</span>
+        {/* 自動更新の案内は上の帯に出しているので、ここは更新中だけ表示する */}
+        {isFetching && <span>更新中...</span>}
         <button type="button" onClick={() => refetch()} disabled={isFetching} className="ns-btn-line" data-small>
           <RefreshCw aria-hidden className={isFetching ? "animate-spin" : undefined} />
           手動更新

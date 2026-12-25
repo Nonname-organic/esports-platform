@@ -223,19 +223,18 @@ export function LFPForm({ teams, defaultValues, onSubmit, isSubmitting, error }:
               )} />
             </div>
 
-            <div className={sc.frow}>
-              <div className="ns-fl">
-                <span className="ns-lb">大会参加予定</span>
-                <Controller name="tournaments" control={control} render={({ field }) => (
-                  <CheckTiles options={TOURNAMENT_OPTIONS} value={field.value} onChange={field.onChange} />
-                )} />
-              </div>
-              <div className="ns-fl">
-                <span className="ns-lb">年齢条件</span>
-                <Controller name="age_requirement" control={control} render={({ field }) => (
-                  <RadioTiles options={AGE_OPTIONS} value={field.value ?? ""} onChange={field.onChange} />
-                )} />
-              </div>
+            <div className="ns-fl">
+              <span className="ns-lb">大会参加予定</span>
+              <Controller name="tournaments" control={control} render={({ field }) => (
+                <CheckTiles options={TOURNAMENT_OPTIONS} value={field.value} onChange={field.onChange} />
+              )} />
+            </div>
+
+            <div className="ns-fl">
+              <span className="ns-lb">年齢条件</span>
+              <Controller name="age_requirement" control={control} render={({ field }) => (
+                <RadioTiles options={AGE_OPTIONS} value={field.value ?? ""} onChange={field.onChange} />
+              )} />
             </div>
           </div>
         </section>
