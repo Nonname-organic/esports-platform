@@ -1,32 +1,29 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { CalendarCheck, ClipboardList, BarChart2, Swords, PlayCircle, XCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import a from "@/components/night/acct.module.css";
+import s from "@/components/night/admin.module.css";
 import type { AdminOperations } from "@/types/admin";
 
 interface OpMetricProps {
   icon: React.ElementType;
-  iconColor: string;
-  iconBg: string;
+  /** アイコンの色 */
+  c: string;
   label: string;
   value: string;
   sub?: string;
   alert?: boolean;
 }
 
-function OpMetric({ icon: Icon, iconColor, iconBg, label, value, sub, alert }: OpMetricProps) {
+function OpMetric({ icon: Icon, c, label, value, sub, alert }: OpMetricProps) {
   return (
-    <div className={cn(
-      "flex items-start gap-3 rounded-xl border p-4 transition-colors",
-      alert ? "border-yellow-500/30 bg-yellow-500/5" : "border-white/8 bg-slate-900",
-    )}>
-      <div className={cn("mt-0.5 rounded-lg p-1.5", iconBg)}>
-        <Icon className={cn("h-4 w-4", iconColor)} />
-      </div>
+    <div className={s.op} data-al={alert || undefined}>
+      <span className={s.ki} style={{ "--c": c } as CSSProperties}><Icon aria-hidden /></span>
       <div className="min-w-0">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className={cn("mt-0.5 text-xl font-black", alert ? "text-yellow-400" : "text-white")}>{value}</p>
-        {sub && <p className="mt-0.5 text-[10px] text-slate-600">{sub}</p>}
+        <p>{label}</p>
+        <b>{value}</b>
+        {sub && <small>{sub}</small>}
       </div>
     </div>
   );
@@ -42,58 +39,16 @@ export function OperationsPanel({ ops }: OperationsPanelProps) {
   const hasPending = ops.pending_registrations > 0;
 
   return (
-    <section className="rounded-xl border border-white/10 bg-slate-900/50">
-      <div className="border-b border-white/10 px-5 py-4">
-        <h2 className="text-sm font-bold text-white">運営指標</h2>
-        <p className="text-xs text-slate-500">今月・現在の運営状況</p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3">
-        <OpMetric
-          icon={CalendarCheck}
-          iconBg="bg-brand-500/10"
-          iconColor="text-brand-400"
-          label="今月開催"
-          value={`${ops.tournaments_this_month}件`}
-          sub="大会"
-        />
-        <OpMetric
-          icon={ClipboardList}
-          iconBg={hasPending ? "bg-yellow-500/10" : "bg-slate-700/50"}
-          iconColor={hasPending ? "text-yellow-400" : "text-slate-500"}
-          label="申請数（承認待ち）"
-          value={`${ops.pending_registrations}件`}
-          alert={hasPending}
-        />
-        <OpMetric
-          icon={BarChart2}
-          iconBg="bg-green-500/10"
-          iconColor="text-green-400"
-          label="参加率（平均）"
-          value={`${participationPct}%`}
-          sub="登録/定員"
-        />
-        <OpMetric
-          icon={Swords}
-          iconBg="bg-purple-500/10"
-          iconColor="text-purple-400"
-          label="本日完了試合"
-          value={`${ops.completed_matches_today}試合`}
-        />
-        <OpMetric
-          icon={PlayCircle}
-          iconBg="bg-red-500/10"
-          iconColor="text-red-400"
-          label="開催中大会"
-          value={`${ops.ongoing_tournaments}件`}
-        />
-        <OpMetric
-          icon={XCircle}
-          iconBg="bg-slate-700/50"
-          iconColor="text-slate-500"
-          label="キャンセル率"
-          value={`${cancelledPct}%`}
-          sub="今月"
-        />
+    <section className={a.card2}>
+      <h2>運営指標</h2>
+      <p className={a.lead2}>今月・現在の運営状況</p>
+      <div className={s.ops6}>
+        <OpMetric icon={CalendarCheck} c="#A78BFA" label="今月開催" value={`${ops.tournaments_this_month}件`} sub="大会" />
+        <OpMetric icon={ClipboardList} c={hasPending ? "#FACC15" : "#8B95A8"} label="申請数（承認待ち）" value={`${ops.pending_registrations}件`} alert={hasPending} />
+        <OpMetric icon={BarChart2} c="#34D399" label="参加率（平均）" value={`${participationPct}%`} sub="登録/定員" />
+        <OpMetric icon={Swords} c="#C084FC" label="本日完了試合" value={`${ops.completed_matches_today}試合`} />
+        <OpMetric icon={PlayCircle} c="#FB7185" label="開催中大会" value={`${ops.ongoing_tournaments}件`} />
+        <OpMetric icon={XCircle} c="#8B95A8" label="キャンセル率" value={`${cancelledPct}%`} sub="今月" />
       </div>
     </section>
   );
