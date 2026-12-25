@@ -71,7 +71,10 @@ describe("CompositionSection", () => {
     expect(html).toContain("Ascent");
     expect(html).toContain("延べ 4 チーム");
     expect(html).toContain("KAY/O");
-    expect(html).toContain("3 回（75%）・勝率 67%");
+    // 使用回数と勝率は左右に分けて出す
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toContain("3回（75%）");
+    expect(text).toContain("勝率 67%");
   });
 
   it("データが無ければその旨を出す", () => {
