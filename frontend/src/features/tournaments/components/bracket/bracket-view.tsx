@@ -3,12 +3,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ZoomIn, ZoomOut, RotateCcw, Calendar, Radio, X, ExternalLink, Download, Settings } from "lucide-react";
+import { ZoomIn, ZoomOut, Calendar, Radio, X, ExternalLink, Download, Settings } from "lucide-react";
 import { matchApi } from "@/features/matches/api/match-api";
 import { MatchOverviewTab } from "@/features/matches/components/match-overview-tab";
 import { useAuthStore } from "@/store/auth-store";
 import { useTournamentPermissions } from "@/features/tournament-staff/api/staff-api";
 import { cn, formatDate } from "@/lib/utils";
+import { toneOf } from "@/components/night/tone";
+import b from "@/components/night/bracket.module.css";
 import { downloadBlob, renderBracketPng } from "./export-png";
 import { getRoundLabel } from "./round-label";
 import { themeVars } from "./theme";
@@ -26,9 +28,7 @@ const COL_W = CARD_W + COL_GAP;
 const ROUND_LABEL_H = 36;
 // 主催者のロゴと見出しの帯（h-12 + mb-4）。PNG の BAND_H と同じ
 const BAND_H = 64;
-// 主催者の色（CSS 変数）。無いときは今までの色（slate-200 / brand-400）
-const TEXT = "var(--bk-text, #e2e8f0)";
-const ACCENT = "var(--bk-accent, #60a5fa)";
+// 主催者の色（--bk-*）は bracket.module.css が受け取り、無いときは案A の色を使う
 
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2.0;
@@ -209,100 +209,90 @@ export function BracketView({ bracket, className, theme }: BracketViewProps) {
 
   return (
     <div className={cn("relative flex flex-col", className)}>
-      {/* ── ズームコントロール ── */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 whitespace-nowrap">
-          <span className="text-xs text-slate-500">
-            {bracket.format === "double_elimination" ? "ダブルエリミネーション" : "シングルエリミネーション"}
-          </span>
-          <span className="hidden text-xs text-slate-600 sm:inline">•</span>
-          <span className="hidden text-xs text-slate-500 sm:inline">Ctrl+スクロールでズーム</span>
+      <section className={cn("ns-panel", b.bkp)} data-glass>
+        {/* ── 形式・PNG出力・ズーム ── */}
+        <div className={b.bkh}>
+          <p className={b.fm}>
+            <b>{bracket.format === "double_elimination" ? "ダブルエリミネーション" : "シングルエリミネーション"}</b>
+            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline">Ctrl+スクロールでズーム</span>
+          </p>
+          <div className={b.r3}>
+            {([
+              [false, "PNG（透過）", "背景を透過したPNGとして保存します（配信のオーバーレイ向け）"],
+              [true, "PNG（背景あり）", "主催者の背景画像（無ければ画面と同じ地の色）を敷いたPNGとして保存します"],
+            ] as const).map(([withBackground, label, hint]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => exportPng(withBackground)}
+                disabled={exporting}
+                className="ns-btn-line"
+                data-small
+                title={hint}
+              >
+                <Download aria-hidden />
+                {exporting ? "出力中..." : label}
+              </button>
+            ))}
+            <ZoomControls
+              zoom={zoom}
+              onZoomIn={() => changeZoom(ZOOM_STEP)}
+              onZoomOut={() => changeZoom(-ZOOM_STEP)}
+              onReset={() => setZoom(1)}
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {([
-            [false, "PNG（透過）", "背景を透過したPNGとして保存します（配信のオーバーレイ向け）"],
-            [true, "PNG（背景あり）", "主催者の背景画像（無ければ画面と同じ地の色）を敷いたPNGとして保存します"],
-          ] as const).map(([withBackground, label, hint]) => (
-            <button
-              key={label}
-              onClick={() => exportPng(withBackground)}
-              disabled={exporting}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:text-white disabled:opacity-50"
-              title={hint}
-            >
-              <Download className="h-3.5 w-3.5" />
-              {exporting ? "出力中..." : label}
-            </button>
-          ))}
-          <ZoomControls
-            zoom={zoom}
-            onZoomIn={() => changeZoom(ZOOM_STEP)}
-            onZoomOut={() => changeZoom(-ZOOM_STEP)}
-            onReset={() => setZoom(1)}
-          />
+
+        {/* ── キャンバス ── */}
+        <div ref={outerRef} className={b.cv}>
+          <div
+            className="relative p-8 transition-transform duration-100"
+            style={{
+              ...themeVars(theme),
+              ...(theme?.background_url ? {
+                backgroundImage: `url("${theme.background_url}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              } : {}),
+              transform: `scale(${zoom})`,
+              transformOrigin: "top left",
+              width: totalWidth + 64,
+              height: (isDE ? totalHeight + 80 : totalHeight) + band + 64,
+              minWidth: "max-content",
+            }}
+          >
+            {/* 主催者のロゴと見出し（PNG にも同じ帯を描く） */}
+            {band > 0 && (
+              <div className={b.band}>
+                {theme?.logo_url && <img src={theme.logo_url} alt="" />}
+                {theme?.title && <p>{theme.title}</p>}
+              </div>
+            )}
+
+            {/* Winners / SE ブラケット */}
+            <BracketGrid
+              rounds={rounds}
+              totalRounds={rounds.length}
+              onSelect={setSelected}
+              selected={selected}
+            />
+
+            {/* Losers ブラケット（DE） */}
+            {isDE && losers.length > 0 && (
+              <div style={{ marginTop: 48 }}>
+                <p className={b.lbt}>Losers Bracket</p>
+                <BracketGrid
+                  rounds={losers}
+                  totalRounds={losers.length}
+                  onSelect={setSelected}
+                  selected={selected}
+                />
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-
-      {/* ── キャンバス ── */}
-      <div
-        ref={outerRef}
-        className="overflow-auto rounded-xl border border-white/10 bg-slate-950"
-        style={{ cursor: "grab" }}
-      >
-        <div
-          className="relative p-8 transition-transform duration-100"
-          style={{
-            ...themeVars(theme),
-            ...(theme?.background_url ? {
-              backgroundImage: `url("${theme.background_url}")`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            } : {}),
-            transform: `scale(${zoom})`,
-            transformOrigin: "top left",
-            width: totalWidth + 64,
-            height: (isDE ? totalHeight + 80 : totalHeight) + band + 64,
-            minWidth: "max-content",
-          }}
-        >
-          {/* 主催者のロゴと見出し（PNG にも同じ帯を描く） */}
-          {band > 0 && (
-            <div className="mb-4 flex h-12 items-center gap-3">
-              {theme?.logo_url && (
-                <img src={theme.logo_url} alt="" className="h-12 w-12 object-contain" />
-              )}
-              {theme?.title && (
-                <p className="whitespace-nowrap text-2xl font-black" style={{ color: TEXT }}>
-                  {theme.title}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Winners / SE ブラケット */}
-          <BracketGrid
-            rounds={rounds}
-            totalRounds={rounds.length}
-            onSelect={setSelected}
-            selected={selected}
-          />
-
-          {/* Losers ブラケット（DE） */}
-          {isDE && losers.length > 0 && (
-            <div style={{ marginTop: 48 }}>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-600">
-                Losers Bracket
-              </p>
-              <BracketGrid
-                rounds={losers}
-                totalRounds={losers.length}
-                onSelect={setSelected}
-                selected={selected}
-              />
-            </div>
-          )}
-        </div>
-      </div>
+      </section>
 
       {/* ── マッチ詳細パネル ── */}
       {selected && (
@@ -385,15 +375,8 @@ function BracketGrid({ rounds, totalRounds, onSelect, selected }: BracketGridPro
           className="absolute top-0"
           style={{ left: ri * COL_W, width: CARD_W }}
         >
-          {/* ラウンドラベル */}
-          <div className="mb-3 flex items-center justify-center">
-            <span
-              className="rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ background: "var(--bk-card, rgba(255,255,255,0.05))", color: "var(--bk-text, #64748b)" }}
-            >
-              {label}
-            </span>
-          </div>
+          {/* ラウンドラベル（最後の列は金色） */}
+          <p className={b.rlb} data-fin={ri === rounds.length - 1 && rounds.length > 1 ? "" : undefined}>{label}</p>
 
           {/* マッチカード群 */}
           {matches.map(({ match, y }) => (
@@ -428,55 +411,44 @@ function BracketMatchCard({ match, isSelected, onClick }: BracketMatchCardProps)
 
   return (
     <button
+      type="button"
       onClick={onClick}
       // 高さを CARD_H で固定し、レイアウト計算（配置・コネクタ線）とのズレを防ぐ
-      style={{ height: CARD_H, backgroundColor: "var(--bk-card, #0f172a)" }}
-      className={cn(
-        "flex w-full flex-col overflow-hidden rounded-lg border text-left transition-all duration-150 will-change-transform",
-        "hover:-translate-y-0.5 hover:border-brand-500/50 hover:shadow-md hover:shadow-brand-500/10",
-        "focus:outline-none focus:ring-2 focus:ring-brand-500/50",
-        isSelected && "border-brand-500/70 shadow-md shadow-brand-500/10",
-        // LIVE: 赤点滅 + Glow / Completed: 少しフェード / それ以外: 通常
-        isOngoing && !isSelected && "border-red-500/50 shadow-[0_0_18px_-4px_rgba(239,68,68,0.6)] animate-glow-pulse",
-        isCompleted && !isSelected && "border-white/8 opacity-95",
-        !isOngoing && !isCompleted && !isSelected && "border-white/8",
-      )}
+      style={{ height: CARD_H }}
+      className={b.bc}
+      data-live={isOngoing || undefined}
+      data-sel={isSelected || undefined}
       aria-label={`${match.team1?.name ?? "TBD"} vs ${match.team2?.name ?? "TBD"}`}
     >
-      {/* ステータスバー */}
-      {isOngoing && (
-        <div className="flex shrink-0 items-center gap-1.5 border-b border-red-500/20 bg-red-500/10 px-2.5 py-1">
-          <span className="h-1.5 w-1.5 animate-live-blink rounded-full bg-red-400" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-red-400">Live</span>
-        </div>
-      )}
-      {!isOngoing && (
-        <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/5 px-2.5 py-1">
-          <span className="text-[10px] text-slate-600">
+      {/* 試合番号・日付（進行中は LIVE） */}
+      <span className={b.bh}>
+        {isOngoing ? (
+          <span className={b.lv}><i />Live</span>
+        ) : (
+          <span>
             M{match.match_number}
             {match.scheduled_at && (
-              <span className="ml-1.5">· {new Date(match.scheduled_at).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}</span>
+              <small> · {new Date(match.scheduled_at).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}</small>
             )}
           </span>
-          {/* どの試合が配信されるかは観戦側が一番知りたい情報。
-              印を出すだけでなく、ここから配信へ直接飛べるようにする。 */}
-          {match.stream_url && (
-            <a
-              href={match.stream_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              title="配信を見る"
-              className="flex items-center gap-0.5 rounded bg-red-500/15 px-1 text-[9px] font-bold text-red-400 transition-colors hover:bg-red-500/30 hover:text-red-300"
-            >
-              <Radio className="h-2.5 w-2.5" />
-              配信
-            </a>
-          )}
-        </div>
-      )}
+        )}
+        {/* どの試合が配信されるかは観戦側が一番知りたい情報。
+            印を出すだけでなく、ここから配信へ直接飛べるようにする。 */}
+        {match.stream_url && (
+          <a
+            href={match.stream_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            title="配信を見る"
+            className={b.sm}
+          >
+            <Radio aria-hidden />
+            配信
+          </a>
+        )}
+      </span>
 
-      {/* Team 1 */}
       <TeamRow
         team={match.team1}
         seed={match.team1_seed}
@@ -484,10 +456,6 @@ function BracketMatchCard({ match, isSelected, onClick }: BracketMatchCardProps)
         isLoser={isCompleted && !!match.winner_id && match.winner_id !== match.team1?.id}
         score={match.team1_score}
       />
-
-      <div className="border-t border-white/5" />
-
-      {/* Team 2 */}
       <TeamRow
         team={match.team2}
         seed={match.team2_seed}
@@ -508,65 +476,37 @@ interface TeamRowProps {
   score?: number | null;
 }
 
+/** ロゴが無いチームの印の色。チーム名から毎回同じ色を選ぶ */
+function tagBg(name: string | null | undefined) {
+  const [glow, base] = toneOf(name);
+  return { background: `linear-gradient(135deg, ${glow}, ${base})` };
+}
+
 function TeamRow({ team, seed, isWinner, isLoser, score }: TeamRowProps) {
+  if (!team) {
+    return (
+      <span className={b.tr4}>
+        <span className={b.sd} />
+        <span className={b.tbd}>TBD</span>
+      </span>
+    );
+  }
   return (
-    <div
-      className={cn(
-        "flex flex-1 items-center gap-2 px-2.5 py-2 transition-colors",
-        isLoser && "opacity-35",
-        !team && "opacity-25",
-      )}
-      // 勝者行の地は主催者が強調色を決めたときだけ付ける（今までは無し）
-      style={isWinner ? { background: "var(--bk-accent-bg, transparent)" } : undefined}
-    >
-      {/* シード番号 */}
-      {seed != null && (
-        <span className="flex-shrink-0 text-[10px] font-bold text-slate-600 w-3 text-center">
-          {seed}
-        </span>
-      )}
-
-      {/* ロゴ */}
-      <div className="h-6 w-6 flex-shrink-0 overflow-hidden rounded">
-        {team?.logo_url ? (
-          <img src={team.logo_url} alt={team.name ?? ""} className="h-full w-full object-contain" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-white/8">
-            <span className="text-[9px] font-bold text-slate-500">
-              {team?.tag?.slice(0, 2) ?? "?"}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* チーム名 */}
-      <div className="flex-1 min-w-0">
-        {team ? (
-          <p className="truncate text-xs font-semibold leading-tight" style={{ color: isWinner ? ACCENT : TEXT }}>
-            {team.name}
-          </p>
-        ) : (
-          <p className="text-xs text-slate-600">TBD</p>
-        )}
-      </div>
-
+    <span className={b.tr4} data-w={isWinner || undefined} data-l={isLoser || undefined}>
+      <span className={b.sd}>{seed ?? ""}</span>
+      <span className={b.tg4} style={team.logo_url ? undefined : tagBg(team.name)}>
+        {team.logo_url ? <img src={team.logo_url} alt={team.name ?? ""} /> : (team.tag?.slice(0, 2) ?? "?")}
+      </span>
+      <span className={b.nm4}>{team.name}</span>
       {/* スコア */}
-      {score != null && (
-        <span
-          className="flex-shrink-0 text-xs font-black tabular-nums"
-          style={{ color: isWinner ? ACCENT : "var(--bk-text, #94a3b8)" }}
-        >
-          {score}
-        </span>
-      )}
-
+      {score != null && <span className={b.sc4}>{score}</span>}
       {/* 勝者マーク */}
       {isWinner && (
-        <svg className="h-3.5 w-3.5 flex-shrink-0" style={{ color: ACCENT }} fill="currentColor" viewBox="0 0 16 16">
+        <svg className={b.ck} fill="currentColor" viewBox="0 0 16 16" aria-hidden>
           <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z" />
         </svg>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -580,31 +520,15 @@ interface ZoomControlsProps {
 
 function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset }: ZoomControlsProps) {
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-slate-900 px-1 py-1">
-      <button
-        onClick={onZoomOut}
-        disabled={zoom <= MIN_ZOOM}
-        className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-white disabled:opacity-30 transition-colors"
-        aria-label="ズームアウト"
-      >
-        <ZoomOut className="h-3.5 w-3.5" />
+    <div className={b.zc}>
+      <button type="button" onClick={onZoomOut} disabled={zoom <= MIN_ZOOM} aria-label="ズームアウト">
+        <ZoomOut aria-hidden />
       </button>
-
-      <button
-        onClick={onReset}
-        className="min-w-[3rem] rounded px-2 py-1 text-xs font-mono text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
-        aria-label="ズームリセット"
-      >
+      <button type="button" onClick={onReset} className={b.pct} aria-label="ズームリセット">
         {Math.round(zoom * 100)}%
       </button>
-
-      <button
-        onClick={onZoomIn}
-        disabled={zoom >= MAX_ZOOM}
-        className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-white disabled:opacity-30 transition-colors"
-        aria-label="ズームイン"
-      >
-        <ZoomIn className="h-3.5 w-3.5" />
+      <button type="button" onClick={onZoomIn} disabled={zoom >= MAX_ZOOM} aria-label="ズームイン">
+        <ZoomIn aria-hidden />
       </button>
     </div>
   );
@@ -636,48 +560,30 @@ function MatchDetailPanel({ match, tournamentId, onClose }: MatchDetailPanelProp
   };
 
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-xl">
+    <div className={cn("ns-panel", b.bdp)} data-glass>
       {/* ヘッダー */}
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-        <div className="flex items-center gap-2">
-          {isOngoing && <Radio className="h-4 w-4 animate-pulse text-red-400" />}
-          <span className="text-sm font-semibold text-white">
-            Round {match.round_number} - Match {match.match_number}
-          </span>
-          <span className={cn(
-            "rounded-full px-2 py-0.5 text-xs font-medium",
-            isOngoing ? "bg-red-500/10 text-red-400" :
-            isCompleted ? "bg-slate-500/10 text-slate-400" :
-            "bg-white/5 text-slate-500"
-          )}>
+      <div className={b.dh2}>
+        <p>
+          {isOngoing && <Radio aria-hidden className="animate-pulse" />}
+          Round {match.round_number} - Match {match.match_number}
+          <span className={b.stp2} data-s={match.status}>
             {STATUS_LABEL[match.status] ?? match.status}
           </span>
-        </div>
-        <button
-          onClick={onClose}
-          className="rounded p-1 text-slate-500 hover:bg-white/5 hover:text-white transition-colors"
-          aria-label="閉じる"
-        >
-          <X className="h-4 w-4" />
+        </p>
+        <button type="button" onClick={onClose} className={b.x2} aria-label="閉じる">
+          <X aria-hidden />
         </button>
       </div>
 
       {/* チーム対戦 */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-5">
-        {/* Team 1 */}
+      <div className={b.td2}>
         <TeamDetail
           team={match.team1}
           seed={match.team1_seed}
           isWinner={isCompleted && match.winner_id === match.team1?.id}
           align="left"
         />
-
-        {/* VS */}
-        <div className="text-center">
-          <p className="text-xl font-black text-slate-600">VS</p>
-        </div>
-
-        {/* Team 2 */}
+        <p className={b.vs5}>VS</p>
         <TeamDetail
           team={match.team2}
           seed={match.team2_seed}
@@ -690,50 +596,38 @@ function MatchDetailPanel({ match, tournamentId, onClose }: MatchDetailPanelProp
       <MatchDetailBody matchId={match.id} />
 
       {/* メタ情報 */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/10 px-5 py-3">
+      <div className={b.dmeta}>
         {match.scheduled_at && (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Calendar className="h-3.5 w-3.5" />
-            <span>{formatDate(match.scheduled_at)}</span>
-          </div>
+          <span className={b.dt3}>
+            <Calendar aria-hidden />
+            {formatDate(match.scheduled_at)}
+          </span>
         )}
         {match.bracket_side && (
-          <p className="text-xs text-slate-600">
+          <span>
             {match.bracket_side === "winners" ? "Winners Bracket" :
              match.bracket_side === "losers" ? "Losers Bracket" : "Grand Finals"}
-          </p>
+          </span>
         )}
+        <span className={b.sp} />
         {match.stream_url && (
-          <a
-            href={match.stream_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-red-600"
-          >
-            <Radio className="h-3.5 w-3.5" />
+          <a href={match.stream_url} target="_blank" rel="noopener noreferrer" data-live>
+            <Radio aria-hidden />
             配信を見る
           </a>
         )}
-        <div className="ml-auto flex items-center gap-3">
-          {/* 主催者の管理画面への唯一の入口。スコアボードの取り込み、
-              スコア登録、Ban/Pick、配信設定がすべてこの先にあるため、
-              特定の機能名で呼ばない。 */}
-          {canManage && (
-            <Link
-              href={`/admin/matches/${match.id}`}
-              className="flex items-center gap-1 text-xs font-semibold text-amber-400 transition-colors hover:text-amber-300"
-            >
-              <Settings className="h-3 w-3" />
-              試合を管理（スコアボード取り込み・配信設定）
-            </Link>
-          )}
-          <Link
-            href={`/matches/${match.id}`}
-            className="flex items-center gap-1 text-xs text-brand-400 transition-colors hover:text-brand-300"
-          >
-            試合ページを開く <ExternalLink className="h-3 w-3" />
+        {/* 主催者の管理画面への唯一の入口。スコアボードの取り込み、
+            スコア登録、Ban/Pick、配信設定がすべてこの先にあるため、
+            特定の機能名で呼ばない。 */}
+        {canManage && (
+          <Link href={`/admin/matches/${match.id}`} data-org>
+            <Settings aria-hidden />
+            試合を管理（スコアボード取り込み・配信設定）
           </Link>
-        </div>
+        )}
+        <Link href={`/matches/${match.id}`} data-pri>
+          試合ページを開く <ExternalLink aria-hidden />
+        </Link>
       </div>
     </div>
   );
@@ -754,8 +648,8 @@ function MatchDetailBody({ matchId }: { matchId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 border-t border-white/10 py-6 text-xs text-slate-500">
-        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+      <div className={b.dload}>
+        <i aria-hidden />
         試合情報を読み込み中...
       </div>
     );
@@ -764,7 +658,7 @@ function MatchDetailBody({ matchId }: { matchId: string }) {
   if (isError || !match) return null;
 
   return (
-    <div className="border-t border-white/10 px-5 pb-4">
+    <div className={b.dbody}>
       <MatchOverviewTab match={match} />
     </div>
   );
@@ -779,37 +673,20 @@ interface TeamDetailProps {
 
 function TeamDetail({ team, seed, isWinner, align }: TeamDetailProps) {
   return (
-    <div className={cn("flex flex-col items-center gap-2", align === "right" && "")}>
-      {/* ロゴ */}
-      <div className={cn(
-        "h-14 w-14 overflow-hidden rounded-xl border",
-        isWinner ? "border-brand-500/40" : "border-white/10"
-      )}>
-        {team?.logo_url ? (
-          <img src={team.logo_url} alt={team.name ?? ""} className="h-full w-full object-contain" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-white/5">
-            <span className="text-sm font-bold text-slate-500">{team?.tag?.slice(0, 3) ?? "TBD"}</span>
-          </div>
-        )}
-      </div>
-
-      {/* チーム名 */}
-      <div className={cn("text-center", !team && "opacity-40")}>
-        {seed != null && (
-          <span className="mb-0.5 block text-[10px] font-semibold text-slate-600">
-            #{seed} シード
-          </span>
-        )}
-        <p className={cn("text-sm font-bold", isWinner ? "text-brand-400" : "text-white")}>
-          {team?.name ?? "TBD"}
-        </p>
-        {team?.tag && <p className="text-xs text-slate-500">{team.tag}</p>}
-        {isWinner && (
-          <span className="mt-1 inline-block rounded-full bg-brand-500/10 px-2 py-0.5 text-xs font-semibold text-brand-400">
-            WINNER
-          </span>
-        )}
+    <div className={b.t5} data-rt={align === "right" || undefined} data-tbd={!team || undefined}>
+      {/* ロゴ（無ければチームの色とタグ） */}
+      <span
+        className={b.lg5}
+        data-win={isWinner || undefined}
+        style={team?.logo_url ? undefined : team ? tagBg(team.name) : { background: "rgba(255,255,255,0.04)" }}
+      >
+        {team?.logo_url ? <img src={team.logo_url} alt={team.name ?? ""} /> : (team?.tag?.slice(0, 3) ?? "TBD")}
+      </span>
+      <div>
+        {seed != null && <span className={b.sd5}>#{seed} シード</span>}
+        <b>{team?.name ?? "TBD"}</b>
+        {team?.tag && <small>{team.tag}</small>}
+        {isWinner && <span className={b.wb}>WINNER</span>}
       </div>
     </div>
   );

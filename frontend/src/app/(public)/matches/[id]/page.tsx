@@ -1,14 +1,17 @@
 "use client";
 
-import { use, useState, useEffect, useCallback } from "react";
+import { use, useState, useEffect, useCallback, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   ChevronRight, Wifi, WifiOff, LayoutDashboard, Map, Shield,
-  BarChart2, Clock, Users, Star, Trophy,
+  BarChart2, Clock, Users, Trophy, AlertTriangle,
 } from "lucide-react";
 import { matchApi } from "@/features/matches/api/match-api";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import pf from "@/components/night/profile.module.css";
+import m from "@/components/night/match.module.css";
+import { PHOTO } from "@/components/night/photos";
 import type { MatchDetail, WSMessage } from "@/types/match";
 import type { ApiResponse } from "@/types/tournament";
 import { MatchHero } from "./_components/match-hero";
@@ -17,7 +20,6 @@ import { MatchLineup } from "./_components/match-lineup";
 import { OverviewTab } from "./_components/overview-tab";
 import { MapsTab } from "./_components/maps-tab";
 import { BanPickTab } from "./_components/banpick-tab";
-import { StatisticsTab } from "./_components/statistics-tab";
 import { TimelineTab } from "./_components/timeline-tab";
 import { MatchResult } from "./_components/match-result";
 import { PlayerStatsTab } from "./_components/player-stats-tab";
@@ -104,19 +106,22 @@ export default function MatchSpectatorPage({ params }: Props) {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 animate-pulse space-y-5">
-        <div className="h-4 w-48 rounded bg-white/5" />
-        <div className="h-48 rounded-2xl bg-white/5" />
-        <div className="h-64 rounded-xl bg-white/5" />
+      <div className="ns-wrap" style={{ paddingTop: 34, paddingBottom: 110 }} aria-busy="true">
+        <div className={pf.skel} style={{ height: 16, width: 220 }} />
+        <div className={pf.skel} style={{ height: 260, marginTop: 200, borderRadius: 22 }} />
+        <div className={pf.skel} style={{ height: 300, marginTop: 20, borderRadius: 22 }} />
       </div>
     );
   }
 
   if (error || !match) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <p className="text-slate-400">試合データの取得に失敗しました</p>
-        <Link href="/tournaments" className="mt-3 inline-block text-sm text-brand-400 hover:text-brand-300">大会一覧に戻る</Link>
+      <div className="ns-wrap" style={{ paddingTop: 80, paddingBottom: 110 }}>
+        <div className="ns-empty" data-error="">
+          <AlertTriangle aria-hidden="true" />
+          <b>試合データの取得に失敗しました</b>
+          <Link href="/tournaments" className="ns-btn-line">大会一覧に戻る</Link>
+        </div>
       </div>
     );
   }
@@ -127,82 +132,74 @@ export default function MatchSpectatorPage({ params }: Props) {
   const team2Wins = match.games.filter((g) => g.winner_id === match.team2?.id).length;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      {/* パンくず + WS */}
-      <div className="mb-5 flex items-center justify-between flex-wrap gap-3">
-        <nav className="flex items-center gap-2 text-sm text-slate-400">
-          <Link href="/tournaments" className="hover:text-white transition-colors">大会一覧</Link>
-          {match.tournament_id && (
-            <>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-              <Link href={`/tournaments/${match.tournament_id}`} className="hover:text-white transition-colors">大会詳細</Link>
-            </>
-          )}
-          <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-          <span className="text-white">Match Center</span>
-        </nav>
+    <>
+      <section className={cn("ns-phero", pf.heroTop, m.band)} style={{ "--ph": "360px" } as CSSProperties}>
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.arena})`, "--pos": "center 45%" } as CSSProperties} />
+        <div className="ns-phero-shade" />
+        <div className="ns-grain" />
+        <div className="ns-wrap ns-phero-in">
+          <div className={m.mtop}>
+            <div className={m.r1}>
+              <nav aria-label="パンくずリスト" className="ns-crumb">
+                <Link href="/tournaments">大会一覧</Link>
+                {match.tournament_id && (
+                  <>
+                    <ChevronRight aria-hidden="true" />
+                    <Link href={`/tournaments/${match.tournament_id}`}>大会詳細</Link>
+                  </>
+                )}
+                <ChevronRight aria-hidden="true" />
+                <span aria-current="page">Match Center</span>
+              </nav>
 
-        {isLive && (
-          <div className={cn(
-            "flex items-center gap-1.5 rounded-full border px-3 py-1.5",
-            wsStatus === "connected" ? "border-green-500/30 bg-green-500/5" : "border-white/10 bg-slate-900",
-          )}>
-            {wsStatus === "connected" ? (
-              <><span className="h-2 w-2 animate-pulse rounded-full bg-green-400" /><Wifi className="h-3.5 w-3.5 text-green-400" /><span className="text-xs text-green-400">LIVE</span></>
-            ) : (
-              <><WifiOff className="h-3.5 w-3.5 text-slate-500" /><span className="text-xs text-slate-500">接続中...</span></>
+              {isLive && (wsStatus === "connected" ? (
+                <span className={m.ws}><i /><Wifi aria-hidden="true" />LIVE</span>
+              ) : (
+                <span className={m.ws} data-off=""><WifiOff aria-hidden="true" />接続中...</span>
+              ))}
+            </div>
+            {isCompleted && (
+              <p className={m.donebar}>
+                <Trophy aria-hidden="true" /><b>試合終了</b>— MVP・チームスタッツはページ下部に表示されます
+              </p>
             )}
           </div>
+        </div>
+      </section>
+
+      <div className="ns-wrap">
+        <MatchHero match={match} team1Wins={team1Wins} team2Wins={team2Wins} />
+
+        <div className={m.row2}>
+          {!isCompleted && <ResultReportCard match={match} />}
+          <MatchLineup match={match} />
+        </div>
+
+        <nav className={pf.ptabs} aria-label="試合詳細タブ">
+          {TABS.map(({ id: tabId, label, icon: Icon }) => (
+            <button key={tabId} type="button" aria-pressed={activeTab === tabId} onClick={() => setActiveTab(tabId)}>
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className={pf.tabc} style={isCompleted ? { paddingBottom: 40 } : undefined}>
+          {activeTab === "overview" && <OverviewTab match={match} />}
+          {activeTab === "maps" && <MapsTab match={match} />}
+          {activeTab === "player_stats" && <PlayerStatsTab match={match} />}
+          {activeTab === "team_stats" && <TeamStatsTab match={match} />}
+          {activeTab === "banpick" && <BanPickTab match={match} />}
+          {activeTab === "timeline" && <TimelineTab match={match} />}
+        </div>
+
+        {isCompleted && (
+          <section className={m.rs}>
+            <h2><Trophy aria-hidden="true" />試合結果</h2>
+            <MatchResult match={match} />
+          </section>
         )}
       </div>
-
-      {isCompleted && (
-        <div className="mb-5 rounded-xl border border-brand-500/20 bg-brand-500/5 px-4 py-3 text-sm">
-          <span className="font-semibold text-brand-400">試合終了</span>
-          <span className="ml-2 text-slate-400 text-xs">— MVP・チームスタッツはページ下部に表示されます</span>
-        </div>
-      )}
-
-      <MatchHero match={match} team1Wins={team1Wins} team2Wins={team2Wins} />
-
-      {!isCompleted && <ResultReportCard match={match} />}
-      <MatchLineup match={match} />
-
-      {/* タブ - スクロール可能 */}
-      <nav className="mt-5 flex overflow-x-auto border-b border-white/10 scrollbar-none" aria-label="試合詳細タブ">
-        {TABS.map(({ id: tabId, label, icon: Icon }) => (
-          <button
-            key={tabId}
-            onClick={() => setActiveTab(tabId)}
-            className={cn(
-              "flex flex-shrink-0 items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors",
-              activeTab === tabId ? "border-brand-500 text-brand-400" : "border-transparent text-slate-500 hover:text-slate-300",
-            )}
-          >
-            <Icon className="h-4 w-4" />
-            <span className="hidden sm:inline">{label}</span>
-          </button>
-        ))}
-      </nav>
-
-      <div className="min-h-[300px]">
-        {activeTab === "overview" && <OverviewTab match={match} />}
-        {activeTab === "maps" && <MapsTab match={match} />}
-        {activeTab === "player_stats" && <PlayerStatsTab match={match} />}
-        {activeTab === "team_stats" && <TeamStatsTab match={match} />}
-        {activeTab === "banpick" && <BanPickTab match={match} />}
-        {activeTab === "timeline" && <TimelineTab match={match} />}
-      </div>
-
-      {isCompleted && (
-        <div className="mt-10 border-t border-white/10 pt-8">
-          <h2 className="mb-6 text-lg font-black text-white flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-yellow-400" />
-            試合結果
-          </h2>
-          <MatchResult match={match} />
-        </div>
-      )}
-    </div>
+    </>
   );
 }

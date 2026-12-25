@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Flag } from "lucide-react";
+import { ChevronDown, Flag } from "lucide-react";
 import { matchApi } from "@/features/matches/api/match-api";
 import { useAuthStore } from "@/store/auth-store";
+import pf from "@/components/night/profile.module.css";
+import m from "@/components/night/match.module.css";
 import type { MatchDetail } from "@/types/match";
 
 const STATUS_LABEL = {
@@ -44,59 +46,59 @@ export function ResultReportCard({ match }: { match: MatchDetail }) {
   const busy = report.isPending || confirm.isPending || dispute.isPending;
 
   return (
-    <section className="mb-5 rounded-xl border border-white/10 bg-slate-900 p-4" aria-labelledby="result-report-title">
-      <h2 id="result-report-title" className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-        <Flag className="h-4 w-4 text-brand-400" /> 結果の報告
+    <section className="ns-panel" aria-labelledby="result-report-title">
+      <h2 id="result-report-title" className={pf.h2i} data-jp="">
+        <Flag aria-hidden="true" /> 結果の報告
       </h2>
 
       {data.report && (
-        <p className="mb-3 text-sm text-slate-300">
+        <p className={m.rpNote}>
           {teamName(data.report.reported_by_team_id)} の報告：勝者 {teamName(data.report.winner_id)}
-          <span className="ml-2 rounded bg-white/5 px-2 py-0.5 text-xs text-slate-400">
-            {STATUS_LABEL[data.report.status]}
-          </span>
+          <span className={m.rpSt}>{STATUS_LABEL[data.report.status]}</span>
           {data.report.dispute_reason && (
-            <span className="mt-1 block text-xs text-amber-400">理由：{data.report.dispute_reason}</span>
+            <span className={m.rpWhy}>理由：{data.report.dispute_reason}</span>
           )}
         </p>
       )}
 
       {can_confirm && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => confirm.mutate()}
-            className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-50">
+        <div className={m.rpf}>
+          <button type="button" disabled={busy} onClick={() => confirm.mutate()} className="ns-btn ns-btn-sm">
             この結果で確定する
           </button>
         </div>
       )}
       {can_dispute && (
-        <form className="mb-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) dispute.mutate(reason.trim()); }}>
-          <label htmlFor="dispute-reason" className="sr-only">異議の理由</label>
-          <input id="dispute-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000}
-            placeholder="異議の理由（例: スコアが違う）"
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600" />
-          <button type="submit" disabled={busy || !reason.trim()}
-            className="rounded-lg border border-amber-500/40 px-4 py-2 text-sm text-amber-300 hover:bg-amber-500/10 disabled:opacity-50">
+        <form className={m.rpf} onSubmit={(e) => { e.preventDefault(); if (reason.trim()) dispute.mutate(reason.trim()); }}>
+          <div>
+            <label htmlFor="dispute-reason" className="sr-only">異議の理由</label>
+            <input id="dispute-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000}
+              placeholder="異議の理由（例: スコアが違う）" className="ns-inp" />
+          </div>
+          <button type="submit" disabled={busy || !reason.trim()} className="ns-btn-danger">
             異議を出す
           </button>
         </form>
       )}
       {can_report && (
-        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (winner) report.mutate(winner); }}>
-          <label htmlFor="report-winner" className="text-sm text-slate-400">勝者</label>
-          <select id="report-winner" value={winner} onChange={(e) => setWinner(e.target.value)}
-            className="rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white">
-            <option value="">選択してください</option>
-            <option value={match.team1.id}>{match.team1.name}</option>
-            <option value={match.team2.id}>{match.team2.name}</option>
-          </select>
-          <button type="submit" disabled={busy || !winner}
-            className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/15 disabled:opacity-50">
+        <form className={m.rpf} onSubmit={(e) => { e.preventDefault(); if (winner) report.mutate(winner); }}>
+          <div className="ns-fl">
+            <label htmlFor="report-winner">勝者</label>
+            <div className="ns-selw">
+              <select id="report-winner" value={winner} onChange={(e) => setWinner(e.target.value)}>
+                <option value="">選択してください</option>
+                <option value={match.team1.id}>{match.team1.name}</option>
+                <option value={match.team2.id}>{match.team2.name}</option>
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </div>
+          </div>
+          <button type="submit" disabled={busy || !winner} className="ns-btn" style={{ height: 50 }}>
             {data.report?.status === "pending" ? "報告し直す・報告する" : "結果を報告する"}
           </button>
         </form>
       )}
-      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error instanceof Error ? error.message : "操作に失敗しました"}</p>}
+      {error && <p role="alert" className="ns-ferr">{error instanceof Error ? error.message : "操作に失敗しました"}</p>}
     </section>
   );
 }

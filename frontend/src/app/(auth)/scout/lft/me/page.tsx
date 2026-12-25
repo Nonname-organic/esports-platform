@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2, Loader2, ExternalLink } from "lucide-react";
+import { Trash2, Loader2, ExternalLink, User2 } from "lucide-react";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useMyLFT, useCreateLFT, useUpdateMyLFT, useDeleteMyLFT } from "@/features/lft/hooks/use-lft";
 import { apiClient } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import sc from "@/components/night/scout.module.css";
 import { LFTForm, RANKS, REGIONS } from "../_components/lft-form";
 import type { LFTPost } from "@/features/lft/api/lft-api";
 
@@ -46,8 +48,8 @@ export default function MyLFTPage() {
 
   if (lftLoading || playerLoading) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+      <div className={cn(sc.page, sc.wait)} data-k="lft">
+        <i aria-hidden />
       </div>
     );
   }
@@ -55,11 +57,12 @@ export default function MyLFTPage() {
   // プレイヤー未登録
   if (!player) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <p className="text-slate-400">LFTを登録するにはプレイヤー登録が必要です。</p>
-        <Link href="/players/create" className="mt-4 inline-block rounded-xl bg-brand-500 px-5 py-2 text-sm font-bold text-white hover:bg-brand-600 transition-colors">
-          プレイヤー登録へ
-        </Link>
+      <div className={cn(sc.page, "ns-pad")} data-k="lft">
+        <div className={cn("ns-panel", sc.need)} data-glass>
+          <span className="ns-hi"><User2 aria-hidden /></span>
+          <p>LFTを登録するにはプレイヤー登録が必要です。</p>
+          <Link href="/players/create" className="ns-btn">プレイヤー登録へ</Link>
+        </div>
       </div>
     );
   }
@@ -87,39 +90,32 @@ export default function MyLFTPage() {
   };
 
   return (
-    <div>
-      {lft && (
-        <div className="mx-auto max-w-2xl px-4 pt-6">
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900 px-4 py-3">
-            <p className="text-sm text-slate-400">現在LFTを公開中です</p>
-            <div className="flex items-center gap-2">
-              <Link href={`/scout/lft/${lft.id}`}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors">
-                <ExternalLink className="h-3.5 w-3.5" /> 公開ページ
+    <div className={cn(sc.page, "ns-pad")} data-k="lft">
+      <LFTForm
+        banner={lft && (
+          <div className={sc.live}>
+            <p><i aria-hidden />現在LFTを公開中です</p>
+            <div className={sc.lr}>
+              <Link href={`/scout/lft/${lft.id}`} className="ns-btn-line" data-small>
+                <ExternalLink aria-hidden /> 公開ページ
               </Link>
               {!confirmDelete ? (
-                <button onClick={() => setConfirmDelete(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition-colors">
-                  <Trash2 className="h-3.5 w-3.5" /> 削除
+                <button type="button" onClick={() => setConfirmDelete(true)} className="ns-btn-line" data-small data-del>
+                  <Trash2 aria-hidden /> 削除
                 </button>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <button onClick={handleDelete} disabled={deleteLFT.isPending}
-                    className="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50 transition-colors">
-                    {deleteLFT.isPending && <Loader2 className="h-3 w-3 animate-spin" />} 削除する
+                <>
+                  <button type="button" onClick={handleDelete} disabled={deleteLFT.isPending} className="ns-btn-danger" data-small>
+                    {deleteLFT.isPending && <Loader2 aria-hidden className="animate-spin" />} 削除する
                   </button>
-                  <button onClick={() => setConfirmDelete(false)}
-                    className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white transition-colors">
+                  <button type="button" onClick={() => setConfirmDelete(false)} className="ns-btn-line" data-small>
                     取消
                   </button>
-                </div>
+                </>
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      <LFTForm
+        )}
         defaultValues={defaultValues}
         isEdit={!!lft}
         isSubmitting={create.isPending || update.isPending}

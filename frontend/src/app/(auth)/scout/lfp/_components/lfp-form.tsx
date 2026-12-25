@@ -5,19 +5,21 @@ import { VALORANT_RANKS } from "@/lib/valorant";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { ChevronRight, AlertCircle, Loader2, Users } from "lucide-react";
+import { ChevronRight, ChevronDown, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/back-link";
+import sc from "@/components/night/scout.module.css";
 import type { LFPCreateInput, LFPPost } from "@/features/lfp/api/lfp-api";
 import type { Team } from "@/types/team";
+import { CheckTiles, RadioTiles } from "../../_components/choice-tiles";
 
 const ROLES = ["Duelist", "Initiator", "Controller", "Sentinel", "Flex", "IGL"];
 const RANKS = VALORANT_RANKS;
 const REGIONS = ["全国", "北海道", "東北", "関東", "中部", "関西", "中国", "四国", "九州", "海外", "オンラインのみ"];
 const ACTIVITY_TIMES = ["平日昼", "平日夜", "土日昼", "土日夜", "不定期"];
-const ACTIVITY_LEVELS = ["エンジョイ", "競技志向", "大会メイン", "Premierメイン"];
+const ACTIVITY_LEVELS = ["エンジョイ", "競技志向", "大会メイン", "Premierメイン"].map((v) => ({ value: v, label: v }));
 const TOURNAMENT_OPTIONS = ["Premier", "コミュニティ大会", "オフライン大会"];
-const AGE_OPTIONS = ["制限なし", "高校生以上", "18歳以上"];
+const AGE_OPTIONS = ["制限なし", "高校生以上", "18歳以上"].map((v) => ({ value: v, label: v }));
 
 const schema = z.object({
   team_id: z.string().min(1, "チームを選択してください"),
@@ -39,39 +41,6 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
-
-const inputCls = "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-slate-600 outline-none focus:border-brand-500 transition-colors";
-const selectCls = "w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-sm text-white outline-none focus:border-brand-500 transition-colors";
-const labelCls = "mb-1.5 block text-sm font-medium text-slate-300";
-const errCls = "mt-1 text-xs text-red-400";
-
-function CheckboxGroup({
-  options, value, onChange, cols = 3,
-}: { options: string[]; value: string[]; onChange: (v: string[]) => void; cols?: number }) {
-  const toggle = (opt: string) =>
-    onChange(value.includes(opt) ? value.filter((x) => x !== opt) : [...value, opt]);
-  return (
-    <div className={cn("grid gap-2", cols === 2 ? "grid-cols-2" : "grid-cols-3")}>
-      {options.map((opt) => (
-        <label key={opt} className={cn(
-          "flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm transition-colors",
-          value.includes(opt)
-            ? "border-brand-500/50 bg-brand-500/10 text-brand-300"
-            : "border-white/8 text-slate-400 hover:border-white/15 hover:text-white",
-        )}>
-          <div className={cn(
-            "h-4 w-4 flex-shrink-0 rounded border-2 transition-colors flex items-center justify-center",
-            value.includes(opt) ? "border-brand-500 bg-brand-500" : "border-slate-600",
-          )}>
-            {value.includes(opt) && <span className="text-[9px] text-white font-bold">✓</span>}
-          </div>
-          <input type="checkbox" className="sr-only" checked={value.includes(opt)} onChange={() => toggle(opt)} />
-          <span className="font-medium">{opt}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
 
 interface LFPFormProps {
   teams: Team[];
@@ -107,6 +76,7 @@ export function LFPForm({ teams, defaultValues, onSubmit, isSubmitting, error }:
   const descLen = watch("description")?.length ?? 0;
   const introLen = watch("team_intro")?.length ?? 0;
   const isEdit = !!defaultValues?.id;
+  const mode = isEdit ? "編集" : "作成";
 
   const submit = handleSubmit(async (values) => {
     await onSubmit({
@@ -121,248 +91,218 @@ export function LFPForm({ teams, defaultValues, onSubmit, isSubmitting, error }:
   });
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className={sc.fwrap}>
       <BackLink />
       {/* パンくず */}
-      <div className="mb-6 flex items-center gap-2 text-sm text-slate-400">
-        <Link href="/scout" className="hover:text-white">Scout</Link>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        <Link href="/scout/lfp" className="hover:text-white">チーム募集</Link>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        <span className="text-white">{isEdit ? "編集" : "作成"}</span>
-      </div>
+      <nav aria-label="パンくずリスト" className="ns-crumb">
+        <Link href="/scout">Scout</Link>
+        <ChevronRight aria-hidden />
+        <Link href="/scout/lfp">チーム募集</Link>
+        <ChevronRight aria-hidden />
+        <span aria-current="page">{mode}</span>
+      </nav>
 
-      <div className="mb-6 flex items-center gap-3">
-        <div className="rounded-2xl bg-brand-500/10 p-3">
-          <Users className="h-6 w-6 text-brand-400" />
-        </div>
+      <div className={sc.fhead}>
         <div>
-          <h1 className="text-xl font-black text-white">チームメンバー募集 (LFP)</h1>
-          <p className="text-sm text-slate-500">一緒に戦うメンバーを募集しましょう</p>
+          <span className={sc.mode}>{mode}</span>
+          <h1>チームメンバー募集<span className={sc.lat}>(LFP)</span></h1>
+          <p className={sc.fsub}>一緒に戦うメンバーを募集しましょう</p>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />{error}
-        </div>
+        <p role="alert" className={cn("ns-msg", sc.ferr)} data-tone="err">
+          <AlertCircle aria-hidden />{error}
+        </p>
       )}
 
-      <form onSubmit={submit} className="space-y-5">
+      <form onSubmit={submit}>
         {/* 基本情報 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">基本情報</h2>
-
-          <div>
-            <label className={labelCls}>募集タイトル <span className="text-red-400">*</span></label>
-            <input {...register("title")} className={inputCls} placeholder="例: Immortal以上のController募集" />
-            {errors.title && <p className={errCls}>{errors.title.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>チーム <span className="text-red-400">*</span></label>
-              <select {...register("team_id")} className={selectCls} disabled={teams.length === 1}>
-                <option value="">チームを選択</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} [{t.tag}]</option>
-                ))}
-              </select>
-              {errors.team_id && <p className={errCls}>{errors.team_id.message}</p>}
+        <section className={cn("ns-panel", sc.fsec)}>
+          <h2><em>01</em>基本情報</h2>
+          <div className={sc.form}>
+            <div className="ns-fl">
+              <label htmlFor="lfp-title">募集タイトル<span className="ns-req">*</span></label>
+              <input id="lfp-title" {...register("title")} className="ns-inp" placeholder="例: Immortal以上のController募集"
+                aria-invalid={errors.title ? true : undefined} />
+              {errors.title && <p className="ns-ferr">{errors.title.message}</p>}
             </div>
-            <div>
-              <label className={labelCls}>募集状況</label>
-              <select {...register("status")} className={selectCls}>
-                <option value="open">募集中</option>
-                <option value="paused">一時停止</option>
-                <option value="closed">募集終了</option>
-              </select>
+
+            <div className={sc.frow}>
+              <div className="ns-fl">
+                <label htmlFor="lfp-team">チーム<span className="ns-req">*</span></label>
+                <span className="ns-selw">
+                  <select id="lfp-team" {...register("team_id")} disabled={teams.length === 1}>
+                    <option value="">チームを選択</option>
+                    {teams.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name} [{t.tag}]</option>
+                    ))}
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
+                {errors.team_id && <p className="ns-ferr">{errors.team_id.message}</p>}
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="lfp-status">募集状況</label>
+                <span className="ns-selw">
+                  <select id="lfp-status" {...register("status")}>
+                    <option value="open">募集中</option>
+                    <option value="paused">一時停止</option>
+                    <option value="closed">募集終了</option>
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* 募集内容 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-5">
-          <h2 className="text-sm font-bold text-white">募集内容</h2>
-
-          <div>
-            <label className={labelCls}>募集ロール <span className="text-red-400">*</span></label>
-            <Controller name="roles" control={control} render={({ field }) => (
-              <CheckboxGroup options={ROLES} value={field.value} onChange={field.onChange} cols={3} />
-            )} />
-            {errors.roles && <p className={errCls}>{errors.roles.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>募集人数 <span className="text-red-400">*</span></label>
-              <select {...register("headcount", { valueAsNumber: true })} className={selectCls}>
-                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}名</option>)}
-              </select>
+        <section className={cn("ns-panel", sc.fsec)}>
+          <h2><em>02</em>募集内容</h2>
+          <div className={sc.form}>
+            <div className="ns-fl">
+              <span className="ns-lb">募集ロール<span className="ns-req">*</span></span>
+              <Controller name="roles" control={control} render={({ field }) => (
+                <CheckTiles options={ROLES} value={field.value} onChange={field.onChange} />
+              )} />
+              {errors.roles && <p className="ns-ferr">{errors.roles.message}</p>}
             </div>
-            <div>
-              <label className={labelCls}>希望ランク（最低） <span className="text-red-400">*</span></label>
-              <select {...register("min_rank")} className={selectCls}>
-                <option value="">選択してください</option>
-                {RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-              {errors.min_rank && <p className={errCls}>{errors.min_rank.message}</p>}
+
+            <div className={sc.frow} data-n="3">
+              <div className="ns-fl">
+                <label htmlFor="lfp-hc">募集人数<span className="ns-req">*</span></label>
+                <span className="ns-selw">
+                  <select id="lfp-hc" {...register("headcount", { valueAsNumber: true })}>
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}名</option>)}
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="lfp-rank">希望ランク（最低）<span className="ns-req">*</span></label>
+                <span className="ns-selw">
+                  <select id="lfp-rank" {...register("min_rank")} aria-invalid={errors.min_rank ? true : undefined}>
+                    <option value="">選択してください</option>
+                    {RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
+                {errors.min_rank && <p className="ns-ferr">{errors.min_rank.message}</p>}
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="lfp-region">活動地域<span className="ns-req">*</span></label>
+                <span className="ns-selw">
+                  <select id="lfp-region" {...register("region")} aria-invalid={errors.region ? true : undefined}>
+                    <option value="">選択してください</option>
+                    {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden />
+                </span>
+                {errors.region && <p className="ns-ferr">{errors.region.message}</p>}
+              </div>
             </div>
           </div>
-
-          <div>
-            <label className={labelCls}>活動地域 <span className="text-red-400">*</span></label>
-            <select {...register("region")} className={selectCls}>
-              <option value="">選択してください</option>
-              {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-            {errors.region && <p className={errCls}>{errors.region.message}</p>}
-          </div>
-        </div>
+        </section>
 
         {/* 活動スタイル */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-5">
-          <h2 className="text-sm font-bold text-white">活動スタイル</h2>
+        <section className={cn("ns-panel", sc.fsec)}>
+          <h2><em>03</em>活動スタイル</h2>
+          <div className={sc.form}>
+            <div className="ns-fl">
+              <span className="ns-lb">活動時間</span>
+              <Controller name="activity_time" control={control} render={({ field }) => (
+                <CheckTiles options={ACTIVITY_TIMES} value={field.value} onChange={field.onChange} />
+              )} />
+            </div>
 
-          <div>
-            <label className={labelCls}>活動時間</label>
-            <Controller name="activity_time" control={control} render={({ field }) => (
-              <CheckboxGroup options={ACTIVITY_TIMES} value={field.value} onChange={field.onChange} cols={3} />
-            )} />
-          </div>
+            <div className="ns-fl">
+              <span className="ns-lb">活動レベル</span>
+              <Controller name="activity_level" control={control} render={({ field }) => (
+                <RadioTiles options={ACTIVITY_LEVELS} value={field.value ?? ""} onChange={field.onChange} />
+              )} />
+            </div>
 
-          <div>
-            <label className={labelCls}>活動レベル</label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ACTIVITY_LEVELS.map((lv) => {
-                const currentVal = watch("activity_level");
-                return (
-                  <label key={lv} className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm transition-colors",
-                    currentVal === lv
-                      ? "border-brand-500/50 bg-brand-500/10 text-brand-300"
-                      : "border-white/8 text-slate-400 hover:border-white/15",
-                  )}>
-                    <input type="radio" {...register("activity_level")} value={lv} className="sr-only" />
-                    <div className={cn("h-3.5 w-3.5 flex-shrink-0 rounded-full border-2 transition-colors",
-                      currentVal === lv ? "border-brand-500 bg-brand-500" : "border-slate-600")} />
-                    <span className="font-medium text-xs">{lv}</span>
-                  </label>
-                );
-              })}
+            <div className="ns-fl">
+              <span className="ns-lb">大会参加予定</span>
+              <Controller name="tournaments" control={control} render={({ field }) => (
+                <CheckTiles options={TOURNAMENT_OPTIONS} value={field.value} onChange={field.onChange} />
+              )} />
+            </div>
+
+            <div className="ns-fl">
+              <span className="ns-lb">年齢条件</span>
+              <Controller name="age_requirement" control={control} render={({ field }) => (
+                <RadioTiles options={AGE_OPTIONS} value={field.value ?? ""} onChange={field.onChange} />
+              )} />
             </div>
           </div>
-
-          <div>
-            <label className={labelCls}>大会参加予定</label>
-            <Controller name="tournaments" control={control} render={({ field }) => (
-              <CheckboxGroup options={TOURNAMENT_OPTIONS} value={field.value} onChange={field.onChange} cols={3} />
-            )} />
-          </div>
-
-          <div>
-            <label className={labelCls}>年齢条件</label>
-            <div className="flex flex-wrap gap-2">
-              {AGE_OPTIONS.map((opt) => {
-                const currentVal = watch("age_requirement");
-                return (
-                  <label key={opt} className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm transition-colors",
-                    currentVal === opt
-                      ? "border-brand-500/50 bg-brand-500/10 text-brand-300"
-                      : "border-white/8 text-slate-400 hover:border-white/15",
-                  )}>
-                    <input type="radio" {...register("age_requirement")} value={opt} className="sr-only" />
-                    <div className={cn("h-3.5 w-3.5 rounded-full border-2 transition-colors",
-                      currentVal === opt ? "border-brand-500 bg-brand-500" : "border-slate-600")} />
-                    <span className="font-medium">{opt}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        </section>
 
         {/* テキスト情報 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-white">詳細情報</h2>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-medium text-slate-300">加入条件</label>
-              <span className={cn("text-xs", descLen > 450 ? "text-yellow-400" : "text-slate-600")}>{descLen}/500</span>
+        <section className={cn("ns-panel", sc.fsec)}>
+          <h2><em>04</em>詳細情報</h2>
+          <div className={sc.form}>
+            <div className="ns-fl">
+              <label htmlFor="lfp-desc">
+                加入条件
+                <small className={sc.cnt} data-hi={descLen > 450 || undefined}>{descLen}/500</small>
+              </label>
+              <textarea id="lfp-desc" {...register("description")} rows={4} className="ns-tarea"
+                placeholder={"・VC必須\n・報連相できる方\n・向上心ある方"} />
+              {errors.description && <p className="ns-ferr">{errors.description.message}</p>}
             </div>
-            <textarea {...register("description")} rows={4} className={cn(inputCls, "resize-none")}
-              placeholder="・VC必須&#10;・報連相できる方&#10;・向上心ある方" />
-            {errors.description && <p className={errCls}>{errors.description.message}</p>}
-          </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-medium text-slate-300">チーム紹介</label>
-              <span className={cn("text-xs", introLen > 900 ? "text-yellow-400" : "text-slate-600")}>{introLen}/1000</span>
+            <div className="ns-fl">
+              <label htmlFor="lfp-intro">
+                チーム紹介
+                <small className={sc.cnt} data-hi={introLen > 900 || undefined}>{introLen}/1000</small>
+              </label>
+              <textarea id="lfp-intro" {...register("team_intro")} rows={5} className="ns-tarea"
+                placeholder="チームの雰囲気や目標を自由に書いてください..." />
+              {errors.team_intro && <p className="ns-ferr">{errors.team_intro.message}</p>}
             </div>
-            <textarea {...register("team_intro")} rows={5} className={cn(inputCls, "resize-none")}
-              placeholder="チームの雰囲気や目標を自由に書いてください..." />
-            {errors.team_intro && <p className={errCls}>{errors.team_intro.message}</p>}
-          </div>
 
-          <div>
-            <label className={labelCls}>Discord（任意）</label>
-            <input {...register("discord")} className={inputCls} placeholder="username または サーバー招待リンク" />
+            <div className={sc.frow}>
+              <div className="ns-fl">
+                <label htmlFor="lfp-dc">Discord（任意）</label>
+                <input id="lfp-dc" {...register("discord")} className="ns-inp" placeholder="username または サーバー招待リンク" />
+              </div>
+              <div className="ns-fl">
+                <label htmlFor="lfp-dl">募集期限（任意）</label>
+                <input id="lfp-dl" type="date" {...register("deadline")} className="ns-inp" />
+              </div>
+            </div>
           </div>
-
-          <div>
-            <label className={labelCls}>募集期限（任意）</label>
-            <input type="date" {...register("deadline")} className={cn(inputCls, "appearance-none")} />
-          </div>
-        </div>
+        </section>
 
         {/* 公開設定 */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
-          <h2 className="mb-3 text-sm font-bold text-white">公開設定</h2>
-          <div className="flex flex-col gap-2">
-            {[
-              { value: true, label: "公開", desc: "誰でも検索・閲覧可能" },
-              { value: false, label: "非公開", desc: "URLを知っている人のみ閲覧可能" },
-            ].map(({ value, label, desc }) => {
-              const currentVal = watch("is_public");
-              return (
-                <label key={String(value)} className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors",
-                  currentVal === value
-                    ? "border-brand-500/50 bg-brand-500/10"
-                    : "border-white/8 hover:border-white/15",
-                )}>
-                  <input type="radio" checked={currentVal === value}
-                    onChange={() => {}} onClick={() => { }} className="sr-only" />
-                  <Controller name="is_public" control={control} render={({ field }) => (
-                    <input type="radio" value={String(value)} checked={field.value === value}
-                      onChange={() => field.onChange(value)} className="sr-only" />
-                  )} />
-                  <div className={cn("h-4 w-4 flex-shrink-0 rounded-full border-2 transition-colors",
-                    currentVal === value ? "border-brand-500 bg-brand-500" : "border-slate-600")} />
-                  <div>
-                    <p className={cn("text-sm font-semibold", currentVal === value ? "text-brand-300" : "text-slate-300")}>{label}</p>
-                    <p className="text-xs text-slate-500">{desc}</p>
-                  </div>
-                </label>
-              );
-            })}
+        <section className={cn("ns-panel", sc.fsec)}>
+          <h2><em>05</em>公開設定</h2>
+          <div className={sc.form}>
+            <Controller name="is_public" control={control} render={({ field }) => (
+              <div className={sc.pubc}>
+                {[
+                  { value: true, label: "公開", desc: "誰でも検索・閲覧可能" },
+                  { value: false, label: "非公開", desc: "URLを知っている人のみ閲覧可能" },
+                ].map(({ value, label, desc }) => (
+                  <label key={String(value)} data-on={field.value === value || undefined}>
+                    <input type="radio" name="lfp-public" checked={field.value === value} onChange={() => field.onChange(value)} />
+                    <span><b>{label}</b><small>{desc}</small></span>
+                  </label>
+                ))}
+              </div>
+            )} />
           </div>
-        </div>
+        </section>
 
         {/* 送信ボタン */}
-        <div className="flex gap-3 pb-4">
-          <button type="submit" disabled={isSubmitting}
-            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-500 py-3.5 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+        <div className={sc.fbtns}>
+          <Link href="/scout/lfp" className="ns-btn-ghost">キャンセル</Link>
+          <button type="submit" disabled={isSubmitting} className="ns-btn">
+            {isSubmitting && <Loader2 aria-hidden className="animate-spin" />}
             {isEdit ? "変更を保存" : "募集を作成"}
           </button>
-          <Link href="/scout/lfp"
-            className="rounded-xl border border-white/10 px-6 py-3.5 text-sm text-slate-400 hover:text-white transition-colors">
-            キャンセル
-          </Link>
         </div>
       </form>
     </div>

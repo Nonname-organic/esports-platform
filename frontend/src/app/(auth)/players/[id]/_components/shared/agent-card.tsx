@@ -1,5 +1,6 @@
-import { cn } from "@/lib/utils";
-import { fmtNum, fmtPct, wrColor } from "./stat-format";
+import type { CSSProperties } from "react";
+import p from "@/components/night/profile.module.css";
+import { fmtNum, fmtPct, wrHex } from "./stat-format";
 
 export interface AgentCardData {
   agent: string;
@@ -16,39 +17,19 @@ export interface AgentCardData {
 /** Agentカード（Agents タブのグリッド要素）。クリックでAgent詳細へ */
 export function AgentCard({ data, onClick }: { data: AgentCardData; onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex flex-col rounded-xl border border-white/8 bg-slate-900 p-4 text-left transition-colors hover:border-brand-500/40"
-    >
-      <div className="mb-3 flex items-center gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-slate-800 text-sm font-black text-slate-400">
-          {data.agent.slice(0, 2).toUpperCase()}
-        </div>
+    <button type="button" onClick={onClick} className={p.ag2} style={{ "--wc": wrHex(data.win_rate) } as CSSProperties}>
+      <div className={p.agT}>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-white">{data.agent}</p>
-          <p className="text-xs text-slate-500">
-            {data.games}試合{data.pick_rate != null ? ` · Pick ${fmtPct(data.pick_rate, 0)}` : ""}
-          </p>
+          <h3>{data.agent}</h3>
+          <p>{data.games}試合{data.pick_rate != null ? ` · Pick ${fmtPct(data.pick_rate, 0)}` : ""}</p>
         </div>
-        <span className={cn("ml-auto text-sm font-black tabular-nums", wrColor(data.win_rate))}>
-          {fmtPct(data.win_rate, 0)}
-        </span>
+        <span className={p.wr}>{fmtPct(data.win_rate, 0)}</span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 text-center">
-        <Mini label="ACS" value={fmtNum(data.acs, 0)} />
-        <Mini label="KD" value={fmtNum(data.kd, 2)} />
-        <Mini label="KDA" value={fmtNum(data.kda, 2)} />
+      <div className={p.mini}>
+        <div><b>{fmtNum(data.acs, 0)}</b><p>ACS</p></div>
+        <div><b>{fmtNum(data.kd, 2)}</b><p>KD</p></div>
+        <div><b>{fmtNum(data.kda, 2)}</b><p>KDA</p></div>
       </div>
     </button>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-white/3 py-1.5">
-      <p className="text-xs font-bold text-white tabular-nums">{value}</p>
-      <p className="text-[9px] text-slate-600">{label}</p>
-    </div>
   );
 }

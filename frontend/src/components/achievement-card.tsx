@@ -1,5 +1,6 @@
 import { Trophy, Medal, Award, Target, Star, CalendarDays } from "lucide-react";
-import { cn } from "@/lib/utils";
+import type { CSSProperties } from "react";
+import p from "@/components/night/profile.module.css";
 
 /**
  * 実績カード（共通・プレゼンテーション専用 / データ取得はしない）。
@@ -29,10 +30,10 @@ export interface AchievementCardProps {
   recentTitles: AchievementCardTitle[];
 }
 
-const PLACEMENT_META: Record<string, { label: string; cls: string }> = {
-  champion: { label: "Champion", cls: "bg-yellow-500/15 text-yellow-400" },
-  runner_up: { label: "Runner-up", cls: "bg-slate-300/10 text-slate-300" },
-  top4: { label: "Top4", cls: "bg-amber-700/15 text-amber-500" },
+const PLACEMENT_LABEL: Record<string, string> = {
+  champion: "Champion",
+  runner_up: "Runner-up",
+  top4: "Top4",
 };
 
 function fmtDate(iso?: string | null): string {
@@ -48,75 +49,51 @@ export function AchievementCard({
   const sinceYear = since ? new Date(since).getFullYear() : null;
 
   const tiles = [
-    { icon: Trophy, color: "text-yellow-400", bg: "bg-yellow-500/10", label: "Championships", value: championships },
-    { icon: Medal, color: "text-slate-300", bg: "bg-slate-300/10", label: "Runner-up", value: runnerUps },
-    { icon: Award, color: "text-amber-500", bg: "bg-amber-700/15", label: "Top4", value: top4 },
-    { icon: Target, color: "text-brand-400", bg: "bg-brand-500/10", label: "Match Win Rate", value: `${(winRate * 100).toFixed(1)}%` },
-    { icon: Star, color: "text-purple-400", bg: "bg-purple-500/10", label: "MVP", value: mvps },
+    { icon: Trophy, color: "#facc15", label: "Championships", value: championships },
+    { icon: Medal, color: "#cbd5e1", label: "Runner-up", value: runnerUps },
+    { icon: Award, color: "#f59e0b", label: "Top4", value: top4 },
+    { icon: Target, color: "#b9a8ff", label: "Match Win Rate", value: `${(winRate * 100).toFixed(1)}%` },
+    { icon: Star, color: "#c084fc", label: "MVP", value: mvps },
   ];
 
   return (
-    <section className="rounded-xl border border-white/10 bg-slate-900 p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-bold text-white">
-          <Trophy className="h-4 w-4 text-yellow-400" />
-          {heading}
-        </h2>
-        {sinceYear && (
-          <span className="flex items-center gap-1.5 text-xs text-slate-500">
-            <CalendarDays className="h-3.5 w-3.5" />
-            Since {sinceYear}
-          </span>
-        )}
+    <section className="ns-panel">
+      <div className={p.achvHd}>
+        <h2 className={p.h2i}><Award aria-hidden />{heading}</h2>
+        {sinceYear && <span className={p.since}><CalendarDays aria-hidden />Since {sinceYear}</span>}
       </div>
 
-      {/* スタッツタイル */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={p.tl5}>
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-xl border border-white/8 bg-white/3 p-3">
-            <div className={cn("mb-2 inline-flex rounded-lg p-1.5", t.bg)}>
-              <t.icon className={cn("h-4 w-4", t.color)} />
-            </div>
-            <p className="text-lg font-black text-white">{t.value}</p>
-            <p className="text-[11px] leading-tight text-slate-500">{t.label}</p>
+          <div key={t.label} style={{ "--c": t.color } as CSSProperties}>
+            <t.icon aria-hidden />
+            <b>{t.value}</b>
+            <p>{t.label}</p>
           </div>
         ))}
       </div>
 
-      {/* サマリ行 */}
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <span>{wins}W / {losses}L（{matches} 試合）</span>
+      <div className={p.sumrow}>
+        <span className={p.en}>{wins}W / {losses}L（{matches} 試合）</span>
         <span>参加大会 {tournaments}</span>
       </div>
 
-      {/* Recent Titles */}
       {recentTitles.length > 0 && (
-        <div className="mt-5 border-t border-white/8 pt-4">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Recent Titles</h3>
-          <ul className="space-y-1.5">
+        <>
+          <h3 className={p.h3s}>Recent Titles</h3>
+          <ul className={p.rt}>
             {recentTitles.map((t, i) => {
-              const meta = PLACEMENT_META[t.placement] ?? { label: t.placement, cls: "bg-white/5 text-slate-300" };
               const row = (
                 <>
-                  <span className={cn("flex-shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold", meta.cls)}>
-                    {meta.label}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-white">{t.label}</span>
-                  {t.date && <span className="flex-shrink-0 text-xs text-slate-500">{fmtDate(t.date)}</span>}
+                  <span className={p.pl} data-p={t.placement}>{PLACEMENT_LABEL[t.placement] ?? t.placement}</span>
+                  <span className={p.rtn}>{t.label}</span>
+                  {t.date && <time>{fmtDate(t.date)}</time>}
                 </>
               );
-              return (
-                <li key={`${t.placement}-${i}`} className="flex items-center gap-2.5">
-                  {t.href ? (
-                    <a href={t.href} className="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80 transition-opacity">
-                      {row}
-                    </a>
-                  ) : row}
-                </li>
-              );
+              return <li key={`${t.placement}-${i}`}>{t.href ? <a href={t.href}>{row}</a> : <span>{row}</span>}</li>;
             })}
           </ul>
-        </div>
+        </>
       )}
     </section>
   );

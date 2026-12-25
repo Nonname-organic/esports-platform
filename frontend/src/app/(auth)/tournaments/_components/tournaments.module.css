@@ -2,6 +2,8 @@
 
 /* ページの見出し: 大会一覧 / {年月}に受付・開催する大会 / ‹ 年月 › すべて */
 .lhero { position: relative; height: 400px; overflow: hidden; isolation: isolate; }
+.lhero > :global(.ns-photo) { inset: -2%; background-position: center 30%; filter: saturate(1.15) contrast(1.06); }
+.lhero > :global(.ns-photo)::after { background: linear-gradient(135deg, #7446ff 0%, #3a28b8 45%, #110a36 100%); opacity: 0.84; }
 .lhero .shade { position: absolute; inset: 0; z-index: -1; background:
   linear-gradient(90deg, rgba(7, 6, 14, 0.95) 0%, rgba(7, 6, 14, 0.8) 32%, rgba(7, 6, 14, 0.3) 62%, rgba(7, 6, 14, 0.42) 100%),
   linear-gradient(180deg, rgba(7, 6, 14, 0.45) 0%, rgba(7, 6, 14, 0) 30%, rgba(7, 6, 14, 0.08) 62%, var(--bg) 100%); }

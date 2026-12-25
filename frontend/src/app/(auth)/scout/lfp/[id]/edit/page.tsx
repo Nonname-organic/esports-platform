@@ -3,6 +3,8 @@
 import { use } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireAuth } from "@/hooks/use-require-auth";
+import { cn } from "@/lib/utils";
+import sc from "@/components/night/scout.module.css";
 import { useMyTeams } from "@/features/teams/hooks/use-teams";
 import { useLFP, useUpdateLFP } from "@/features/lfp/hooks/use-lfp";
 import { LFPForm } from "../../_components/lfp-form";
@@ -19,8 +21,8 @@ export default function LFPEditPage({ params }: { params: Promise<{ id: string }
 
   if (postLoading || teamsLoading) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+      <div className={cn(sc.page, sc.wait)} data-k="lfp">
+        <i aria-hidden />
       </div>
     );
   }
@@ -28,15 +30,17 @@ export default function LFPEditPage({ params }: { params: Promise<{ id: string }
   if (!post || !teams) return null;
 
   return (
-    <LFPForm
-      teams={teams}
-      defaultValues={post}
-      onSubmit={async (data) => {
-        await update.mutateAsync(data);
-        router.push(`/scout/lfp/${id}`);
-      }}
-      isSubmitting={update.isPending}
-      error={update.isError ? (update.error instanceof Error ? update.error.message : "更新に失敗しました") : undefined}
-    />
+    <div className={cn(sc.page, "ns-pad")} data-k="lfp">
+      <LFPForm
+        teams={teams}
+        defaultValues={post}
+        onSubmit={async (data) => {
+          await update.mutateAsync(data);
+          router.push(`/scout/lfp/${id}`);
+        }}
+        isSubmitting={update.isPending}
+        error={update.isError ? (update.error instanceof Error ? update.error.message : "更新に失敗しました") : undefined}
+      />
+    </div>
   );
 }

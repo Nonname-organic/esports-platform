@@ -1,9 +1,12 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { serverFetch } from "@/lib/api-client";
+import { cn } from "@/lib/utils";
+import { PHOTO } from "@/components/night/photos";
+import pf from "@/components/night/profile.module.css";
 import type { Player, PlayerCareerStats } from "@/types/player";
 import type { ApiResponse } from "@/types/tournament";
 import { PlayerHeader } from "./_components/player-header";
@@ -97,48 +100,52 @@ export default async function PlayerDetailPage({ params, searchParams }: Props) 
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      {/* パンくずリスト */}
-      <nav
-        aria-label="パンくずリスト"
-        className="mb-6 flex items-center gap-2 text-sm text-slate-400"
-      >
-        <Link href="/tournaments" className="hover:text-white transition-colors">
-          大会一覧
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        {player.team_id && (
-          <>
-            <Link href={`/teams/${player.team_id}`} className="hover:text-white transition-colors">
-              {player.team_name ?? "チーム"}
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-          </>
-        )}
-        <span className="truncate text-white">{player.in_game_name}</span>
-      </nav>
+    <>
+      {/* 帯（客席の写真）とパンくずリスト */}
+      <section className={cn("ns-phero", pf.heroTop)} style={{ "--ph": "300px" } as CSSProperties}>
+        <div className="ns-photo" style={{ "--img": `url(${PHOTO.confetti})`, "--pos": "center 38%" } as CSSProperties} />
+        <div className="ns-phero-shade" />
+        <div className="ns-grain" />
+        <div className="ns-pad ns-phero-in">
+          <nav aria-label="パンくずリスト" className="ns-crumb">
+            <Link href="/tournaments">大会一覧</Link>
+            <ChevronRight aria-hidden />
+            {player.team_id && (
+              <>
+                <Link href={`/teams/${player.team_id}`}>{player.team_name ?? "チーム"}</Link>
+                <ChevronRight aria-hidden />
+              </>
+            )}
+            <span aria-current="page" className="min-w-0 shrink truncate">{player.in_game_name}</span>
+          </nav>
+        </div>
+      </section>
 
-      {/* ヘッダー */}
-      <PlayerHeader player={player} stats={stats} />
+      <div className="ns-pad">
+        {/* ヘッダー */}
+        <PlayerHeader player={player} stats={stats} />
 
-      {/* タブナビゲーション */}
-      <PlayerTabs activeTab={activeTab} id={id} />
+        {/* タブナビゲーション */}
+        <PlayerTabs activeTab={activeTab} id={id} />
 
-      {/* タブコンテンツ */}
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
-          </div>
-        }
-      >
-        {activeTab === "overview" && <PlayerOverview player={player} playerId={id} />}
-        {activeTab === "tournament" && <PlayerTournament playerId={id} />}
-        {activeTab === "agents" && <PlayerAgents playerId={id} />}
-        {activeTab === "maps" && <PlayerMaps playerId={id} />}
-        {activeTab === "matches" && <PlayerMatches playerId={id} />}
-        {activeTab === "history" && <PlayerHistory player={player} playerId={id} />}
-      </Suspense>
-    </div>
+        {/* タブコンテンツ */}
+        <div className={pf.tabc}>
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-24">
+                <Loader2 className="h-8 w-8 animate-spin text-brand-400" />
+              </div>
+            }
+          >
+            {activeTab === "overview" && <PlayerOverview player={player} playerId={id} />}
+            {activeTab === "tournament" && <PlayerTournament playerId={id} />}
+            {activeTab === "agents" && <PlayerAgents playerId={id} />}
+            {activeTab === "maps" && <PlayerMaps playerId={id} />}
+            {activeTab === "matches" && <PlayerMatches playerId={id} />}
+            {activeTab === "history" && <PlayerHistory player={player} playerId={id} />}
+          </Suspense>
+        </div>
+      </div>
+    </>
   );
 }

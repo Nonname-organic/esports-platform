@@ -2,10 +2,11 @@
 
 import { Trophy, Users, Shield } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 import { usePlayerAchievements } from "@/features/career/hooks/use-career";
 import type { Player } from "@/types/player";
 import { TournamentTable, type TournamentRow } from "./shared/tournament-table";
-import { EmptyState } from "./shared/empty-state";
 import { PlayerActivity } from "./PlayerActivity";
 
 interface Props {
@@ -25,44 +26,40 @@ export function PlayerHistory({ player, playerId }: Props) {
   }));
 
   return (
-    <div className="space-y-8 pt-6">
+    <>
       {/* 最近の活動（公開イベント / Activity Feed） */}
       <PlayerActivity playerId={playerId} />
 
       {/* 大会履歴 */}
-      <section>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-          <Trophy className="h-4 w-4 text-yellow-400" /> Tournament History
-        </h2>
+      <section className={cn("ns-panel", p.mt20)}>
+        <h2 className={p.h2i}><Trophy aria-hidden />Tournament History</h2>
         {achLoading ? (
-          <div className="h-40 animate-pulse rounded-xl bg-white/5" />
+          <div className={p.skel} style={{ height: 160, marginTop: 14 }} />
         ) : tournamentRows.length > 0 ? (
           <TournamentTable rows={tournamentRows} />
         ) : (
-          <EmptyState icon={Trophy} title="大会履歴がありません" desc="大会参加後に表示されます。" />
+          <div className={p.nodata}>
+            <b className="block text-white">大会履歴がありません</b>
+            大会参加後に表示されます。
+          </div>
         )}
       </section>
 
       {/* 所属チーム履歴 */}
-      <section>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-          <Users className="h-4 w-4 text-brand-400" /> Team History
-        </h2>
+      <section className={cn("ns-panel", p.mt20)}>
+        <h2 className={p.h2i}><Users aria-hidden />Team History</h2>
         {player.team_id ? (
-          <Link href={`/teams/${player.team_id}`}
-            className="flex items-center gap-4 rounded-xl border border-white/10 bg-slate-900 p-4 hover:border-brand-500/40 transition-colors">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-slate-800">
-              <Shield className="h-6 w-6 text-slate-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-bold text-white">{player.team_name}</p>
-              <p className="text-xs text-slate-500">現在所属中</p>
-            </div>
+          <Link href={`/teams/${player.team_id}`} className={p.cur} style={{ marginTop: 14 }}>
+            <span className={p.lg2}><Shield aria-hidden /></span>
+            <span><b>{player.team_name}</b><p>現在所属中</p></span>
           </Link>
         ) : (
-          <EmptyState icon={Users} title="所属チーム履歴がありません" desc="チームに加入すると履歴が表示されます。" />
+          <div className={p.nodata}>
+            <b className="block text-white">所属チーム履歴がありません</b>
+            チームに加入すると履歴が表示されます。
+          </div>
         )}
       </section>
-    </div>
+    </>
   );
 }

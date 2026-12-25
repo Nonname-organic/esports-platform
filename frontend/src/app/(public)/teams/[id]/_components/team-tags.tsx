@@ -6,5 +6,5 @@ import { TagList } from "@/components/tag-badge";
 export function TeamTags({ teamId }: { teamId: string }) {
   const { data: tags } = useEntityTags("team", teamId);
   if (!tags || tags.length === 0) return null;
-  return <div className="mt-2"><TagList tags={tags} /></div>;
+  return <div className="mt-3"><TagList tags={tags} /></div>;
 }

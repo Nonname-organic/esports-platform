@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import p from "@/components/night/profile.module.css";
 import { DASH } from "./stat-format";
 
 export interface TournamentRow {
@@ -13,42 +13,37 @@ export interface TournamentRow {
   href?: string;
 }
 
+/** 順位の文字から札の色を選ぶ（優勝=金、TOP=銅、ほかは灰） */
+function placeTone(placement: string): string | undefined {
+  if (placement.includes("優勝")) return "champion";
+  if (placement.includes("TOP")) return "top4";
+  return undefined;
+}
+
 /** 大会成績の一覧テーブル（Tournament / History で使用） */
 export function TournamentTable({ rows }: { rows: TournamentRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-900">
-      <table className="w-full min-w-[560px] text-xs">
+    <div className={p.tblWrap} style={{ padding: 0, marginTop: 10 }}>
+      <table className="ns-tbl" style={{ minWidth: 560 }}>
         <thead>
-          <tr className="border-b border-white/10 text-slate-500">
-            <th className="px-4 py-3 text-left font-medium">大会</th>
-            <th className="px-3 py-3 text-center font-medium">順位</th>
-            <th className="px-3 py-3 text-center font-medium">Agent</th>
-            <th className="px-3 py-3 text-center font-medium">勝率</th>
-            <th className="px-3 py-3 text-center font-medium">KDA</th>
-            <th className="px-4 py-3 text-right font-medium">日付</th>
+          <tr>
+            <th>大会</th>
+            <th>順位</th>
+            <th>Agent</th>
+            <th data-r>勝率</th>
+            <th data-r>KDA</th>
+            <th data-r>日付</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="transition-colors hover:bg-white/3">
-              <td className="px-4 py-3 font-medium text-white">
-                {r.href ? <Link href={r.href} className="hover:text-brand-400">{r.name}</Link> : r.name}
-              </td>
-              <td className="px-3 py-3 text-center">
-                {r.placement ? (
-                  <span className={cn(
-                    "inline-flex rounded-md px-2 py-0.5 text-[10px] font-bold",
-                    r.placement.includes("優勝") ? "bg-yellow-500/10 text-yellow-400" :
-                    r.placement.includes("TOP") ? "bg-brand-500/10 text-brand-400" : "bg-white/5 text-slate-400",
-                  )}>{r.placement}</span>
-                ) : DASH}
-              </td>
-              <td className="px-3 py-3 text-center text-slate-300">{r.agent ?? DASH}</td>
-              <td className="px-3 py-3 text-center tabular-nums text-white">{r.win_rate ?? DASH}</td>
-              <td className="px-3 py-3 text-center tabular-nums text-brand-400">{r.kda ?? DASH}</td>
-              <td className="px-4 py-3 text-right text-slate-500">
-                {r.date ? new Date(r.date).toLocaleDateString("ja-JP") : DASH}
-              </td>
+            <tr key={r.id}>
+              <td><b>{r.href ? <Link href={r.href} className="hover:underline">{r.name}</Link> : r.name}</b></td>
+              <td>{r.placement ? <span className={p.pl} data-p={placeTone(r.placement)}>{r.placement}</span> : DASH}</td>
+              <td className={p.en}>{r.agent ?? DASH}</td>
+              <td data-r data-n>{r.win_rate ?? DASH}</td>
+              <td data-r data-n>{r.kda ?? DASH}</td>
+              <td data-r className={p.dim}>{r.date ? new Date(r.date).toLocaleDateString("ja-JP") : DASH}</td>
             </tr>
           ))}
         </tbody>

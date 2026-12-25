@@ -29,8 +29,8 @@ export function BackLink({ fallback }: { fallback?: string }) {
   }, [pathname, fallback]);
   if (!href) return null;
   return (
-    <Link href={href} className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-white">
-      <ChevronLeft className="h-3.5 w-3.5" /> {labelOf(href)}に戻る
+    <Link href={href} className="ns-back mb-3">
+      <ChevronLeft aria-hidden /> {labelOf(href)}に戻る
     </Link>
   );
 }

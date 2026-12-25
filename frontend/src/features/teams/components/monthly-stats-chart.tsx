@@ -58,13 +58,13 @@ export function MonthlyStatsChart({ data }: MonthlyStatsChartProps) {
 
         <XAxis
           dataKey="month"
-          tick={{ fill: "#64748b", fontSize: 11 }}
+          tick={{ fill: "rgba(236,232,255,0.45)", fontSize: 11 }}
           axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
           tickLine={false}
         />
 
         <YAxis
-          tick={{ fill: "#64748b", fontSize: 11 }}
+          tick={{ fill: "rgba(236,232,255,0.45)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           allowDecimals={false}
@@ -74,19 +74,19 @@ export function MonthlyStatsChart({ data }: MonthlyStatsChartProps) {
         <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
 
         <Legend
-          wrapperStyle={{ fontSize: 11, color: "#64748b", paddingTop: 8 }}
+          wrapperStyle={{ fontSize: 11, color: "rgba(236,232,255,0.6)", paddingTop: 8 }}
           formatter={(value) => (value === "wins" ? "勝利" : "敗北")}
         />
 
-        <Bar dataKey="wins" name="wins" fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={32}>
+        <Bar dataKey="wins" name="wins" fill="#34d399" radius={[3, 3, 0, 0]} maxBarSize={32}>
           {data.map((_, i) => (
-            <Cell key={i} fill="#22c55e" fillOpacity={0.8} />
+            <Cell key={i} fill="#34d399" fillOpacity={0.8} />
           ))}
         </Bar>
 
-        <Bar dataKey="losses" name="losses" fill="#ef4444" radius={[3, 3, 0, 0]} maxBarSize={32}>
+        <Bar dataKey="losses" name="losses" fill="#fb7185" radius={[3, 3, 0, 0]} maxBarSize={32}>
           {data.map((_, i) => (
-            <Cell key={i} fill="#ef4444" fillOpacity={0.7} />
+            <Cell key={i} fill="#fb7185" fillOpacity={0.7} />
           ))}
         </Bar>
       </BarChart>

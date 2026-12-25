@@ -1,33 +1,32 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Activity, Users, Trophy, Circle } from "lucide-react";
+import p from "@/components/night/profile.module.css";
 import { usePlayerActivity } from "@/features/activity/hooks/use-activity";
 import type { ActivityItem } from "@/features/activity/api/activity-api";
 
-function iconFor(type: string) {
-  if (type.startsWith("player.team")) return Users;
-  if (type.startsWith("tournament")) return Trophy;
-  return Circle;
+/** 出来事の種類ごとのアイコンと色 */
+function iconFor(type: string): { icon: React.ElementType; color: string } {
+  if (type.startsWith("player.team")) return { icon: Users, color: "#34d399" };
+  if (type.startsWith("tournament")) return { icon: Trophy, color: "#facc15" };
+  return { icon: Circle, color: "#b9a8ff" };
 }
 
 export function PlayerActivity({ playerId }: { playerId: string }) {
   const { data: items, isLoading } = usePlayerActivity(playerId);
 
   return (
-    <section>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-        <Activity className="h-4 w-4 text-brand-400" /> 最近の活動
-      </h2>
+    <section className="ns-panel">
+      <h2 className={p.h2i} data-jp><Activity aria-hidden />最近の活動</h2>
       {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-white/5" />)}
+        <div>
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className={p.skel} style={{ height: 48, marginTop: 10 }} />)}
         </div>
       ) : !items || items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 py-8 text-center text-sm text-slate-500">
-          活動履歴はまだありません
-        </div>
+        <p className={p.nodata} style={{ height: 96 }}>活動履歴はまだありません</p>
       ) : (
-        <ol className="relative space-y-3 border-l border-white/10 pl-5">
+        <ol className={p.act} style={{ marginTop: 8 }}>
           {items.map((it) => <Row key={it.id} item={it} />)}
         </ol>
       )}
@@ -36,16 +35,14 @@ export function PlayerActivity({ playerId }: { playerId: string }) {
 }
 
 function Row({ item }: { item: ActivityItem }) {
-  const Icon = iconFor(item.type);
+  const { icon: Icon, color } = iconFor(item.type);
   return (
-    <li className="relative">
-      <span className="absolute -left-[26px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/10 bg-slate-900">
-        <Icon className="h-3 w-3 text-brand-400" />
-      </span>
-      <p className="text-sm text-white">{item.title}</p>
-      <p className="text-xs text-slate-500">
+    <li>
+      <span className={p.ai2} style={{ "--c": color } as CSSProperties}><Icon aria-hidden /></span>
+      <p>{item.title}</p>
+      <time dateTime={item.occurred_at}>
         {new Date(item.occurred_at).toLocaleDateString("ja-JP", { year: "numeric", month: "short", day: "numeric" })}
-      </p>
+      </time>
     </li>
   );
 }

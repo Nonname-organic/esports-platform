@@ -8,7 +8,7 @@ export function TeamAchievements({ teamId }: { teamId: string }) {
   const { data: card, isLoading } = useTeamAchievementCard(teamId);
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-xl border border-white/10 bg-white/5" />;
+    return <div className="h-40 animate-pulse rounded-[22px] border border-white/10 bg-white/5" />;
   }
   if (!card) return null;
 
