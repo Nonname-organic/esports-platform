@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useAnalyticsAgents } from "@/features/analytics/hooks/use-analytics";
 import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
-import { toneOf } from "@/components/night/tone";
 import { cn } from "@/lib/utils";
 import type { AgentStat } from "@/types/analytics";
 import { Sec, cssVars } from "./sec";
@@ -33,8 +32,8 @@ export function AgentSection() {
   });
   const [metric, setMetric] = useState<Metric>("win_rate");
   const cfg = METRICS[metric];
-  // 選んだ指標の上位 12 体。上の 5 体は大きなカード、残りは小さなカード
-  const rows = [...(agents ?? [])].sort((a, b) => b[metric] - a[metric]).slice(0, 12);
+  // 選んだ指標の上位 5 体だけを大きなカードで出す
+  const rows = [...(agents ?? [])].sort((a, b) => b[metric] - a[metric]).slice(0, 5);
 
   return (
     <Sec tag="AGENTS" color="#FF7EB6" title="エージェント統計" sub="ピック率・バン率・勝率・KDA"
@@ -50,43 +49,26 @@ export function AgentSection() {
       {isLoading && <div className={s.skel} />}
       {!isLoading && rows.length === 0 && <p className={s.none}>エージェントデータがありません</p>}
       {rows.length > 0 && (
-        <>
-          <div className={s.top5}>
-            {rows.slice(0, 5).map((a, i) => (
-              <article key={a.agent} className={cn(s.kc, s.ag)} data-rank={RANK[i]} title={tip(a)}>
-                <div className={s.bg} />
-                <div className={s.art}><span className={s.mono} aria-hidden>{a.agent.charAt(0)}</span></div>
-                <div className={s.top}>
-                  <span className={s.rk}>{i + 1}</span>
-                  <span className={s.lbl}>{cfg.label}</span>
-                </div>
-                <p className={s.anm} style={cssVars({ "--n": a.agent.length })}>{a.agent}</p>
-                <p className={s.v}>{cfg.fmt(a[metric])}</p>
-                <dl>
-                  {KEYS.filter((k) => k !== metric).map((k) => (
-                    <div key={k}><dt>{METRICS[k].label}</dt><dd>{METRICS[k].fmt(a[k])}</dd></div>
-                  ))}
-                  <div><dt>勝/敗</dt><dd>{a.wins}/{a.losses}</dd></div>
-                </dl>
-              </article>
-            ))}
-          </div>
-          {rows.length > 5 && (
-            <ul className={s.mini}>
-              {rows.slice(5).map((a, i) => {
-                const [t1, t2] = toneOf(a.agent);
-                return (
-                  <li key={a.agent} style={cssVars({ "--c": cfg.color, "--t1": t1, "--t2": t2 })} title={tip(a)}>
-                    <span className={s.mag} aria-hidden>{a.agent.charAt(0)}</span>
-                    <span className={s.r}>#{i + 6}</span>
-                    <b>{a.agent}</b>
-                    <span className={s.v}>{cfg.fmt(a[metric])}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </>
+        <div className={s.top5}>
+          {rows.map((a, i) => (
+            <article key={a.agent} className={cn(s.kc, s.ag)} data-rank={RANK[i]} title={tip(a)}>
+              <div className={s.bg} />
+              <div className={s.art}><span className={s.mono} aria-hidden>{a.agent.charAt(0)}</span></div>
+              <div className={s.top}>
+                <span className={s.rk}>{i + 1}</span>
+                <span className={s.lbl}>{cfg.label}</span>
+              </div>
+              <p className={s.anm} style={cssVars({ "--n": a.agent.length })}>{a.agent}</p>
+              <p className={s.v}>{cfg.fmt(a[metric])}</p>
+              <dl>
+                {KEYS.filter((k) => k !== metric).map((k) => (
+                  <div key={k}><dt>{METRICS[k].label}</dt><dd>{METRICS[k].fmt(a[k])}</dd></div>
+                ))}
+                <div><dt>勝/敗</dt><dd>{a.wins}/{a.losses}</dd></div>
+              </dl>
+            </article>
+          ))}
+        </div>
       )}
     </Sec>
   );

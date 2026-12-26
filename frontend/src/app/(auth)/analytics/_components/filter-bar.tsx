@@ -5,18 +5,10 @@ import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
 import { useTournaments } from "@/features/tournaments/hooks/use-tournaments";
 import { cn } from "@/lib/utils";
 import { SELECTABLE_GAMES, type GameType } from "@/types/tournament";
-import type { AnalyticsPeriod } from "@/types/analytics";
 import s from "./analytics.module.css";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
 const GAMES: GameType[] = SELECTABLE_GAMES.map((g) => g.value);
-
-const PERIODS: { value: AnalyticsPeriod; label: string }[] = [
-  { value: "7d", label: "7日" },
-  { value: "30d", label: "30日" },
-  { value: "90d", label: "90日" },
-  { value: "all", label: "全期間" },
-];
 
 /** 統計が存在するのは完了済み大会のみ。シリーズ大会(vol.1,2,3等)を個別に選んで大会別統計を見る。 */
 export function useCompletedTournaments(game: GameType) {
@@ -26,8 +18,8 @@ export function useCompletedTournaments(game: GameType) {
 
 export function FilterBar() {
   const {
-    game, tournamentId, dateFrom, dateTo, period,
-    setGame, setTournamentId, setDateFrom, setDateTo, setPeriod, reset,
+    game, tournamentId, dateFrom, dateTo,
+    setGame, setTournamentId, setDateFrom, setDateTo, reset,
   } = useAnalyticsFilterStore();
   const tournaments = useCompletedTournaments(game);
 
@@ -39,15 +31,6 @@ export function FilterBar() {
         {GAMES.map((g) => (
           <button key={g} type="button" data-en aria-pressed={game === g} onClick={() => { setGame(g); setTournamentId(""); }}>
             {g}
-          </button>
-        ))}
-      </div>
-
-      {/* 期間プリセット（トレンドの区切りの長さ） */}
-      <div className="ns-seg" role="group" aria-label="期間">
-        {PERIODS.map(({ value, label }) => (
-          <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>
-            {label}
           </button>
         ))}
       </div>

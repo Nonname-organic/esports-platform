@@ -7,8 +7,6 @@ import { useAnalyticsWinRate } from "@/features/analytics/hooks/use-analytics";
 import { useAnalyticsFilterStore } from "@/store/analytics-filter-store";
 import { FilterBar, useCompletedTournaments } from "./_components/filter-bar";
 import { KpiCards } from "./_components/kpi-cards";
-import { TrendSection } from "./_components/trend-section";
-import { MapSection } from "./_components/map-section";
 import { AgentSection } from "./_components/agent-section";
 import { CompositionSection } from "./_components/composition-section";
 import { HeatMapSection } from "./_components/heatmap-section";
@@ -70,8 +68,6 @@ export default function AnalyticsDashboardPage() {
         <FilterBar />
         <KpiCards />
         <AgentSection />
-        <TrendSection />
-        <MapSection />
         <VetoSection />
         <CompositionSection />
         <HeatMapSection />

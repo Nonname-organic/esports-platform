@@ -39,7 +39,7 @@ describe("CompositionSection", () => {
     expect(mocked).toHaveBeenLastCalledWith(expect.objectContaining({ agent: "Jett" }));
   });
 
-  it("見出しに自分の絞り込みを持ち、選択肢は MAP別傾向・エージェント統計のマップとエージェント", () => {
+  it("見出しに自分の絞り込みを持ち、選択肢は勝率の集計のマップとエージェント統計のエージェント", () => {
     mocked.mockReturnValue({ isLoading: false, data: [] } as unknown as ReturnType<typeof useAnalyticsMapCompositions>);
     jest.mocked(useAnalyticsWinRate).mockReturnValueOnce({ data: { by_map: [{ map_name: "Lotus" }] } } as unknown as
       ReturnType<typeof useAnalyticsWinRate>);
