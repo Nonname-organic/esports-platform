@@ -16,7 +16,7 @@
 
 /* スカウトのトップ：2つの入口 */
 .doors { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: -28px; padding-bottom: 120px; }
-.door { --c: var(--v2); position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 520px; padding: 40px 40px 36px; border-radius: 28px; overflow: hidden; isolation: isolate; border: 1px solid rgba(255, 255, 255, 0.12); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s, box-shadow 0.35s; }
+.door { --c: var(--v2); position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 400px; padding: 30px 32px 28px; border-radius: 24px; overflow: hidden; isolation: isolate; border: 1px solid rgba(255, 255, 255, 0.12); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s, box-shadow 0.35s; }
 .door[data-k="lft"] { --c: #ff6fb5; }
 .door[data-k="lfp"] { --c: #34d399; }
 .door > :global(.ns-photo) { filter: saturate(1.1) contrast(1.05); }
@@ -25,18 +25,18 @@
 .door:hover > :global(.ns-photo) { transform: scale(1.04); }
 .door:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
 .dshade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7, 6, 14, 0.2) 0%, rgba(7, 6, 14, 0.35) 38%, rgba(10, 8, 22, 0.94) 78%); }
-.dtop { position: absolute; top: 30px; left: 40px; right: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.di { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, rgba(7, 6, 14, 0.5)); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); backdrop-filter: blur(12px); }
-.di svg { width: 28px; height: 28px; }
-.dtag { display: inline-flex; align-items: center; gap: 9px; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(7, 6, 14, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(12px); font-family: var(--en); font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.86); white-space: nowrap; }
+.dtop { position: absolute; top: 24px; left: 32px; right: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.di { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, rgba(7, 6, 14, 0.5)); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); backdrop-filter: blur(12px); }
+.di svg { width: 22px; height: 22px; }
+.dtag { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(7, 6, 14, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(12px); font-family: var(--en); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.86); white-space: nowrap; }
 .dtag i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
-.door h2 { font-size: 56px; font-weight: 900; line-height: 1.1; letter-spacing: 0.08em; }
-.dd { margin-top: 12px; font-size: 16px; color: var(--mute); letter-spacing: 0.06em; }
-.door ul { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
-.door li { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
+.door h2 { font-size: 42px; font-weight: 900; line-height: 1.1; letter-spacing: 0.08em; }
+.dd { margin-top: 10px; font-size: 14.5px; color: var(--mute); letter-spacing: 0.06em; }
+.door ul { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.door li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; }
 .door li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
-.go { margin-top: 28px; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 48px; padding: 0 24px; border-radius: 999px; background: color-mix(in srgb, var(--c) 22%, rgba(7, 6, 14, 0.4)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; }
-.go svg { width: 17px; height: 17px; transition: transform 0.25s; }
+.go { margin-top: 22px; display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 42px; padding: 0 20px; border-radius: 999px; background: color-mix(in srgb, var(--c) 22%, rgba(7, 6, 14, 0.4)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: #fff; font-size: 13.5px; font-weight: 700; letter-spacing: 0.1em; }
+.go svg { width: 16px; height: 16px; transition: transform 0.25s; }
 .door:hover .go svg { transform: translateX(4px); }
 
 /* 募集状況のバッジ（本番と同じ色の系統） */
@@ -202,9 +202,9 @@
   .band :global(.ns-phero-in) { padding-bottom: 56px; }
   .band.deep :global(.ns-phero-in) { padding-bottom: 64px; }
   .doors { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: -20px; padding-bottom: 80px; }
-  .door { min-height: 420px; padding: 28px 22px 24px; }
-  .dtop { top: 20px; left: 22px; right: 22px; }
-  .door h2 { font-size: 38px; }
+  .door { min-height: 340px; padding: 24px 20px 22px; }
+  .dtop { top: 18px; left: 20px; right: 20px; }
+  .door h2 { font-size: 32px; }
   .sfb { margin-top: -28px; padding: 16px; }
   .stp { padding-left: 0; border-left: 0; }
   .r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
