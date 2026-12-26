@@ -1,16 +1,7 @@
 /* 案A NIGHT STAGE: 大会一覧（デザイン案 a-list.html と同じ値）。 */
 
-/* ページの見出し: 大会一覧 / {年月}に受付・開催する大会 / ‹ 年月 › すべて */
-.lhero { position: relative; height: 400px; overflow: hidden; isolation: isolate; }
-.lhero > :global(.ns-photo) { inset: -2%; background-position: center 30%; filter: saturate(1.15) contrast(1.06); }
-.lhero > :global(.ns-photo)::after { background: linear-gradient(135deg, #7446ff 0%, #3a28b8 45%, #110a36 100%); opacity: 0.84; }
-.lhero .shade { position: absolute; inset: 0; z-index: -1; background:
-  linear-gradient(90deg, rgba(7, 6, 14, 0.95) 0%, rgba(7, 6, 14, 0.8) 32%, rgba(7, 6, 14, 0.3) 62%, rgba(7, 6, 14, 0.42) 100%),
-  linear-gradient(180deg, rgba(7, 6, 14, 0.45) 0%, rgba(7, 6, 14, 0) 30%, rgba(7, 6, 14, 0.08) 62%, var(--bg) 100%); }
-.lheroIn { position: relative; z-index: 2; height: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; padding-bottom: 92px; }
-.lhero h1 { margin-top: 20px; font-size: clamp(40px, 5.3vw, 76px); font-weight: 900; line-height: 1.08; letter-spacing: 0.06em; }
-.sub { margin-top: 16px; font-size: 17px; letter-spacing: 0.08em; color: var(--mute); }
-.mnav { display: flex; flex: none; align-items: center; gap: 12px; }
+/* 月の切り替え（帯の中、説明の下。帯そのものは components/night/stage-hero.module.css） */
+.mnav { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .mcap { display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px; border-radius: 999px; background: rgba(18, 14, 38, 0.62); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(18px); }
 .mbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
 .mbtn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
@@ -69,9 +60,6 @@
   .fdiv { display: none; }
 }
 @media (max-width: 767px) {
-  .lhero { height: 300px; }
-  .lheroIn { flex-wrap: wrap; align-content: flex-end; align-items: flex-end; padding-bottom: 72px; }
-  .sub { font-size: 14px; }
   .mcap { height: 52px; }
   .mbtn { width: 40px; height: 40px; }
   .mlabel { min-width: 112px; }

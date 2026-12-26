@@ -1,26 +1,5 @@
 /* 統計分析（案4）：見出しは明朝の一文、各セクションはカード。公式の絵の代わりに頭文字と色を描く */
 
-/* ── 見出しの帯 ── */
-.hero > :global(.ns-photo) { inset: -3%; background-position: center 30%; filter: saturate(1.1) contrast(1.05); }
-.hero > :global(.ns-photo)::after { background: linear-gradient(135deg, #5b3bff, #1b1166 60%, #07060e); opacity: 0.62; }
-.hero :global(.ns-phero-shade) { background: linear-gradient(90deg, rgba(7, 6, 14, 0.88) 0%, rgba(7, 6, 14, 0.55) 45%, rgba(7, 6, 14, 0.1) 75%), linear-gradient(180deg, rgba(7, 6, 14, 0) 60%, #07060e); }
-.hero :global(.ns-phero-in) { align-items: center; padding-top: 20px; padding-bottom: 0; }
-.hero :global(.ns-eyebrow) { gap: 14px; font-size: 12px; color: #d9d0ff; }
-.hero :global(.ns-eyebrow)::before { display: none; }
-.hero :global(.ns-eyebrow) i { width: 56px; height: 1px; background: rgba(236, 232, 255, 0.6); }
-.hero :global(.ns-eyebrow) span { font-family: var(--jp); font-weight: 500; letter-spacing: 0.14em; color: var(--mute); }
-.head { margin-top: 26px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-weight: 700; font-size: 52px; line-height: 1.38; letter-spacing: 0.06em; }
-.head em, .lead em { font-style: italic; font-family: var(--en); font-weight: 800; font-stretch: 112%; letter-spacing: 0.02em; background: linear-gradient(95deg, #fff, #cfc2ff 50%, #8df4e4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.08em; }
-.lead { margin-top: 20px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-size: 20px; font-weight: 500; letter-spacing: 0.1em; color: var(--mute); line-height: 1.9; }
-.lead em { font-size: 24px; }
-.nb { display: inline-block; }
-.meta { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.meta :global(.ns-chip) { background: rgba(7, 6, 14, 0.5); }
-.meta :global(.ns-btn-ghost) { height: 36px; padding: 0 16px; font-size: 13px; gap: 8px; }
-.meta :global(.ns-btn-ghost) svg { width: 15px; height: 15px; }
-.vert { position: absolute; z-index: 1; right: 48px; top: 64px; writing-mode: vertical-rl; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif; font-weight: 900; font-size: 112px; letter-spacing: 0.18em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(236, 232, 255, 0.5); pointer-events: none; }
-.vert small { display: block; margin-top: 24px; font-family: var(--en); font-size: 12px; font-weight: 600; letter-spacing: 0.5em; -webkit-text-stroke: 0; color: var(--dim); }
-
 /* ── カード共通：ホロの縁、斜めの光 ── */
 .kc { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 45%), #100c24; isolation: isolate; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s; }
 .kc::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: var(--rim, conic-gradient(from 210deg, #8a5cff, #2dd4bf, #ff7eb6, #f3c969, #8a5cff)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.6; pointer-events: none; }
@@ -221,15 +200,8 @@
   .maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fan { flex-wrap: wrap; }
   .fan > .kc { transform: none; }
-  .vert { display: none; }
 }
 @media (max-width: 767px) {
-  .hero { min-height: 560px; }
-  .hero :global(.ns-phero-in) { padding-bottom: 64px; }
-  .head { font-size: 34px; }
-  .lead { font-size: 16px; }
-  .lead em { font-size: 19px; }
-  .meta { gap: 10px; }
   .bar { border-radius: 20px; padding: 12px; }
   .bar :global(.ns-seg) { flex-wrap: wrap; }
   .dr { width: 100%; }

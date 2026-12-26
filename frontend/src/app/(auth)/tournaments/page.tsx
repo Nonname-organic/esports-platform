@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { TournamentsClient } from "./_components/tournaments-client";
 import { TournamentGridSkeleton } from "@/features/tournaments/components/tournament-skeleton";
+import h from "@/components/night/stage-hero.module.css";
 
 export const metadata: Metadata = {
   title: "大会一覧",
@@ -19,7 +20,8 @@ export default function TournamentsPage() {
 function PageSkeleton() {
   return (
     <div>
-      <div className="relative h-[400px] overflow-hidden max-md:h-[300px]">
+      {/* 帯と同じ高さ（stage-hero.module.css）で場所を取っておく */}
+      <div className={`ns-phero ${h.hero}`}>
         <div className="ns-art" />
       </div>
       <div className="ns-pad">

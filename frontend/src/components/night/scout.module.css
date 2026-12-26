@@ -15,7 +15,6 @@
 .lat { margin-left: 12px; font-family: var(--en); font-weight: 700; font-stretch: 105%; font-size: 0.5em; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.62); vertical-align: 0.32em; }
 
 /* スカウトのトップ：2つの入口 */
-.top :global(.ns-phero-in) { padding-bottom: 72px; }
 .doors { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: -28px; padding-bottom: 120px; }
 .door { --c: var(--v2); position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 520px; padding: 40px 40px 36px; border-radius: 28px; overflow: hidden; isolation: isolate; border: 1px solid rgba(255, 255, 255, 0.12); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s, box-shadow 0.35s; }
 .door[data-k="lft"] { --c: #ff6fb5; }
@@ -202,7 +201,6 @@
   /* 帯の高さは中身で伸びるので、下の板が重なる分の余白を中身の下に足す */
   .band :global(.ns-phero-in) { padding-bottom: 56px; }
   .band.deep :global(.ns-phero-in) { padding-bottom: 64px; }
-  .top :global(.ns-phero-in) { padding-bottom: 48px; }
   .doors { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: -20px; padding-bottom: 80px; }
   .door { min-height: 420px; padding: 28px 22px 24px; }
   .dtop { top: 20px; left: 22px; right: 22px; }
