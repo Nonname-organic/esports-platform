@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import type { GameType } from "@/types/tournament";
-import type { AnalyticsPeriod } from "@/types/analytics";
 
 const today = new Date().toISOString().slice(0, 10);
 const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -15,7 +14,6 @@ interface AnalyticsFilterState {
   teamId: string;
   dateFrom: string;
   dateTo: string;
-  period: AnalyticsPeriod;
   /** マップ別の構成・ヒートマップそれぞれの絞り込み（空文字はすべて） */
   compMap: string;
   compAgent: string;
@@ -27,7 +25,6 @@ interface AnalyticsFilterState {
   setTeamId: (id: string) => void;
   setDateFrom: (date: string) => void;
   setDateTo: (date: string) => void;
-  setPeriod: (period: AnalyticsPeriod) => void;
   setCompMap: (map: string) => void;
   setCompAgent: (agent: string) => void;
   setHeatMap: (map: string) => void;
@@ -37,7 +34,7 @@ interface AnalyticsFilterState {
 
 const DEFAULT: Pick<
   AnalyticsFilterState,
-  "game" | "tournamentId" | "teamId" | "dateFrom" | "dateTo" | "period"
+  "game" | "tournamentId" | "teamId" | "dateFrom" | "dateTo"
   | "compMap" | "compAgent" | "heatMap" | "heatAgent"
 > = {
   game: "VALORANT",
@@ -45,7 +42,6 @@ const DEFAULT: Pick<
   teamId: "",
   dateFrom: thirtyDaysAgo,
   dateTo: today,
-  period: "30d",
   compMap: "",
   compAgent: "",
   heatMap: "",
@@ -59,7 +55,6 @@ export const useAnalyticsFilterStore = create<AnalyticsFilterState>((set) => ({
   setTeamId: (teamId) => set({ teamId }),
   setDateFrom: (dateFrom) => set({ dateFrom }),
   setDateTo: (dateTo) => set({ dateTo }),
-  setPeriod: (period) => set({ period }),
   setCompMap: (compMap) => set({ compMap }),
   setCompAgent: (compAgent) => set({ compAgent }),
   setHeatMap: (heatMap) => set({ heatMap }),

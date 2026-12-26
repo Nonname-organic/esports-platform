@@ -5,12 +5,10 @@ import type {
   RankingEntry,
   PlayerStats,
   AnalyticsWinRate,
-  TrendPoint,
   AgentStat,
   MapCompositionStat,
   PlayerRankingEntry,
   HeatMapCell,
-  AnalyticsPeriod,
 } from "@/types/analytics";
 import type { GameType } from "@/types/tournament";
 
@@ -49,19 +47,6 @@ export const analyticsApi = {
     if (params.dateTo) qs.set("date_to", params.dateTo);
     if (params.teamId) qs.set("team_id", params.teamId);
     return apiClient.get(`/api/v1/analytics/winrate?${qs.toString()}`);
-  },
-
-  /** トレンドデータ */
-  trend: (params: {
-    game: GameType;
-    period: AnalyticsPeriod;
-    tournamentId?: string;
-    teamId?: string;
-  }): Promise<ListResponse<TrendPoint>> => {
-    const qs = new URLSearchParams({ game: params.game, period: params.period });
-    if (params.tournamentId) qs.set("tournament_id", params.tournamentId);
-    if (params.teamId) qs.set("team_id", params.teamId);
-    return apiClient.get(`/api/v1/analytics/trend?${qs.toString()}`);
   },
 
   /** エージェント統計 */

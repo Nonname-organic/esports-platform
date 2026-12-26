@@ -8,7 +8,9 @@ import { TournamentGridSkeleton, TOURNAMENT_GRID } from "@/features/tournaments/
 import { useTournamentList } from "@/features/tournaments/hooks/use-tournaments";
 import { SELECTABLE_GAMES, type GameType, type TournamentStatus } from "@/types/tournament";
 import type { TournamentSortOrder } from "@/features/tournaments/api/tournament-api";
+import { PageHero } from "@/components/night/page-hero";
 import { PHOTO } from "@/components/night/photos";
+import h from "@/components/night/stage-hero.module.css";
 import s from "./tournaments.module.css";
 
 // 選択可能タイトルは SELECTABLE_GAMES に一元化（現在は VALORANT のみ）
@@ -141,50 +143,46 @@ export function TournamentsClient() {
 
   return (
     <div>
-      {/* ページの見出し */}
-      <section className={s.lhero}>
-        <div className="ns-photo" style={{ "--img": `url(${PHOTO.stage})` } as React.CSSProperties} />
-        <div className={s.shade} />
-        <div className="ns-beam ns-beam-1" />
-        <div className="ns-beam ns-beam-2" />
-        <div className="ns-grain" />
-        <div className={`ns-pad ${s.lheroIn}`}>
-          <div>
-            <p className="ns-eyebrow">TOURNAMENTS</p>
-            <h1>大会一覧</h1>
-            <p className={s.sub}>
-              {month === "ALL" ? "すべての期間の大会" : `${ymLabel(month)}に受付・開催する大会`}
-            </p>
-          </div>
+      {/* ページの見出し（統計分析・スカウトと同じ帯） */}
+      <PageHero
+        className={h.hero}
+        img={PHOTO.stage}
+        eyebrow={<>TOURNAMENTS<i aria-hidden /><span>大会情報 · 月ごとの受付と開催</span></>}
+        title="大会一覧"
+        titleClassName={h.head}
+      >
+        <p className={h.lead}>
+          {month === "ALL" ? "すべての期間の大会" : `${ymLabel(month)}に受付・開催する大会`}
+        </p>
 
-          {/* 月ナビゲーション（デフォルト＝当月） */}
-          <div className={s.mnav}>
-            {month === "ALL" ? (
-              <button type="button" onClick={() => setMonth(ymNow())} className="ns-btn-ghost">
-                今月を表示
-              </button>
-            ) : (
-              <>
-                <div className={s.mcap}>
-                  <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className={s.mbtn} aria-label="前の月">
-                    <ChevronLeft />
-                  </button>
-                  <span className={s.mlabel}>
-                    <span>{ymYear}年</span>
-                    <b>{Number(ymMonth)}月</b>
-                  </span>
-                  <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} className={s.mbtn} aria-label="次の月">
-                    <ChevronRight />
-                  </button>
-                </div>
-                <button type="button" onClick={() => setMonth("ALL")} className="ns-btn-ghost">
-                  すべて
+        {/* 月ナビゲーション（デフォルト＝当月） */}
+        <div className={s.mnav}>
+          {month === "ALL" ? (
+            <button type="button" onClick={() => setMonth(ymNow())} className="ns-btn-ghost">
+              今月を表示
+            </button>
+          ) : (
+            <>
+              <div className={s.mcap}>
+                <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className={s.mbtn} aria-label="前の月">
+                  <ChevronLeft />
                 </button>
-              </>
-            )}
-          </div>
+                <span className={s.mlabel}>
+                  <span>{ymYear}年</span>
+                  <b>{Number(ymMonth)}月</b>
+                </span>
+                <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} className={s.mbtn} aria-label="次の月">
+                  <ChevronRight />
+                </button>
+              </div>
+              <button type="button" onClick={() => setMonth("ALL")} className="ns-btn-ghost">
+                すべて
+              </button>
+            </>
+          )}
         </div>
-      </section>
+        <p className={h.vert} aria-hidden>大会一覧<small>TOURNAMENTS</small></p>
+      </PageHero>
 
       <div className="ns-pad">
         {/* フィルターバー */}

@@ -85,15 +85,6 @@ export interface OverviewKpi {
   active_players: number;
 }
 
-export interface TrendPoint {
-  date: string;
-  matches: number;
-  /** 平均ラウンド差。勝率は視点依存で意味を持たないため置き換えた */
-  avg_round_margin: number | null;
-  avg_kda: number;
-  avg_duration_seconds: number | null;
-}
-
 export interface AgentStat {
   agent: string;
   games: number;
@@ -153,4 +144,3 @@ export interface AnalyticsWinRate {
   by_agent: AgentStat[];
 }
 
-export type AnalyticsPeriod = "7d" | "30d" | "90d" | "all";

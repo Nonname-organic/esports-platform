@@ -1,0 +1,34 @@
+/* 上の帯（統計分析・大会一覧・スカウトで共通）。高さ・明朝の見出し・小見出し・右の縦書きをそろえる。
+   統計分析（案4）の帯をそのまま共通にしたもの。高さはここだけで決める */
+.hero { --ph: 640px; }
+.hero > :global(.ns-photo) { inset: -3%; background-position: var(--pos, center 30%); filter: saturate(1.1) contrast(1.05); }
+.hero > :global(.ns-photo)::after { background: linear-gradient(135deg, #5b3bff, #1b1166 60%, #07060e); opacity: 0.62; }
+.hero :global(.ns-phero-shade) { background: linear-gradient(90deg, rgba(7, 6, 14, 0.88) 0%, rgba(7, 6, 14, 0.55) 45%, rgba(7, 6, 14, 0.1) 75%), linear-gradient(180deg, rgba(7, 6, 14, 0) 60%, #07060e); }
+.hero :global(.ns-phero-in) { align-items: center; padding-top: 20px; padding-bottom: 0; }
+.hero :global(.ns-eyebrow) { gap: 14px; font-size: 12px; color: #d9d0ff; }
+.hero :global(.ns-eyebrow)::before { display: none; }
+.hero :global(.ns-eyebrow) i { width: 56px; height: 1px; background: rgba(236, 232, 255, 0.6); }
+.hero :global(.ns-eyebrow) span { font-family: var(--jp); font-weight: 500; letter-spacing: 0.14em; color: var(--mute); }
+.head { margin-top: 26px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-weight: 700; font-size: 52px; line-height: 1.38; letter-spacing: 0.06em; }
+.head em, .lead em { font-style: italic; font-family: var(--en); font-weight: 800; font-stretch: 112%; letter-spacing: 0.02em; background: linear-gradient(95deg, #fff, #cfc2ff 50%, #8df4e4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.08em; }
+.lead { margin-top: 20px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-size: 20px; font-weight: 500; letter-spacing: 0.1em; color: var(--mute); line-height: 1.9; }
+.lead em { font-size: 24px; }
+.nb { display: inline-block; }
+.meta { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.meta :global(.ns-chip) { background: rgba(7, 6, 14, 0.5); }
+.meta :global(.ns-btn-ghost) { height: 36px; padding: 0 16px; font-size: 13px; gap: 8px; }
+.meta :global(.ns-btn-ghost) svg { width: 15px; height: 15px; }
+.vert { position: absolute; z-index: 1; right: 48px; top: 64px; writing-mode: vertical-rl; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif; font-weight: 900; font-size: 112px; letter-spacing: 0.18em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(236, 232, 255, 0.5); pointer-events: none; }
+.vert small { display: block; margin-top: 24px; font-family: var(--en); font-size: 12px; font-weight: 600; letter-spacing: 0.5em; -webkit-text-stroke: 0; color: var(--dim); }
+
+@media (max-width: 1199px) {
+  .vert { display: none; }
+}
+@media (max-width: 767px) {
+  .hero { min-height: 560px; }
+  .hero :global(.ns-phero-in) { padding-bottom: 64px; }
+  .head { font-size: 34px; }
+  .lead { font-size: 16px; }
+  .lead em { font-size: 19px; }
+  .meta { gap: 10px; }
+}

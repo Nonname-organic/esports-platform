@@ -1,26 +1,5 @@
 /* 統計分析（案4）：見出しは明朝の一文、各セクションはカード。公式の絵の代わりに頭文字と色を描く */
 
-/* ── 見出しの帯 ── */
-.hero > :global(.ns-photo) { inset: -3%; background-position: center 30%; filter: saturate(1.1) contrast(1.05); }
-.hero > :global(.ns-photo)::after { background: linear-gradient(135deg, #5b3bff, #1b1166 60%, #07060e); opacity: 0.62; }
-.hero :global(.ns-phero-shade) { background: linear-gradient(90deg, rgba(7, 6, 14, 0.88) 0%, rgba(7, 6, 14, 0.55) 45%, rgba(7, 6, 14, 0.1) 75%), linear-gradient(180deg, rgba(7, 6, 14, 0) 60%, #07060e); }
-.hero :global(.ns-phero-in) { align-items: center; padding-top: 20px; padding-bottom: 0; }
-.hero :global(.ns-eyebrow) { gap: 14px; font-size: 12px; color: #d9d0ff; }
-.hero :global(.ns-eyebrow)::before { display: none; }
-.hero :global(.ns-eyebrow) i { width: 56px; height: 1px; background: rgba(236, 232, 255, 0.6); }
-.hero :global(.ns-eyebrow) span { font-family: var(--jp); font-weight: 500; letter-spacing: 0.14em; color: var(--mute); }
-.head { margin-top: 26px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-weight: 700; font-size: 52px; line-height: 1.38; letter-spacing: 0.06em; }
-.head em, .lead em { font-style: italic; font-family: var(--en); font-weight: 800; font-stretch: 112%; letter-spacing: 0.02em; background: linear-gradient(95deg, #fff, #cfc2ff 50%, #8df4e4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.08em; }
-.lead { margin-top: 20px; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-size: 20px; font-weight: 500; letter-spacing: 0.1em; color: var(--mute); line-height: 1.9; }
-.lead em { font-size: 24px; }
-.nb { display: inline-block; }
-.meta { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.meta :global(.ns-chip) { background: rgba(7, 6, 14, 0.5); }
-.meta :global(.ns-btn-ghost) { height: 36px; padding: 0 16px; font-size: 13px; gap: 8px; }
-.meta :global(.ns-btn-ghost) svg { width: 15px; height: 15px; }
-.vert { position: absolute; z-index: 1; right: 48px; top: 64px; writing-mode: vertical-rl; font-family: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif; font-weight: 900; font-size: 112px; letter-spacing: 0.18em; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(236, 232, 255, 0.5); pointer-events: none; }
-.vert small { display: block; margin-top: 24px; font-family: var(--en); font-size: 12px; font-weight: 600; letter-spacing: 0.5em; -webkit-text-stroke: 0; color: var(--dim); }
-
 /* ── カード共通：ホロの縁、斜めの光 ── */
 .kc { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 45%), #100c24; isolation: isolate; transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s; }
 .kc::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; background: var(--rim, conic-gradient(from 210deg, #8a5cff, #2dd4bf, #ff7eb6, #f3c969, #8a5cff)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.6; pointer-events: none; }
@@ -85,51 +64,6 @@
 .ag dl div { padding: 7px 9px; border-radius: 9px; background: rgba(7, 6, 14, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); }
 .ag dt { font-size: 10.5px; color: var(--faint); }
 .ag dd { font-family: var(--en); font-weight: 700; font-size: 14px; }
-.mini { margin-top: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.mini li { position: relative; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
-.mini .r { display: flex; align-items: center; height: 34px; font-family: var(--en); font-style: italic; font-weight: 800; font-size: 12px; color: var(--faint); }
-.mini b { display: block; margin-top: 2px; font-family: var(--en); font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini .v { display: block; margin-top: 6px; font-family: var(--en); font-weight: 800; font-size: 18px; color: var(--c); }
-.mag { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--en); font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, var(--t1), var(--t2)); border: 1px solid rgba(255, 255, 255, 0.14); }
-
-/* ── トレンド：3枚のカード ── */
-.tr { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.tc { padding: 20px 20px 12px; display: flex; flex-direction: column; }
-.tc .q { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--tc); }
-.tc h3 { margin-top: 3px; font-size: 15px; font-weight: 800; }
-.big { margin-top: 12px; display: flex; align-items: baseline; gap: 8px; }
-.big b { font-family: var(--en); font-style: italic; font-weight: 900; font-size: 42px; line-height: 1; text-shadow: 0 0 24px color-mix(in srgb, var(--tc) 45%, transparent); }
-.big small { font-size: 12px; color: var(--mute); }
-.dl { margin-top: 10px; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.07); color: var(--mute); }
-.dl[data-tone="good"] { background: rgba(45, 212, 191, 0.14); color: #5eead4; }
-.dl[data-tone="bad"] { background: rgba(255, 122, 138, 0.14); color: #ff9aa6; }
-.say { margin-top: 10px; font-size: 12.5px; line-height: 1.75; color: var(--mute); flex: 1; }
-.chart { position: relative; margin-top: 12px; }
-.chart svg { display: block; width: 100%; height: auto; }
-.chart text { font-family: var(--en); font-size: 10.5px; fill: rgba(236, 232, 255, 0.55); }
-.chart text[data-now] { fill: #fff; font-weight: 700; }
-.chart text[data-pk] { font-size: 12px; font-weight: 800; fill: #fff; }
-.ttip { position: absolute; top: 10px; z-index: 3; width: 160px; padding: 10px 12px; border-radius: 12px; background: rgba(14, 11, 32, 0.94); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 18px 40px -16px #000; font-size: 12px; pointer-events: none; }
-.ttip b { display: block; font-family: var(--en); font-size: 13px; margin-bottom: 4px; }
-.ttip span { display: flex; align-items: center; gap: 7px; color: var(--mute); line-height: 1.8; }
-.ttip i { width: 8px; height: 8px; border-radius: 2px; }
-
-/* ── マップのカード ── */
-.maps { margin-top: 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.mp { height: 216px; overflow: hidden; padding: 16px 18px; display: flex; flex-direction: column; }
-.mp[data-lead] { grid-column: span 2; }
-.mp .bg { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, rgba(16, 12, 36, 0.05), rgba(16, 12, 36, 0.55) 50%, rgba(16, 12, 36, 0.95)), radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--mc) 38%, transparent), transparent 60%), linear-gradient(135deg, var(--md), #100c24 70%); }
-.mp .bg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-radial-gradient(circle at 78% 30%, transparent 0 14px, color-mix(in srgb, var(--mc) 22%, transparent) 14px 15px); -webkit-mask-image: linear-gradient(200deg, #000, transparent 70%); mask-image: linear-gradient(200deg, #000, transparent 70%); }
-.mp .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.mp h3 { font-family: var(--en); font-style: italic; font-weight: 900; font-stretch: 118%; font-size: 27px; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7), 0 0 24px var(--mc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mp[data-lead] h3 { font-size: 38px; }
-.no { flex: none; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: rgba(7, 6, 14, 0.55); border: 1px solid color-mix(in srgb, var(--mc) 60%, transparent); font-family: var(--en); font-size: 11px; font-weight: 700; color: var(--mc); letter-spacing: 0.1em; }
-.gm { margin-top: auto; font-family: var(--en); font-style: italic; font-weight: 800; font-size: 40px; line-height: 1; }
-.gm small { font-family: var(--jp); font-style: normal; font-size: 12px; font-weight: 500; color: var(--dim); margin-left: 5px; }
-.ps { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
-.ps span { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(7, 6, 14, 0.6); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 11px; color: var(--dim); }
-.ps b { font-family: var(--en); font-weight: 700; font-size: 12.5px; color: #fff; }
-.ps b[data-hi] { color: #8df4e4; }
 
 /* ── BAN / PICK：小さなカードに2つのメーター ── */
 .vt { margin-top: 22px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
@@ -215,21 +149,12 @@
 
 @media (max-width: 1199px) {
   .top5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mini { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .vt { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fan { flex-wrap: wrap; }
   .fan > .kc { transform: none; }
-  .vert { display: none; }
 }
 @media (max-width: 767px) {
-  .hero { min-height: 560px; }
-  .hero :global(.ns-phero-in) { padding-bottom: 64px; }
-  .head { font-size: 34px; }
-  .lead { font-size: 16px; }
-  .lead em { font-size: 19px; }
-  .meta { gap: 10px; }
   .bar { border-radius: 20px; padding: 12px; }
   .bar :global(.ns-seg) { flex-wrap: wrap; }
   .dr { width: 100%; }
@@ -247,10 +172,7 @@
   .art { height: 150px; }
   .mono { font-size: 96px; }
   .ag .v { font-size: 32px; }
-  .mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tr, .maps, .cps, .rkg { grid-template-columns: minmax(0, 1fr); }
-  .mp[data-lead] { grid-column: auto; }
-  .mp[data-lead] h3 { font-size: 30px; }
+  .cps, .rkg { grid-template-columns: minmax(0, 1fr); }
   .vt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flt :global(.ns-selw) { width: 100%; }
   .pod { gap: 8px; }

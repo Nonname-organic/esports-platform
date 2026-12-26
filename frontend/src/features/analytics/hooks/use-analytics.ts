@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { analyticsApi } from "../api/analytics-api";
 import type { GameType } from "@/types/tournament";
-import type { AnalyticsPeriod } from "@/types/analytics";
 
 // ── クエリキー ───────────────────────────────────────────────────────────────
 export const analyticsKeys = {
@@ -12,7 +11,6 @@ export const analyticsKeys = {
   compositions: (game: GameType) => [...analyticsKeys.all, "compositions", game] as const,
   rankings: (tournamentId: string) => [...analyticsKeys.all, "rankings", tournamentId] as const,
   winRate: (params: object) => [...analyticsKeys.all, "winrate", params] as const,
-  trend: (params: object) => [...analyticsKeys.all, "trend", params] as const,
   agents: (params: object) => [...analyticsKeys.all, "agents", params] as const,
   mapCompositions: (params: object) => [...analyticsKeys.all, "map-compositions", params] as const,
   playerRankings: (params: object) => [...analyticsKeys.all, "players", params] as const,
@@ -60,20 +58,6 @@ export function useAnalyticsWinRate(params: {
   return useQuery({
     queryKey: analyticsKeys.winRate(params),
     queryFn: () => analyticsApi.winRate(params),
-    select: (res) => res.data,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function useAnalyticsTrend(params: {
-  game: GameType;
-  period: AnalyticsPeriod;
-  tournamentId?: string;
-  teamId?: string;
-}) {
-  return useQuery({
-    queryKey: analyticsKeys.trend(params),
-    queryFn: () => analyticsApi.trend(params),
     select: (res) => res.data,
     staleTime: 5 * 60 * 1000,
   });

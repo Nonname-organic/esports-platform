@@ -28,7 +28,7 @@ export function CompositionSection() {
   // エージェントはサーバーで絞る（各マップ上位 5 件の外にある構成も拾うため）。マップは全マップぶん届いているのでここで絞る
   const { data, isLoading } = useAnalyticsMapCompositions({ ...params, agent: agent || undefined });
   const maps = (data ?? []).filter((m) => !map || m.map_name === map);
-  // 選択肢は MAP別傾向・エージェント統計と同じ条件の結果（取得済みのものがそのまま使われる）
+  // 選択肢は KPI・エージェント統計と同じ条件の結果（取得済みのものがそのまま使われる）
   const { data: winRate } = useAnalyticsWinRate(params);
   const { data: agentStats } = useAnalyticsAgents(params);
 

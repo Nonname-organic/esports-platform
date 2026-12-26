@@ -5,6 +5,7 @@ import Link from "next/link";
 import { UserSearch, UserPlus, ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/night/page-hero";
 import { PHOTO } from "@/components/night/photos";
+import h from "@/components/night/stage-hero.module.css";
 import sc from "@/components/night/scout.module.css";
 
 /**
@@ -43,15 +44,18 @@ const CARDS = [
 export default function ScoutHomePage() {
   return (
     <>
+      {/* 統計分析・大会一覧と同じ帯 */}
       <PageHero
-        className={sc.top}
-        height={340}
+        className={h.hero}
         img={PHOTO.players}
         imgPos="center 30%"
-        eyebrow="SCOUT"
+        eyebrow={<>SCOUT<i aria-hidden /><span>選手募集 · チーム募集</span></>}
         title="スカウト"
-        sub="選手とチームのマッチング。目的に合わせて選んでください。"
-      />
+        titleClassName={h.head}
+      >
+        <p className={h.lead}>選手とチームのマッチング。目的に合わせて選んでください。</p>
+        <p className={h.vert} aria-hidden>スカウト<small>SCOUT</small></p>
+      </PageHero>
 
       <div className={`ns-pad ${sc.doors}`}>
         {CARDS.map((c) => (
