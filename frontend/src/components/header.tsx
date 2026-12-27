@@ -71,7 +71,8 @@ export function Header() {
               </button>
             </>
           ) : (
-            <Link href="/login" className="ns-btn ns-btn-sm">
+            // ログイン後は今のページへ戻す（左のメニューはログイン後だけなので、入口はここ）
+            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="ns-btn ns-btn-sm">
               <LogIn />
               ログイン
             </Link>

@@ -38,8 +38,8 @@ export default function MembershipsPage() {
       <PageHero
         className={a.ac}
         height={270}
-        img={PHOTO.players}
-        imgPos="center 40%"
+        img={PHOTO.stage}
+        imgPos="center 50%"
         crumb={<BackLink fallback="/settings" />}
         eyebrow={<><ShieldCheck aria-hidden className="h-3.5 w-3.5" />MEMBERSHIPS</>}
         title="所属の確認"

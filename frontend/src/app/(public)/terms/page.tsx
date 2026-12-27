@@ -84,7 +84,7 @@ export default function TermsPage() {
       eyebrow={<><ScrollText aria-hidden />TERMS OF SERVICE</>}
       title="利用規約"
       updated="2026年12月26日"
-      img={PHOTO.players}
+      img={PHOTO.arena}
       sections={SECTIONS}
     />
   );
