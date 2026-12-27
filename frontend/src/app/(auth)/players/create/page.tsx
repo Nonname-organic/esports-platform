@@ -98,8 +98,8 @@ export default function PlayerPage() {
     <PageHero
       className={a.ac}
       height={270}
-      img={PHOTO.players}
-      imgPos="center 30%"
+      img={PHOTO.confetti}
+      imgPos="center 40%"
       eyebrow={<><User2 aria-hidden className="h-3.5 w-3.5" />PLAYER</>}
       title={title}
       sub={sub}

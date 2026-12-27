@@ -68,9 +68,6 @@
 .sbToggle { width: 100%; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; font-size: 12px; letter-spacing: 0.08em; color: var(--dim); }
 .sbToggle:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
 .sbToggle > svg { width: 16px; height: 16px; }
-.sbLogin { margin-top: 10px; height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; white-space: nowrap; border-radius: 12px; border: 1px solid rgba(185, 168, 255, 0.42); background: rgba(138, 92, 255, 0.12); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #ddd3ff; }
-.sbLogin:hover { background: rgba(138, 92, 255, 0.2); }
-.sbLogin > svg { width: 16px; height: 16px; flex: none; }
 .sbUser { margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); line-height: 1.35; }
 .sbUser > div > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
 .sbUser > div > span { font-family: var(--en); font-size: 11px; letter-spacing: 0.08em; color: var(--dim); }
@@ -85,7 +82,7 @@
 .sbSec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sbSec > p { padding: 0 14px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; color: var(--faint); }
 .sbSec .sbNav { margin-top: 0; }
-.sb[data-min] .sbNav a, .sb[data-min] .sbLogin { justify-content: center; padding: 0; }
+.sb[data-min] .sbNav a { justify-content: center; padding: 0; }
 .sb[data-min] .sbUser { justify-content: center; padding: 10px 0; }
 
 /* フッター */

@@ -49,8 +49,8 @@ export default function AdminDisputesPage() {
   return (
     <>
       <PageHero
-        img={PHOTO.players}
-        imgPos="center 40%"
+        img={PHOTO.arena}
+        imgPos="center 50%"
         height={270}
         eyebrow={<><Scale aria-hidden className="h-3.5 w-3.5" />ADMIN</>}
         title="出場の異議"

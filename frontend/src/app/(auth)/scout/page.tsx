@@ -47,8 +47,8 @@ export default function ScoutHomePage() {
       {/* 統計分析・大会一覧と同じ帯 */}
       <PageHero
         className={h.hero}
-        img={PHOTO.players}
-        imgPos="center 30%"
+        img={PHOTO.venue}
+        imgPos="center 50%"
         eyebrow={<>SCOUT<i aria-hidden /><span>選手募集 · チーム募集</span></>}
         title="スカウト"
         titleClassName={h.head}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Shield, LogIn, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Shield, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { ACCOUNT_NAV, ORGANIZER_NAV, PUBLIC_NAV } from "@/components/nav-items";
 import { useMyStaffAssignments } from "@/features/tournament-staff/api/staff-api";
@@ -61,7 +61,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div className="flex min-h-[calc(100vh-var(--hh))]">
-      {/* 左のメニューは lg 以上。狭い幅ではヘッダーのメニューから同じ行き先を開く */}
+      {/* 左のメニューはログインしているときだけ、lg 以上で出す。ログインしていないときと狭い幅ではヘッダーだけ */}
+      {authed && (
       <aside className={cn(s.sb, "hidden lg:block")} data-min={collapsed ? "" : undefined}>
         <div className={s.sbIn}>
           {/* 折りたたみトグル */}
@@ -75,39 +76,28 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             {collapsed ? <ChevronsRight /> : (<><ChevronsLeft /> 最小化</>)}
           </button>
 
-          {/* ユーザー情報 / ログインボタン */}
-          {authed ? (
-            <div className={s.sbUser}>
-              <span className={s.av}>
-                {user!.avatar_url ? (
-                  <img src={user!.avatar_url} alt={user!.username} />
-                ) : (
-                  user!.username[0].toUpperCase()
-                )}
-              </span>
-              {!collapsed && (
-                <div>
-                  <b>{user!.username}</b>
-                  <span>{user!.role}</span>
-                </div>
+          {/* ユーザー情報 */}
+          <div className={s.sbUser}>
+            <span className={s.av}>
+              {user!.avatar_url ? (
+                <img src={user!.avatar_url} alt={user!.username} />
+              ) : (
+                user!.username[0].toUpperCase()
               )}
-            </div>
-          ) : (
-            <Link
-              href={`/login?next=${encodeURIComponent(pathname)}`}
-              title={collapsed ? "ログイン" : undefined}
-              className={s.sbLogin}
-            >
-              <LogIn />
-              {!collapsed && "ログイン / 新規登録"}
-            </Link>
-          )}
+            </span>
+            {!collapsed && (
+              <div>
+                <b>{user!.username}</b>
+                <span>{user!.role}</span>
+              </div>
+            )}
+          </div>
 
           {/* 全体 */}
           <nav className={s.sbNav}>{PUBLIC_NAV.map(renderLink)}</nav>
 
           {/* ログインユーザー向け */}
-          {authed && section("アカウント", ACCOUNT_NAV.map(renderLink))}
+          {section("アカウント", ACCOUNT_NAV.map(renderLink))}
 
           {/* 大会開催者・Admin向け（大会スタッフにはダッシュボードだけ） */}
           {(isOrganizer || isStaff) &&
@@ -117,6 +107,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {isAdmin && section("Admin", renderLink({ href: "/admin", label: "Admin Dashboard", icon: Shield }))}
         </div>
       </aside>
+      )}
 
       {/* メインコンテンツ：常に表示 */}
       <div className="flex-1 min-w-0">
