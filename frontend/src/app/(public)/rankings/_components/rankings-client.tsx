@@ -186,11 +186,12 @@ function Column({ kind, items }: { kind: "team" | "player"; items: Item[] }) {
   );
 }
 
+/** place は並べる位置（真ん中が高い）。数字は同順位があるので rank を出す */
 function Podium({ e, place }: { e: Item; place: 1 | 2 | 3 }) {
-  const Icon = place === 1 ? Crown : Medal;
+  const Icon = e.rank === 1 ? Crown : Medal;
   return (
     <Link href={e.href} className={s.pd} data-place={place} style={{ "--tc": e.color, "--t": e.tier.color } as CSSProperties}>
-      <span className={s.pl}>{place}<small>{["ST", "ND", "RD"][place - 1]}</small></span>
+      <span className={s.pl}>{e.rank}<small>{["ST", "ND", "RD"][e.rank - 1]}</small></span>
       <Icon className={s.pi} aria-hidden />
       {e.mark}
       <p className={s.nm}>{e.name}</p>
