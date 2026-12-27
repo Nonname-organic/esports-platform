@@ -5,7 +5,10 @@
 
 .acc { padding-top: 30px; padding-bottom: 110px; }
 .acc > * + * { margin-top: 18px; }
-.nar { max-width: 900px; }
+/* 幅の狭い画面（設定・通知・チームの作成/編集など）は中央に置き、帯の文字もその列の左端にそろえる。
+   帯の直後にこの列が来る画面だけ（マイチームは帯だけ共有しているので対象外） */
+.nar { max-width: 900px; margin-inline: auto; }
+.ac:has(+ .nar) :global(.ns-phero-in) { max-width: 900px; margin-inline: auto; }
 
 /* 板 */
 .card2 { padding: 24px 26px; border-radius: 22px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.1); }
